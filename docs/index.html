@@ -1087,7 +1087,7 @@
 .crypto-how strong { color: var(--text-primary); }
 .crypto-how ol { margin: 12px 0 0; padding-left: 20px; }
 .crypto-how li { margin-bottom: 6px; }
-.crypto-how a { color: var(--accent); text-decoration: none; }
+.crypto-how a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .crypto-how a:hover { text-decoration: underline; }
 .crypto-faq {
     margin-top: 14px;
@@ -1253,7 +1253,7 @@
         }
         .sustainability-option:hover { border-color: var(--accent); transform: translateY(-2px); }
         .sustainability-option.featured { background: var(--accent-subtle); border-color: var(--accent); }
-        .sustainability-option h4 { font-size: 1rem; margin-bottom: 8px; color: var(--text-primary); }
+        .sustainability-option h3, .sustainability-option h4 { font-size: 1rem; margin-bottom: 8px; color: var(--text-primary); }
         .sustainability-option p { font-size: 0.9375rem; color: var(--text-secondary); line-height: 1.5; }
         @media (max-width: 768px) { .sustainability-options { grid-template-columns: 1fr; } }
         .price-note { position: relative; display: inline; color: var(--text-primary); font-size: 0.9375rem; vertical-align: super; margin-left: 3px; cursor: default; }
@@ -1624,6 +1624,7 @@
         <a href="https://saneapps.com" data-cta="cross_sell_saneapps_mobile">SaneApps</a>
         <a href="/download" class="mobile-nav-cta" data-cta="download_trial">Start Full Pro Trial</a>
     </div>
+    <main>
 
     <section class="hero">
         <div class="container">
@@ -1637,7 +1638,7 @@
 
             <div class="hero-stage animate-in delay-4">
                 <div class="hero-screenshot">
-                    <img src="images/screenshot-popover.png" alt="SaneClip clipboard history">
+                    <picture><source srcset="images/screenshot-popover.webp" type="image/webp"><img src="images/screenshot-popover.png" alt="SaneClip clipboard history" width="642" height="1014" fetchpriority="high" decoding="async"></picture>
                 </div>
             </div>
 
@@ -1679,7 +1680,7 @@
             <p class="system-requirements animate-in delay-4" style="color: var(--text-secondary); font-size: 0.9375rem; margin-top: 10px; margin-bottom: 40px;">Requires macOS 14.0 (Sonoma) or later</p>
 
             <div class="hero-watch-video animate-in delay-5" id="watch" style="scroll-margin-top: 110px; max-width: 860px; margin: 10px auto 0;">
-                <video controls preload="metadata" poster="demo/saneclip-pitch-poster.jpg" playsinline width="1920" height="1080" aria-label="SaneClip pitch video: a clipboard that forgets, then a real screen capture of the history popup quick-pasting an older clip, the Touch ID and encryption feature set, and the one-time price">
+                <video controls preload="none" poster="demo/saneclip-pitch-poster.jpg" playsinline width="1920" height="1080" aria-label="SaneClip pitch video: a clipboard that forgets, then a real screen capture of the history popup quick-pasting an older clip, the Touch ID and encryption feature set, and the one-time price">
                     <source src="demo/saneclip-pitch.mp4" type="video/mp4">
                 </video>
                 <p class="watch-after">The 1-minute demo &mdash; real popup on screen, no mockups.</p>
@@ -1699,7 +1700,7 @@
             <p class="watch-kicker">Real capture, no mockups</p>
             <h2>Copy, forget, paste it back</h2>
             <div class="clip-video-wrap" style="margin: 0 auto;">
-                <video class="clip-video" autoplay muted loop playsinline preload="metadata" width="1650" height="722" poster="demo/saneclip-demo-poster.jpg" aria-label="Screen recording: a line of text is copied in TextEdit, the SaneClip menu bar popup opens with the copy at the top of the clipboard history, and a quick-paste shortcut instantly pastes an older URL clip back into the document">
+                <video class="clip-video" autoplay muted loop playsinline preload="none" width="1650" height="722" poster="demo/saneclip-demo-poster.jpg" aria-label="Screen recording: a line of text is copied in TextEdit, the SaneClip menu bar popup opens with the copy at the top of the clipboard history, and a quick-paste shortcut instantly pastes an older URL clip back into the document">
                     <source src="demo/saneclip-history-demo.mp4" type="video/mp4">
                 </video>
                 <p class="clip-video-caption">Copy anything, then paste an older clip right back &mdash; straight from the menu bar.</p>
@@ -1733,15 +1734,15 @@
             </div>
             <div class="ios-screenshots reveal">
                 <div class="ios-screenshot-item" onclick="openLightbox('images/screenshot-ios-history-dark.png', 'Clipboard History on iPhone — Source-aware colors for synced Mac history'); return false">
-                    <img src="images/screenshot-ios-history-dark.png" alt="SaneClip iOS - Clipboard History" loading="lazy">
+                    <picture><source srcset="images/screenshot-ios-history-dark.webp" type="image/webp"><img src="images/screenshot-ios-history-dark.png" alt="SaneClip iOS - Clipboard History" loading="lazy" width="1280" height="2782" decoding="async"></picture>
                     <p>History</p>
                 </div>
                 <div class="ios-screenshot-item" onclick="openLightbox('images/screenshot-ios-pinned-dark.png', 'Pinned Items on iPhone — Keep important clips always accessible'); return false">
-                    <img src="images/screenshot-ios-pinned-dark.png" alt="SaneClip iOS - Pinned Items" loading="lazy">
+                    <picture><source srcset="images/screenshot-ios-pinned-dark.webp" type="image/webp"><img src="images/screenshot-ios-pinned-dark.png" alt="SaneClip iOS - Pinned Items" loading="lazy" width="1280" height="2782" decoding="async"></picture>
                     <p>Pinned</p>
                 </div>
                 <div class="ios-screenshot-item" onclick="openLightbox('images/screenshot-ios-settings-dark.png', 'Settings on iPhone — iCloud sync, about, and more'); return false">
-                    <img src="images/screenshot-ios-settings-dark.png" alt="SaneClip iOS - Settings" loading="lazy">
+                    <picture><source srcset="images/screenshot-ios-settings-dark.webp" type="image/webp"><img src="images/screenshot-ios-settings-dark.png" alt="SaneClip iOS - Settings" loading="lazy" width="1280" height="2782" decoding="async"></picture>
                     <p>Settings</p>
                 </div>
             </div>
@@ -2317,11 +2318,11 @@
                     <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 30px;">Download starts full Pro for 14 days. After the trial, keep Pro with a one-time purchase.</p>
                     <div class="sustainability-options">
                         <a href="/download" class="sustainability-option">
-                            <h4>Start Full Pro Trial</h4>
+                            <h3>Start Full Pro Trial</h3>
                             <p>All Mac Pro features for 14 days. No credit card required; Pro is required after trial.</p>
                         </a>
                         <a href="https://go.saneapps.com/buy/saneclip?ref=website" class="sustainability-option featured">
-                            <h4>Keep Pro — $14.99</h4>
+                            <h3>Keep Pro — $14.99</h3>
                             <p>After your trial, buy once to keep OCR capture, unlimited history, Touch ID lock, encryption, smart paste, snippets, and more.</p>
                         </a>
                     </div>
@@ -2432,6 +2433,7 @@
             }
         }
     </style>
+    </main>
 
     <footer>
         <div class="container">

@@ -53,6 +53,8 @@ SaneClip uses:
 
 - **Sparkle** for update checks on the direct-download version
 - **CloudKit / iCloud** if you turn on sync between your devices
+- **Stripe (Stripe Managed Payments)** as Merchant of Record to process direct purchases and tax
+- **SaneApps license server (`license.saneapps.com`)** to issue and validate direct license keys
 - **SaneApps distribution service** for privacy-preserving aggregate app counts
 - **Cloudflare Web Analytics** on public website pages for cookie-free aggregate traffic stats, such as page views and referrers
 

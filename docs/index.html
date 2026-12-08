@@ -316,6 +316,14 @@
                 transform: translateY(20px);
                 animation: fadeInUp 0.6s ease forwards;
             }
+
+            /* The headline is the largest thing on the first screen. It starts
+               nearly visible so it counts as painted at once (speed test,
+               8 Dec 2026: largest paint took 4.2 s when it started at 0). */
+            h1.animate-in {
+                opacity: 0.88;
+                transform: translateY(14px);
+            }
         }
 
         .delay-1 { animation-delay: 0.1s; }

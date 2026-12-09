@@ -18,14 +18,14 @@ Clipboard manager for macOS with Touch ID security. Website: saneclip.com (`docs
 
 Product roster (canonical): macOS = SaneHosts, SaneClip, SaneClick, SaneSales, SaneVideo; iOS = SaneScan (iPhone/iPad only), SaneLot; SaaS = SaneCite. SaneBar is retired (free + OSS, never advertised as a peer product).
 
-## Bundle IDs — DO NOT CONFUSE
+## Bundle IDs (two apps share a name; mixing them points tests at the user's real data)
 
 | Config | Bundle ID | Use |
 |--------|-----------|-----|
-| **Debug** | `com.saneclip.dev` | Local testing ONLY |
+| **Debug** | `com.saneclip.dev` | Local testing only |
 | **Release** | `com.saneclip.app` | Production/users |
 
-**NEVER** run `tccutil reset` against the `.app` bundle ID.
+Do not run `tccutil reset` against the `.app` bundle ID: it wipes the permissions real users granted, and they must re-grant them by hand.
 
 ## Key Files
 
@@ -43,9 +43,9 @@ Product roster (canonical): macOS = SaneHosts, SaneClip, SaneClick, SaneSales, S
 - Release: run `./scripts/SaneMaster.rb release_preflight`, then `./scripts/SaneMaster.rb appstore_preflight` for App Store lanes, then `bash ~/SaneApps/infra/SaneProcess/scripts/release.sh --project <path> --full --version X.Y.Z --notes "..." --deploy`. The release script publishes the signed ZIP, appcast, website, and Homebrew update through the guarded pipeline.
 - Homebrew/distribution policy lives in the SaneProcess docs (`~/SaneApps/infra/SaneProcess/DEVELOPMENT.md`); the tap at `~/SaneApps/homebrew-tap` is a live release channel updated by release.sh.
 
-## App Icon Rule (CRITICAL)
+## App Icon Rule
 
-App icons must be FULL SQUARE canvases — no squircle, no baked-in drop shadow; macOS applies its own squircle mask. Use `CGImageAlphaInfo.noneSkipLast` for opaque output. See `scripts/generate_icon.swift`.
+App icons are full square canvases — no squircle, no baked-in drop shadow; macOS applies its own squircle mask. Use `CGImageAlphaInfo.noneSkipLast` for opaque output. See `scripts/generate_icon.swift`.
 
 ## Research & Memory
 

@@ -314,6 +314,7 @@
         ul.plain li { margin-bottom: 8px; }
             footer a { color: var(--text-secondary); }
     </style>
+    <link rel="stylesheet" href="/reading.css">
 </head>
 <body>
     <nav><div class="container"><a href="index.html" class="logo"><img src="images/icon.png" alt="SaneClip app icon"> SaneClip</a><a href="guides.html" style="color: var(--text-secondary); text-decoration: none;">&larr; All Guides</a></div></nav>
@@ -338,16 +339,16 @@
         <table class="cmp">
             <thead><tr><th></th><th>Spotlight (built in)</th><th>Maccy</th><th>Raycast</th><th>Paste</th><th>Pastebot 3</th><th>SaneClip</th></tr></thead>
             <tbody>
-                <tr><th>Price</th><td>Free</td><td>Free</td><td>Free for personal use</td><td>$29.99/yr or $99.99 Lifetime</td><td>$39 incl. 1 yr updates</td><td>$14.99 once</td></tr>
-                <tr><th>Trial</th><td>n/a</td><td>n/a</td><td>n/a</td><td>7 days</td><td>14 days</td><td>14 days, no card</td></tr>
-                <tr><th>Needs</th><td>macOS 26+</td><td>macOS 14+</td><td>—</td><td>Mac, iPhone, iPad</td><td>macOS 26+</td><td>macOS 14+, Apple silicon</td></tr>
-                <tr><th>How long history lasts</th><td>30 min, 8 h or 7 days</td><td>—</td><td>Up to 3 months</td><td>No limit</td><td>—</td><td>Unlimited (Pro), auto-expire optional</td></tr>
-                <tr><th>Skips passwords</th><td>Apple warns sensitive info may appear</td><td>Yes, by default (confidential types)</td><td>Yes, by default</td><td>Yes, with rules</td><td>App blacklist</td><td>Yes (1Password, Bitwarden, LastPass, Dashlane…) plus password-like text</td></tr>
-                <tr><th>Encrypted on disk</th><td>—</td><td>—</td><td>Yes</td><td>—</td><td>—</td><td>Yes, AES-256-GCM (Pro)</td></tr>
-                <tr><th>Touch ID lock</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Yes (Pro)</td></tr>
-                <tr><th>iPhone access</th><td>—</td><td>—</td><td>—</td><td>Yes, included</td><td>Universal Clipboard import</td><td>Free companion app, syncs via your iCloud</td></tr>
-                <tr><th>Paste a queue in order</th><td>—</td><td>—</td><td>—</td><td>Yes (Paste Stack)</td><td>Yes (stacks)</td><td>Yes (paste stack, FIFO/LIFO)</td></tr>
-                <tr><th>Source code</th><td>No</td><td>Open source (MIT)</td><td>—</td><td>—</td><td>—</td><td>Public on GitHub (PolyForm Shield)</td></tr>
+                <tr><th>Price</th><td data-app="Spotlight (built in)">Free</td><td data-app="Maccy">Free</td><td data-app="Raycast">Free for personal use</td><td data-app="Paste">$29.99/yr or $99.99 Lifetime</td><td data-app="Pastebot 3">$39 incl. 1 yr updates</td><td data-app="SaneClip">$14.99 once</td></tr>
+                <tr><th>Trial</th><td data-app="Spotlight (built in)">n/a</td><td data-app="Maccy">n/a</td><td data-app="Raycast">n/a</td><td data-app="Paste">7 days</td><td data-app="Pastebot 3">14 days</td><td data-app="SaneClip">14 days, no card</td></tr>
+                <tr><th>Needs</th><td data-app="Spotlight (built in)">macOS 26+</td><td data-app="Maccy">macOS 14+</td><td data-app="Raycast">—</td><td data-app="Paste">Mac, iPhone, iPad</td><td data-app="Pastebot 3">macOS 26+</td><td data-app="SaneClip">macOS 14+, Apple silicon</td></tr>
+                <tr><th>How long history lasts</th><td data-app="Spotlight (built in)">30 min, 8 h or 7 days</td><td data-app="Maccy">—</td><td data-app="Raycast">Up to 3 months</td><td data-app="Paste">No limit</td><td data-app="Pastebot 3">—</td><td data-app="SaneClip">Unlimited (Pro), <span class="compound">auto-expire</span> optional</td></tr>
+                <tr><th>Skips passwords</th><td data-app="Spotlight (built in)">Apple warns sensitive info may appear</td><td data-app="Maccy">Yes, by default (confidential types)</td><td data-app="Raycast">Yes, by default</td><td data-app="Paste">Yes, with rules</td><td data-app="Pastebot 3">App blacklist</td><td data-app="SaneClip">Yes (1Password, Bitwarden, LastPass, Dashlane…) plus <span class="compound">password-like</span> text</td></tr>
+                <tr><th>Encrypted on disk</th><td data-app="Spotlight (built in)">—</td><td data-app="Maccy">—</td><td data-app="Raycast">Yes</td><td data-app="Paste">—</td><td data-app="Pastebot 3">—</td><td data-app="SaneClip">Yes, AES-256-GCM (Pro)</td></tr>
+                <tr><th>Touch ID lock</th><td data-app="Spotlight (built in)">—</td><td data-app="Maccy">—</td><td data-app="Raycast">—</td><td data-app="Paste">—</td><td data-app="Pastebot 3">—</td><td data-app="SaneClip">Yes (Pro)</td></tr>
+                <tr><th>iPhone access</th><td data-app="Spotlight (built in)">—</td><td data-app="Maccy">—</td><td data-app="Raycast">—</td><td data-app="Paste">Yes, included</td><td data-app="Pastebot 3">Universal Clipboard import</td><td data-app="SaneClip">Free companion app, syncs via your iCloud</td></tr>
+                <tr><th>Paste a queue in order</th><td data-app="Spotlight (built in)">—</td><td data-app="Maccy">—</td><td data-app="Raycast">—</td><td data-app="Paste">Yes (Paste Stack)</td><td data-app="Pastebot 3">Yes (stacks)</td><td data-app="SaneClip">Yes (paste stack, FIFO/LIFO)</td></tr>
+                <tr><th>Source code</th><td data-app="Spotlight (built in)">No</td><td data-app="Maccy">Open source (MIT)</td><td data-app="Raycast">—</td><td data-app="Paste">—</td><td data-app="Pastebot 3">—</td><td data-app="SaneClip">Public on GitHub (PolyForm Shield)</td></tr>
             </tbody>
         </table>
         </div>
@@ -356,11 +357,11 @@
         <h2>Which one fits you</h2>
         <div class="option-card">
             <h2>Spotlight Clipboard history</h2>
-            <p>Built into macOS 26 Tahoe and later: Command-Space, then Command-4. It's free and needs nothing installed. It keeps up to 7 days, you can't lock it, and Apple notes that sensitive information may show up in it.</p>
+            <p>Built into macOS 26 Tahoe and later: <span class="compound">Command-Space</span>, then <span class="compound">Command-4</span>. It's free and needs nothing installed. It keeps up to 7 days, you can't lock it, and Apple notes that sensitive information may show up in it.</p>
         </div>
         <div class="option-card">
             <h2>Maccy</h2>
-            <p>Free, open source under MIT, and deliberately minimal: keyboard-first search, pins, and it ignores confidential clipboard types from password managers by default. Choose Maccy if you want a free app and don't need sync, encryption or snippets.</p>
+            <p>Free, open source under MIT, and deliberately minimal: <span class="compound">keyboard-first</span> search, pins, and it ignores confidential clipboard types from password managers by default. Choose Maccy if you want a free app and don't need sync, encryption or snippets.</p>
         </div>
         <div class="option-card">
             <h2>Raycast Clipboard History</h2>
@@ -372,7 +373,7 @@
         </div>
         <div class="option-card">
             <h2>Pastebot 3</h2>
-            <p>Tapbots' power-user tool, with stackable filters, Smart Pastebins, stacks, Shortcuts and a command-line tool. It costs $39 including a year of updates, and you keep the last version you paid for. It needs macOS 26 Tahoe.</p>
+            <p>Tapbots' <span class="compound">power-user</span> tool, with stackable filters, Smart Pastebins, stacks, Shortcuts and a <span class="compound">command-line</span> tool. It costs $39 including a year of updates, and you keep the last version you paid for. It needs macOS 26 Tahoe.</p>
         </div>
         <div class="option-card winner-card">
             <h2>SaneClip</h2>
@@ -391,10 +392,10 @@
 
         <section class="faq">
 <h2>Questions people ask</h2>
-<h3>Does macOS have a built-in clipboard history?</h3>
-<p>Yes, on macOS 26 Tahoe and later. Press Command-Space to open Spotlight, then Command-4. In System Settings &gt; Spotlight you can keep Clipboard history for 30 minutes, 8 hours or 7 days, or clear it. Older macOS versions keep only the last item you copied.</p>
+<h3>Does macOS have a <span class="compound">built-in</span> clipboard history?</h3>
+<p>Yes, on macOS 26 Tahoe and later. Press <span class="compound">Command-Space</span> to open Spotlight, then <span class="compound">Command-4</span>. In System Settings &gt; Spotlight you can keep Clipboard history for 30 minutes, 8 hours or 7 days, or clear it. Older macOS versions keep only the last item you copied.</p>
 <h3>What is the best free clipboard manager for Mac?</h3>
-<p>If you are on macOS 26 or later and 7 days of history is enough, Spotlight's built-in Clipboard history is free and already installed. If you want a free, open-source app with longer history, Maccy (MIT licence, macOS 14+) is a popular pick. Raycast's Clipboard History is also free for personal use.</p>
+<p>If you are on macOS 26 or later and 7 days of history is enough, Spotlight's <span class="compound">built-in</span> Clipboard history is free and already installed. If you want a free, <span class="compound">open-source</span> app with longer history, Maccy (MIT licence, macOS 14+) is a popular pick. Raycast's Clipboard History is also free for personal use.</p>
 <h3>Is there a free alternative to Paste for Mac?</h3>
 <p>Maccy and Raycast's Clipboard History are free. Spotlight's Clipboard history is free on macOS 26+. None of these sync your history to an iPhone the way Paste does. SaneClip costs $14.99 once with no subscription, and includes a free iPhone and iPad companion that syncs through your own iCloud account.</p>
 <h3>Which Mac clipboard manager can lock history with Touch ID?</h3>

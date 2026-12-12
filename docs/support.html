@@ -199,6 +199,7 @@
         }
         .content code { overflow-wrap: anywhere; }
     </style>
+    <link rel="stylesheet" href="/reading.css">
 </head>
 <body>
     <nav>
@@ -246,12 +247,12 @@
 
             <div class="faq-item">
                 <h3>How do I grant Accessibility permissions?</h3>
-                <p>In the direct Mac build, Accessibility enables one-click paste into other apps. On first launch or when you click <strong>Request Accessibility Access</strong>, macOS should prompt SaneClip directly. If macOS does not finish the request inline, open <strong>System Settings &gt; Privacy &amp; Security &gt; Accessibility</strong> and enable SaneClip there. The Mac App Store build uses the normal manual-paste flow and does not show this request.</p>
+                <p>In the direct Mac build, Accessibility enables one-click paste into other apps. On first launch or when you click <strong>Request Accessibility Access</strong>, macOS should prompt SaneClip directly. If macOS does not finish the request inline, open <strong>System Settings &gt; Privacy &amp; Security &gt; Accessibility</strong> and enable SaneClip there. The Mac App Store build uses the normal <span class="compound">manual-paste</span> flow and does not show this request.</p>
             </div>
 
             <div class="faq-item">
                 <h3>Where is my clipboard data stored?</h3>
-                <p>All data is stored locally at <code>~/Library/Application Support/SaneClip/</code> (direct download) or <code>~/Library/Containers/com.saneclip.app/Data/</code> (Mac App Store version). If you turn on iCloud sync, record data is also stored in your private CloudKit container so it can appear on your own devices. If you also enable Pro history encryption, the synced record content is encrypted before upload. SaneClip does not send clipboard history to any third-party server.</p>
+                <p>All data is stored locally at <code>~/Library/<wbr>Application Support/<wbr>SaneClip/</code> (direct download) or <code>~/Library/<wbr>Containers/<wbr>com.saneclip.app/<wbr>Data/</code> (Mac App Store version). If you turn on iCloud sync, record data is also stored in your private CloudKit container so it can appear on your own devices. If you also enable Pro history encryption, the synced record content is encrypted before upload. SaneClip does not send clipboard history to any <span class="compound">third-party</span> server.</p>
             </div>
 
             <div class="faq-item">
@@ -291,7 +292,7 @@
 
             <div class="faq-item">
                 <h3>How do I reset SaneClip completely?</h3>
-                <p>For the direct download, quit SaneClip, then delete <code>~/Library/Application Support/SaneClip/</code>. This removes direct-build history and settings. The Mac App Store version uses a separate sandbox container; do not manually delete that container. Contact <a href="mailto:hi@saneapps.com">hi@saneapps.com</a> for its supported reset path.</p>
+                <p>For the direct download, quit SaneClip, then delete <code>~/Library/<wbr>Application Support/<wbr>SaneClip/</code>. This removes <span class="compound">direct-build</span> history and settings. The Mac App Store version uses a separate sandbox container; do not manually delete that container. Contact <a href="mailto:hi@saneapps.com">hi@saneapps.com</a> for its supported reset path.</p>
             </div>
 
             <hr>

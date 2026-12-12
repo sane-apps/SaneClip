@@ -277,6 +277,7 @@
         .trial-note { margin-top: 16px; margin-bottom: 0; text-align: center; font-size: 0.95rem; }
         footer a { color: var(--text-secondary); }
     </style>
+    <link rel="stylesheet" href="/reading.css">
 </head>
 <body>
     <nav><div class="container"><a href="index.html" class="logo"><img src="images/icon.png" alt="SaneClip app icon"> SaneClip</a><a href="guides.html" style="color: var(--text-secondary); text-decoration: none;">&larr; All Guides</a></div></nav>
@@ -295,7 +296,7 @@
             <h2>Option 2: The Sane Way (SaneClip)</h2>
             <ul class="step-list">
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>App Exclusion List:</strong> Add any app to the exclusion list in Settings. Copies from that app are ignored and never enter history.</div></li>
-                <li><span class="icon icon-check">&#10003;</span> <div><strong>Built-In Password Manager Detection:</strong> 1Password, Bitwarden, LastPass, Dashlane and KeePassXC are skipped automatically. No setup needed.</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong><span class="compound">Built-In</span> Password Manager Detection:</strong> 1Password, Bitwarden, LastPass, Dashlane and KeePassXC are skipped automatically. No setup needed.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>Always Active:</strong> No pausing required. Exclusions work in the background. Everything else is captured normally; only the apps you exclude are skipped.</div></li>
             </ul>
             <div class="cta-box">
@@ -311,7 +312,7 @@
         <h3>Do I need to add my password manager?</h3>
         <p>No. SaneClip already skips 1Password, Bitwarden, LastPass, Dashlane and KeePassXC, and any copy an app marks as concealed.</p>
         <h3>Can I skip a single copy instead of a whole app?</h3>
-        <p>Yes. Press Control-Shift-Command-I before you copy, and SaneClip ignores the next copy.</p>
+        <p>Yes. Press <span class="compound">Control-Shift-Command-I</span> before you copy, and SaneClip ignores the next copy.</p>
         </section>
 
         <h2>Related guides</h2>

@@ -277,6 +277,7 @@
         .trial-note { margin-top: 16px; margin-bottom: 0; text-align: center; font-size: 0.95rem; }
         footer a { color: var(--text-secondary); }
     </style>
+    <link rel="stylesheet" href="/reading.css">
 </head>
 <body>
     <nav><div class="container"><a href="index.html" class="logo"><img src="images/icon.png" alt="SaneClip app icon"> SaneClip</a><a href="guides.html" style="color: var(--text-secondary); text-decoration: none;">&larr; All Guides</a></div></nav>
@@ -286,7 +287,7 @@
         <div class="option-card">
             <h2>Option 1: The Hard Way (Manual)</h2>
             <ul class="step-list">
-                <li><span class="icon">1</span> <div>Enable FileVault full-disk encryption (protects only when Mac is off).</div></li>
+                <li><span class="icon">1</span> <div>Enable FileVault <span class="compound">full-disk</span> encryption (protects only when Mac is off).</div></li>
                 <li><span class="icon">2</span> <div>Hope no other app or malware reads the clipboard manager's data file while you're logged in.</div></li>
                 <li><span class="icon">3</span> <div>Manually clear your clipboard history before sharing your screen or leaving your desk.</div></li>
             </ul>
@@ -295,7 +296,7 @@
             <h2>Option 2: The Sane Way (SaneClip)</h2>
             <ul class="step-list">
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>AES-256-GCM Encryption (Pro):</strong> Turn on History Encryption in SaneClip Pro to encrypt your clipboard history at rest. Even if someone copies your data files, they get unreadable ciphertext.</div></li>
-                <li><span class="icon icon-check">&#10003;</span> <div><strong>Keychain-Stored Keys:</strong> The encryption key lives in your Mac's keychain, not in a settings file.</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong><span class="compound">Keychain-Stored</span> Keys:</strong> The encryption key lives in your Mac's keychain, not in a settings file.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>No Plaintext Widget Mirror:</strong> In encrypted mode, SaneClip clears widget and companion preview caches instead of retaining readable clip previews in the shared container.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>One Toggle:</strong> Open Settings &gt; Privacy &gt; Security and enable Encrypt history at rest when you want local at-rest protection.</div></li>
             </ul>

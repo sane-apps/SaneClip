@@ -1693,6 +1693,24 @@
         .brew-install button:hover { background: #34527e; }
         .brew-install :focus-visible { outline: 2px solid #8adfff; outline-offset: -2px; }
     </style>
+<style id="viewport-adjustments">
+html {scroll-padding-bottom:110px}
+#sane-sticky-cta {bottom:calc(10px + env(safe-area-inset-bottom, 0px));box-sizing:border-box}
+#sane-sticky-cta[aria-hidden="true"] {visibility:hidden;pointer-events:none}
+#sane-sticky-cta a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box}
+#sane-sticky-cta .sane-sticky-cta__btn {background:#1755ae;color:white}
+#sane-sticky-cta .sane-sticky-cta__btn:hover {background:#0e468f}
+@media(max-width:440px){#sane-sticky-cta .sane-sticky-cta__text{display:none}#sane-sticky-cta .sane-sticky-cta__actions{flex:1;justify-content:space-evenly;font-size:14px}}
+@media(max-height:420px){#sane-sticky-cta{display:none}}
+
+.crypto-addr {display:block;max-width:100%;overflow-x:auto;white-space:nowrap;word-break:normal}
+img.crypto-logo {object-fit:contain}
+a[data-cta="cross_sell_saneapps_hub"],.hero a[href*="ref=website-hero"]:not(.btn),a.logo-family {display:inline-flex;align-items:center;min-height:28px}
+
+.ios-screenshot-item img {display:block;height:auto}
+.home-faq summary {line-height:1.6}
+a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] {color:var(--accent)}
+</style>
 </head>
 <body>
     <div class="gradient-bg"></div>
@@ -1802,7 +1820,7 @@
                 <div class="hero-pricing-grid" style="max-width: 520px; grid-template-columns: 1fr;">
                     <div class="pricing-card featured">
                         <p class="pricing-label">Pro · $14.99 once</p>
-                        <p class="pricing-price">$14.99<span class="price-note">*</span></p>
+                        <p class="pricing-price">$14.99</p>
                         <p class="pricing-price-note">Every Pro feature free for 14 days, then $14.99 once. No subscription.</p>
                         <ul class="pricing-features">
                             <li class="extra">Unlimited clipboard history</li>
@@ -2031,7 +2049,7 @@
                         </svg>
                     </div>
                     <h3>Drag Clips into Any App</h3>
-                    <p><strong>Drag any clip straight out of your history</strong> into Mail, Notes, Pages · any app. Text lands as text, images as images. No copy-switch-paste dance.</p>
+                    <p><strong>Drag any clip straight out of your history</strong> into Mail, Notes, Pages · any app. Text lands as text, images as images. No copy‑switch‑paste dance.</p>
                 </div>
 
                 <div class="feature-card reveal">
@@ -2053,7 +2071,7 @@
                         </svg>
                     </div>
                     <h3>Old Clips Delete Themselves</h3>
-                    <p>Old items auto-delete after 1 hour, 24 hours, 7 days or 30 days. <strong>Pinned items never expire.</strong> Keep any app out of history entirely.</p>
+                    <p>Old items auto‑delete after 1 hour, 24 hours, 7 days or 30 days. <strong>Pinned items never expire.</strong> Keep any app out of history entirely.</p>
                 </div>
 
                 <a href="#" onclick="openLightbox('images/screenshot-shortcuts.png', 'Lightning Shortcuts · Global hotkeys for instant access'); return false" class="feature-card reveal">
@@ -2075,7 +2093,7 @@
                         </svg>
                     </div>
                     <h3>Keep Reusable Text One Click Away</h3>
-                    <p>Pin the text you use most. Create <strong>reusable snippets</strong> with placeholders like <code>{{date}}</code> and <code>{{time}}</code> that auto-expand.</p>
+                    <p>Pin the text you use most. Create <strong>reusable snippets</strong> with placeholders like <code>{{date}}</code> and <code>{{time}}</code> that auto‑expand.</p>
                 </a>
 
                 <div class="feature-card reveal">
@@ -2342,9 +2360,9 @@
             <div class="faq-list">
             <details class="faq-item"><summary>How much does SaneClip cost?</summary><p>$14.99 once for Pro. Every Pro feature is free for 14 days with no credit card; then $14.99 keeps it for good. There's no subscription. SaneClip is also on Setapp and in the $34.99 SaneApps Everything Bundle.</p></details>
             <details class="faq-item"><summary>What do I need to run SaneClip?</summary><p>macOS 14 Sonoma or later on an Apple silicon Mac. The iPhone and iPad companion is a free App Store download.</p></details>
-            <details class="faq-item"><summary>Doesn't macOS already have clipboard history?</summary><p>On macOS 26 Tahoe and later, Spotlight keeps up to 7 days of clipboard history (Command-Space, then Command-4). SaneClip adds unlimited history, a Touch ID lock, AES-256-GCM encryption at rest, password-manager skipping, OCR capture, a paste stack and snippets. <a href="mac-clipboard-manager-alternatives.html">See the full comparison</a>.</p></details>
+            <details class="faq-item"><summary>Doesn't macOS already have clipboard history?</summary><p>On macOS 26 Tahoe and later, Spotlight keeps up to 7 days of clipboard history (Command‑Space, then Command-4). SaneClip adds unlimited history, a Touch ID lock, AES-256-GCM encryption at rest, password-manager skipping, OCR capture, a paste stack and snippets. <a href="mac-clipboard-manager-alternatives.html">See the full comparison</a>.</p></details>
             <details class="faq-item"><summary>Does my clipboard leave my Mac?</summary><p>Not to SaneApps. History stays on your Mac by default. Optional sync to the iPhone app uses your own iCloud account, and with History Encryption on, the synced data is unreadable to SaneApps.</p></details>
-            <details class="faq-item"><summary>Does SaneClip save passwords I copy?</summary><p>No. It skips copies from 1Password, LastPass, Dashlane, Bitwarden and other password managers, and text that looks like a password. Other clips can auto-delete on a schedule you set.</p></details>
+            <details class="faq-item"><summary>Does SaneClip save passwords I copy?</summary><p>No. It skips copies from 1Password, LastPass, Dashlane, Bitwarden and other password managers, and text that looks like a password. Other clips can auto‑delete on a schedule you set.</p></details>
             <details class="faq-item"><summary>Can I see the source code?</summary><p>Yes. It's on GitHub at <a href="https://github.com/sane-apps/SaneClip">github.com/sane-apps/SaneClip</a> under the PolyForm Shield licence.</p></details>
             <details class="faq-item"><summary>Who makes SaneClip?</summary><p>I do. I'm Mr. Sane, one independent developer. Email me at <a href="mailto:hi@saneapps.com">hi@saneapps.com</a>, and every change is in the public changelog on GitHub.</p></details>
             </div>
@@ -2736,7 +2754,21 @@
 </style>
 <script>
 (function(){var b=document.getElementById("sane-sticky-cta");if(!b)return;var f=document.querySelector("footer");
-function u(){var y=window.scrollY||0,h=window.innerHeight;var nearEnd=f&&f.getBoundingClientRect().top<h;var show=y>h*0.9&&!nearEnd;b.classList.toggle("is-visible",show);b.setAttribute("aria-hidden",show?"false":"true");b.querySelectorAll("a").forEach(function(a){a.tabIndex=show?0:-1})}
+var blockers = Array.from(document.querySelectorAll('main video, .dave-film, #feed-film, .demo-link, main button, main summary, main input, main select, main a[href], .brew-install'));
+function u() {
+  var h = window.innerHeight, box = b.getBoundingClientRect();
+  var show = window.scrollY > h * .9 && h > 420 && !(f && f.getBoundingClientRect().top < h);
+  if (show) {
+    var top = h - box.height - (parseFloat(getComputedStyle(b).bottom) || 0);
+    show = !blockers.some(function(el) {
+      var r = el.getBoundingClientRect();
+      return r.width && r.bottom > top - 4 && r.top < h && r.right > box.left && r.left < box.right;
+    });
+  }
+  b.classList.toggle('is-visible', show);
+  b.setAttribute('aria-hidden', String(!show));
+  b.querySelectorAll('a').forEach(function(a){a.tabIndex=show?0:-1});
+}
 window.addEventListener("scroll",u,{passive:true});window.addEventListener("resize",u);u();})();
 </script>
     <script>

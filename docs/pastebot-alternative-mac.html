@@ -309,16 +309,17 @@
         ul.plain li { margin-bottom: 8px; }
             footer a { color: var(--text-secondary); }
     </style>
+    <link rel="stylesheet" href="/reading.css">
 </head>
 <body>
     <nav><div class="container"><a href="index.html" class="logo"><img src="images/icon.png" alt="SaneClip app icon"> SaneClip</a><a href="guides.html" style="color: var(--text-secondary); text-decoration: none;">&larr; All Guides</a></div></nav>
     <article class="container">
         <h1>Pastebot Alternative for Mac: Pastebot 3 vs SaneClip</h1>
-        <p>Pastebot 3 from Tapbots is a much-loved power-user clipboard manager. It also requires macOS 26 Tahoe. If you're on Sonoma or Sequoia, or you want your history locked and encrypted, SaneClip is built for you. Here's an honest comparison. Every Pastebot fact comes from <a href="https://tapbots.com/pastebot/">Tapbots' own Pastebot page</a>, checked on 17 Oct 2026.</p>
+        <p>Pastebot 3 from Tapbots is a <span class="compound">much-loved</span> <span class="compound">power-user</span> clipboard manager. It also requires macOS 26 Tahoe. If you're on Sonoma or Sequoia, or you want your history locked and encrypted, SaneClip is built for you. Here's an honest comparison. Every Pastebot fact comes from <a href="https://tapbots.com/pastebot/">Tapbots' own Pastebot page</a>, checked on 17 Oct 2026.</p>
         <div class="quick-answer">
             <strong>Short answer</strong>
             <ul>
-                <li><strong>Stay with Pastebot</strong> if you're on Tahoe and you live in custom filters, Smart Pastebins or its command-line tool.</li>
+                <li><strong>Stay with Pastebot</strong> if you're on Tahoe and you live in custom filters, Smart Pastebins or its <span class="compound">command-line</span> tool.</li>
                 <li><strong>Choose SaneClip</strong> if you're on macOS 14 or 15, or you want Touch ID lock, on-disk encryption, OCR and an iPhone companion for $14.99 once.</li>
                 <li><strong>Want free?</strong> See <a href="mac-clipboard-manager-alternatives.html">all clipboard managers compared</a>, including Maccy and Spotlight.</li>
             </ul>
@@ -328,27 +329,27 @@
         <table class="cmp">
             <thead><tr><th></th><th>Pastebot 3</th><th>SaneClip</th></tr></thead>
             <tbody>
-                <tr><th>Price</th><td>$39 direct, incl. 1 year of updates; $19 per extra year</td><td>$14.99 once</td></tr>
-                <tr><th>Trial</th><td>14 days</td><td>14 days, no card</td></tr>
-                <tr><th>Requires</th><td>macOS 26 Tahoe or later</td><td>macOS 14 Sonoma or later, Apple silicon</td></tr>
-                <tr><th>Paste a queue in order</th><td>Stacks, paste with ⌃⌘V</td><td>Paste stack, FIFO or LIFO</td></tr>
-                <tr><th>Quick paste recent items</th><td>Last 10 by number key</td><td>⌘⌃1–9</td></tr>
-                <tr><th>Change text before pasting</th><td>Custom stackable filters, live preview</td><td>Built-in text transforms</td></tr>
-                <tr><th>Saved clips</th><td>Custom and Smart Pastebins</td><td>Pins and snippets with placeholders</td></tr>
-                <tr><th>Keep apps out</th><td>Blacklist apps, or ignore images, text or shortcuts per app</td><td>App exclusions; password managers and password-like text skipped</td></tr>
-                <tr><th>History lock (Touch ID)</th><td>—</td><td>Yes (Pro)</td></tr>
-                <tr><th>Encrypted on disk</th><td>—</td><td>Yes, AES-256-GCM (Pro)</td></tr>
-                <tr><th>Copy text from the screen (OCR)</th><td>—</td><td>Yes, on your Mac</td></tr>
-                <tr><th>iPhone</th><td>Imports Universal Clipboard copies</td><td>Free iPhone and iPad companion via your iCloud</td></tr>
-                <tr><th>Sync</th><td>iCloud Sync between Macs</td><td>History syncs with the iPhone/iPad companion via your iCloud; settings can be transferred to another Mac</td></tr>
-                <tr><th>Automation</th><td>Shortcuts and a command-line tool</td><td>Shortcuts / App Intents and URL schemes</td></tr>
+                <tr><th>Price</th><td data-app="Pastebot 3">$39 direct, incl. 1 year of updates; $19 per extra year</td><td data-app="SaneClip">$14.99 once</td></tr>
+                <tr><th>Trial</th><td data-app="Pastebot 3">14 days</td><td data-app="SaneClip">14 days, no card</td></tr>
+                <tr><th>Requires</th><td data-app="Pastebot 3">macOS 26 Tahoe or later</td><td data-app="SaneClip">macOS 14 Sonoma or later, Apple silicon</td></tr>
+                <tr><th>Paste a queue in order</th><td data-app="Pastebot 3">Stacks, paste with ⌃⌘V</td><td data-app="SaneClip">Paste stack, FIFO or LIFO</td></tr>
+                <tr><th>Quick paste recent items</th><td data-app="Pastebot 3">Last 10 by number key</td><td data-app="SaneClip">⌘⌃1–9</td></tr>
+                <tr><th>Change text before pasting</th><td data-app="Pastebot 3">Custom stackable filters, live preview</td><td data-app="SaneClip"><span class="compound">Built-in</span> text transforms</td></tr>
+                <tr><th>Saved clips</th><td data-app="Pastebot 3">Custom and Smart Pastebins</td><td data-app="SaneClip">Pins and snippets with placeholders</td></tr>
+                <tr><th>Keep apps out</th><td data-app="Pastebot 3">Blacklist apps, or ignore images, text or shortcuts per app</td><td data-app="SaneClip">App exclusions; password managers and <span class="compound">password-like</span> text skipped</td></tr>
+                <tr><th>History lock (Touch ID)</th><td data-app="Pastebot 3">—</td><td data-app="SaneClip">Yes (Pro)</td></tr>
+                <tr><th>Encrypted on disk</th><td data-app="Pastebot 3">—</td><td data-app="SaneClip">Yes, AES-256-GCM (Pro)</td></tr>
+                <tr><th>Copy text from the screen (OCR)</th><td data-app="Pastebot 3">—</td><td data-app="SaneClip">Yes, on your Mac</td></tr>
+                <tr><th>iPhone</th><td data-app="Pastebot 3">Imports Universal Clipboard copies</td><td data-app="SaneClip">Free iPhone and iPad companion via your iCloud</td></tr>
+                <tr><th>Sync</th><td data-app="Pastebot 3">iCloud Sync between Macs</td><td data-app="SaneClip">History syncs with the iPhone/iPad companion via your iCloud; settings can be transferred to another Mac</td></tr>
+                <tr><th>Automation</th><td data-app="Pastebot 3">Shortcuts and a <span class="compound">command-line</span> tool</td><td data-app="SaneClip">Shortcuts / App Intents and URL schemes</td></tr>
             </tbody>
         </table>
         </div>
         <p class="src">“—” means Tapbots doesn't state it on its Pastebot page. Source, checked 17 Oct 2026: <a href="https://tapbots.com/pastebot/">tapbots.com/pastebot</a>. Spotted something out of date? Email hi@saneapps.com and I'll fix it.</p>
         <h2>Where Pastebot is the better pick</h2>
         <div class="option-card">
-            <p>Pastebot's filters are its superpower: stack base filters into your own, give them shortcuts and watch them work live. Smart Pastebins sort clippings by rules, every clipping can get its own shortcut, and there's a command-line tool for scripting. You own the version you paid for, and Tapbots offers a 30-day refund when you buy direct.</p>
+            <p>Pastebot's filters are its superpower: stack base filters into your own, give them shortcuts and watch them work live. Smart Pastebins sort clippings by rules, every clipping can get its own shortcut, and there's a <span class="compound">command-line</span> tool for scripting. You own the version you paid for, and Tapbots offers a 30-day refund when you buy direct.</p>
         </div>
         <h2>Where SaneClip is the better pick</h2>
         <div class="option-card winner-card">
@@ -371,8 +372,8 @@
 <p>Tapbots says Pastebot 3 requires macOS 26 Tahoe or later, and offers the older Pastebot 2 as a separate download. SaneClip runs on macOS 14 Sonoma or later on Apple silicon.</p>
 <h3>How much does Pastebot cost compared with SaneClip?</h3>
 <p>Bought direct, Pastebot 3 is $39 with one year of updates, and another year of updates is $19. You keep the last version you paid for. SaneClip is $14.99 once. Both have a 14-day free trial.</p>
-<h3>Does SaneClip have Pastebot-style stacks?</h3>
-<p>Yes. SaneClip's paste stack lets you queue clips and paste them in order, first-in-first-out or last-in-first-out. Pastebot pastes its stack in sequence with Control-Command-V.</p>
+<h3>Does SaneClip have <span class="compound">Pastebot-style</span> stacks?</h3>
+<p>Yes. SaneClip's paste stack lets you queue clips and paste them in order, <span class="compound">first-in-first-out</span> or <span class="compound">last-in-first-out</span>. Pastebot pastes its stack in sequence with <span class="compound">Control-Command-V</span>.</p>
 <h3>Can SaneClip build custom filters like Pastebot?</h3>
 <p>Not in the same way. Pastebot lets you build complex filters by stacking base filters and preview them live. SaneClip has a fixed set of text transforms, such as UPPERCASE, Title Case, JSON formatting and stripping HTML or Markdown.</p>
 <h3>Can SaneClip lock clipboard history with Touch ID?</h3>

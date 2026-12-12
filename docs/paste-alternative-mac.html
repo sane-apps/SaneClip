@@ -309,18 +309,19 @@
         ul.plain li { margin-bottom: 8px; }
             footer a { color: var(--text-secondary); }
     </style>
+    <link rel="stylesheet" href="/reading.css">
 </head>
 <body>
     <nav><div class="container"><a href="index.html" class="logo"><img src="images/icon.png" alt="SaneClip app icon"> SaneClip</a><a href="guides.html" style="color: var(--text-secondary); text-decoration: none;">&larr; All Guides</a></div></nav>
     <article class="container">
         <h1>Paste Alternative for Mac: Paste vs SaneClip</h1>
-        <p>Paste is one of the best-known clipboard managers on the Mac, and an Apple Editors' Choice. If you're looking for an alternative, it's usually for one of three reasons: you'd rather pay once, you want your history locked and encrypted, or you only need it on a Mac. Here's an honest side-by-side. Every Paste fact comes from <a href="https://apps.apple.com/us/app/paste-endless-clipboard/id967805235">Paste's own App Store listing</a> or <a href="https://pasteapp.io/">pasteapp.io</a>, checked on 17 Oct 2026.</p>
+        <p>Paste is one of the <span class="compound">best-known</span> clipboard managers on the Mac, and an Apple Editors' Choice. If you're looking for an alternative, it's usually for one of three reasons: you'd rather pay once, you want your history locked and encrypted, or you only need it on a Mac. Here's an honest <span class="compound">side-by-side</span>. Every Paste fact comes from <a href="https://apps.apple.com/us/app/paste-endless-clipboard/id967805235">Paste's own App Store listing</a> or <a href="https://pasteapp.io/">pasteapp.io</a>, checked on 17 Oct 2026.</p>
         <div class="quick-answer">
             <strong>Short answer</strong>
             <ul>
                 <li><strong>Stay with Paste</strong> if you share pinboards with a team, want an iOS keyboard, or connect your clipboard to AI tools over MCP.</li>
-                <li><strong>Choose SaneClip</strong> if you want a one-time $14.99 price, Touch ID lock and on-disk encryption, and password-manager copies kept out automatically.</li>
-                <li><strong>Want free?</strong> Maccy (open source) or, on macOS 26 Tahoe and later, Spotlight's built-in clipboard history. See <a href="mac-clipboard-manager-alternatives.html">all clipboard managers compared</a>.</li>
+                <li><strong>Choose SaneClip</strong> if you want a one-time $14.99 price, Touch ID lock and on-disk encryption, and <span class="compound">password-manager</span> copies kept out automatically.</li>
+                <li><strong>Want free?</strong> Maccy (open source) or, on macOS 26 Tahoe and later, Spotlight's <span class="compound">built-in</span> clipboard history. See <a href="mac-clipboard-manager-alternatives.html">all clipboard managers compared</a>.</li>
             </ul>
         </div>
         <h2>Paste vs SaneClip, side by side</h2>
@@ -328,19 +329,19 @@
         <table class="cmp">
             <thead><tr><th></th><th>Paste</th><th>SaneClip</th></tr></thead>
             <tbody>
-                <tr><th>Price</th><td>$29.99/yr, $3.99/mo, $59.99 Family, or $99.99 Lifetime</td><td>$14.99 once</td></tr>
-                <tr><th>Trial</th><td>1 week</td><td>14 days, no card</td></tr>
-                <tr><th>Mac requirement</th><td>macOS 14 or later</td><td>macOS 14 or later, Apple silicon</td></tr>
-                <tr><th>iPhone and iPad</th><td>Yes, included, plus Paste Keyboard</td><td>Free companion app</td></tr>
-                <tr><th>Sync</th><td>Your private iCloud</td><td>Your own iCloud account</td></tr>
-                <tr><th>Skips passwords</th><td>Rules skip passwords and sensitive content</td><td>Skips 1Password, Bitwarden, LastPass, Dashlane and more, plus password-like text</td></tr>
-                <tr><th>History lock (Touch ID)</th><td>—</td><td>Yes (Pro)</td></tr>
-                <tr><th>Encrypted on disk</th><td>—</td><td>Yes, AES-256-GCM (Pro)</td></tr>
-                <tr><th>Search text inside screenshots</th><td>Yes</td><td>Yes (OCR on your Mac)</td></tr>
-                <tr><th>Paste a queue in order</th><td>Yes (Paste Stack)</td><td>Yes (paste stack, FIFO/LIFO)</td></tr>
-                <tr><th>Saved clips</th><td>Pinboards, shareable with others</td><td>Pins and snippets with {{date}}/{{time}} placeholders</td></tr>
-                <tr><th>AI tools</th><td>Built-in MCP support (Mac)</td><td>—</td></tr>
-                <tr><th>Source code</th><td>—</td><td>Public on GitHub (PolyForm Shield)</td></tr>
+                <tr><th>Price</th><td data-app="Paste">$29.99/yr, $3.99/mo, $59.99 Family, or $99.99 Lifetime</td><td data-app="SaneClip">$14.99 once</td></tr>
+                <tr><th>Trial</th><td data-app="Paste">1 week</td><td data-app="SaneClip">14 days, no card</td></tr>
+                <tr><th>Mac requirement</th><td data-app="Paste">macOS 14 or later</td><td data-app="SaneClip">macOS 14 or later, Apple silicon</td></tr>
+                <tr><th>iPhone and iPad</th><td data-app="Paste">Yes, included, plus Paste Keyboard</td><td data-app="SaneClip">Free companion app</td></tr>
+                <tr><th>Sync</th><td data-app="Paste">Your private iCloud</td><td data-app="SaneClip">Your own iCloud account</td></tr>
+                <tr><th>Skips passwords</th><td data-app="Paste">Rules skip passwords and sensitive content</td><td data-app="SaneClip">Skips 1Password, Bitwarden, LastPass, Dashlane and more, plus <span class="compound">password-like</span> text</td></tr>
+                <tr><th>History lock (Touch ID)</th><td data-app="Paste">—</td><td data-app="SaneClip">Yes (Pro)</td></tr>
+                <tr><th>Encrypted on disk</th><td data-app="Paste">—</td><td data-app="SaneClip">Yes, AES-256-GCM (Pro)</td></tr>
+                <tr><th>Search text inside screenshots</th><td data-app="Paste">Yes</td><td data-app="SaneClip">Yes (OCR on your Mac)</td></tr>
+                <tr><th>Paste a queue in order</th><td data-app="Paste">Yes (Paste Stack)</td><td data-app="SaneClip">Yes (paste stack, FIFO/LIFO)</td></tr>
+                <tr><th>Saved clips</th><td data-app="Paste">Pinboards, shareable with others</td><td data-app="SaneClip">Pins and snippets with {{date}}/{{time}} placeholders</td></tr>
+                <tr><th>AI tools</th><td data-app="Paste"><span class="compound">Built-in</span> MCP support (Mac)</td><td data-app="SaneClip">—</td></tr>
+                <tr><th>Source code</th><td data-app="Paste">—</td><td data-app="SaneClip">Public on GitHub (PolyForm Shield)</td></tr>
             </tbody>
         </table>
         </div>
@@ -355,7 +356,7 @@
             <ul class="step-list">
                 <li><span class="icon icon-check">✓</span> <div><strong>Pay once:</strong> $14.99 after a 14-day full Pro trial, no card. Also on Setapp.</div></li>
                 <li><span class="icon icon-check">✓</span> <div><strong>Locked and encrypted:</strong> Touch ID or password lock on history, AES-256-GCM encryption at rest (Pro).</div></li>
-                <li><span class="icon icon-check">✓</span> <div><strong>Secrets stay out:</strong> skips password managers and password-like text, and auto-deletes old clips on your schedule.</div></li>
+                <li><span class="icon icon-check">✓</span> <div><strong>Secrets stay out:</strong> skips password managers and <span class="compound">password-like</span> text, and <span class="compound">auto-deletes</span> old clips on your schedule.</div></li>
                 <li><span class="icon icon-check">✓</span> <div><strong>iPhone too:</strong> a free iPhone and iPad companion that syncs through your own iCloud account.</div></li>
                 <li><span class="icon icon-check">✓</span> <div><strong>Text tools:</strong> OCR capture, paste stack, snippets with placeholders, text transforms and URL tracking cleanup.</div></li>
             </ul>
@@ -375,7 +376,7 @@
 <h3>Can SaneClip lock clipboard history with Touch ID?</h3>
 <p>Yes. SaneClip Pro locks history behind Touch ID or your Mac password and encrypts it at rest with AES-256-GCM. Paste's listing doesn't mention a history lock or on-disk encryption.</p>
 <h3>What does Paste do that SaneClip doesn't?</h3>
-<p>Paste lets you share pinboards with your team, family or clients, has built-in MCP support for AI tools on Mac, can hide itself from screen sharing, and has an iOS keyboard. SaneClip doesn't list those features.</p>
+<p>Paste lets you share pinboards with your team, family or clients, has <span class="compound">built-in</span> MCP support for AI tools on Mac, can hide itself from screen sharing, and has an iOS keyboard. SaneClip doesn't list those features.</p>
 <h3>Does SaneClip run on Intel Macs?</h3>
 <p>No. SaneClip for Mac needs macOS 14 Sonoma or later on an Apple silicon Mac. Paste's Mac app requires macOS 14 or later.</p>
 </section>

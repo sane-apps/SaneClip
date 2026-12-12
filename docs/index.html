@@ -506,7 +506,7 @@
 
         .feature-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
             gap: 24px;
         }
 
@@ -1617,7 +1617,43 @@
         @media (max-width: 799px) {
             .story-lead { grid-template-columns: minmax(0, 1fr); padding: 0 16px; gap: 20px; }
         }
-    </style></head>
+    </style><style>
+.dave-film{position:relative;isolation:isolate;width:100%;max-width:860px;aspect-ratio:16/9;margin:24px auto;border-radius:18px;overflow:hidden;background:#071329;box-shadow:0 14px 44px #02061659;scroll-margin-top:96px}
+.dave-film video,.dave-film button.film-cover{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;display:block;border:0;border-radius:inherit;margin:0;padding:0}
+.dave-film button.film-cover{background:linear-gradient(transparent 42%,#020920b8 88%,#020920e6);color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;font:inherit}
+.dave-film button.film-cover[hidden]{display:none}
+.dave-film button:focus-visible{outline:4px solid #54efff;outline-offset:-6px}
+.film-cover svg{width:clamp(54px,7vw,76px);height:auto;filter:drop-shadow(0 3px 12px #0008)}
+.film-cover:hover svg{color:#74f6f3}
+.film-cover strong{position:absolute;bottom:6%;left:0;width:100%;text-align:center;color:white;font-size:clamp(17px,2vw,24px);line-height:1.25;text-shadow:0 1px 6px #000}
+.film-cover small{display:block;margin-top:4px;font:600 14px/1.3 system-ui;color:#9af7fa}
+@media(max-width:600px) and (orientation:portrait){.dave-film{aspect-ratio:9/16;max-width:min(375px,43svh)}}
+</style>
+<style>
+.film-lead{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);gap:clamp(20px,4vw,56px);align-items:center;margin:0 auto 34px;max-width:1220px}
+.hero .film-lead h1{font-size:clamp(36px,4vw,58px);line-height:1.06;letter-spacing:-.035em}
+.hero .film-lead .subtitle,.hero .film-lead .lead{font-size:18px;line-height:1.5;margin:16px auto}
+.film-lead .dave-film{margin:0 auto}
+.film-lead .film-tag{font:700 13px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#72e9ff;margin:0 0 12px}
+@media(max-width:900px){.film-lead{grid-template-columns:minmax(0,1fr);max-width:680px;gap:20px}.hero .film-lead .subtitle,.hero .film-lead .lead{font-size:17px;line-height:1.45}}
+</style>
+<style>.story-lead.film-lead{max-width:1220px}</style>
+<style>
+.film-lead[id]{scroll-margin-top:104px}
+@media(max-width:600px) and (orientation:portrait){
+ .dave-film button.film-cover{align-items:flex-start;gap:12px;padding:16px 4px;background:linear-gradient(#030b22ec,transparent 25%)}
+ .dave-film .film-cover svg{width:46px;flex-shrink:0}
+ .dave-film .film-cover strong{position:static;width:auto;text-align:left;align-self:flex-start;font-size:clamp(14px,4.4vw,18px);padding-top:2px}
+ .dave-film .film-cover small{font-size:13px}
+ .hero .film-lead .subtitle,.hero .film-lead .lead,.hero.film-lead .lead{font-size:16px;line-height:1.42;margin:12px auto}
+ .film-lead .film-tag{margin:0 0 6px}
+ .hero .film-lead h1,.hero.film-lead h1{font-size:clamp(30px,9vw,38px)}
+ .film-lead .story-demo{margin-top:6px}
+}
+</style>
+<style>@media(max-width:350px){.film-lead .story-demo,.film-lead .actions a:not(.button){display:none}.hero .film-lead h1{font-size:28px}.film-lead .film-tag,.film-lead .story-kicker{font-size:11px}}</style>
+<style>@media(max-width:360px){#sane-sticky-cta .sane-sticky-cta__text{display:none}#sane-sticky-cta .sane-sticky-cta__actions{justify-content:space-around;width:100%;font-size:14px}}</style>
+</head>
 <body>
     <div class="gradient-bg"></div>
 
@@ -1666,11 +1702,11 @@
     <main>
 
     <section class="hero" id="dave" aria-labelledby="dave-title">
-        <div class="container story-lead">
+        <div class="container story-lead film-lead">
             <div>
                 <p class="story-kicker">Dave vs. The Overwrite</p>
                 <h1 id="dave-title" class="animate-in delay-1">Paste what you copied earlier</h1>
-                <p class="subtitle animate-in delay-2">Dave copied a love letter. Then he copied “Take out the trash.” SaneClip kept both. Search your Mac clipboard by a word you remember and paste the right one.</p>
+                <p class="subtitle animate-in delay-2">Dave copied a download link. Then a bin reminder. SaneClip kept both. Search your clipboard and paste the right one.</p>
                 <div class="animate-in delay-3">
                     <a href="/download" class="pricing-cta pricing-cta-pro" style="display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 240px;" data-cta="download_trial">Try SaneClip free for 14 days</a>
                     <p style="color: var(--text-muted); font-size: 0.92rem; margin: 12px 0 6px;">Every Pro feature for 14 days. No credit card, no account, no subscription.</p>
@@ -1678,15 +1714,51 @@
                 </div>
                 <a class="story-demo" href="#raw-capture">See how to paste an earlier clip &darr;</a>
             </div>
-            <div class="hero-stage animate-in delay-4">
+<div class="dave-film" id="watch">
+  <video controls playsinline preload="none" poster="/films/674f7e11/16x9.jpg" aria-label="Dave vs. The Overwrite. Dave copies a download link, then a reminder about the bins. See how he gets the link back with SaneClip.">
+    <source media="(max-width:600px) and (orientation:portrait)" src="/films/674f7e11/9x16.mp4" type="video/mp4">
+    <source src="/films/674f7e11/16x9.mp4" type="video/mp4">
+  </video>
+  <button hidden class="film-cover" type="button" aria-label="Play Dave vs. The Overwrite · 46 seconds">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#071329" fill-opacity=".85" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M32 23L59 40L32 57Z"/></svg>
+    <strong>Does this seem familiar?<small>Watch · 46 sec</small></strong>
+  </button>
+</div>
+<script>
+(() => {
+  const frame = document.currentScript.previousElementSibling;
+  const video = frame.querySelector('video');
+  const cover = frame.querySelector('button');
+  const portrait = matchMedia(video.querySelector('source').media);
+  function reset() {
+    video.controls = false;
+    video.poster = '/films/674f7e11/' + (portrait.matches ? '9x16' : '16x9') + '.jpg';
+    cover.hidden = false;
+  }
+  reset();
+  portrait.addEventListener('change', () => {
+    if (!cover.hidden) { video.load(); reset(); }
+  });
+  cover.addEventListener('click', async () => {
+    cover.hidden = true;
+    video.controls = true;
+    video.muted = false;
+    video.focus({preventScroll:true});
+    try { await video.play(); } catch { video.controls = true; }
+  });
+  video.addEventListener('ended', () => { video.load(); reset(); });
+})();
+</script>
+
+        </div>
+    </section>
+    <section class="hero product-proof" aria-label="SaneClip in action"><div class="container">
+            <div class="hero-stage" style="max-width:340px;margin:0 auto">
                 <div class="hero-screenshot">
                     <picture><source srcset="images/screenshot-popover.webp" type="image/webp"><img src="images/screenshot-popover.png" alt="SaneClip menu bar popup: searchable clipboard history with a pinned link, color-coded source apps and Command-Control number shortcuts" width="642" height="1014" fetchpriority="high" decoding="async"></picture>
                 </div>
             </div>
-        </div>
-    </section>
-    <section class="hero product-proof" aria-label="SaneClip in action"><div class="container">
-            <div id="pricing" class="animate-in delay-5" style="scroll-margin-top: 120px; margin-top: 28px;">
+<div id="pricing" class="animate-in delay-5" style="scroll-margin-top: 120px; margin-top: 28px;">
                 <div class="hero-pricing-grid" style="max-width: 520px; grid-template-columns: 1fr;">
                     <div class="pricing-card featured">
                         <p class="pricing-label">Pro · $14.99 once</p>
@@ -1714,12 +1786,6 @@
             <p class="animate-in delay-5" style="margin: 0 auto 22px; font-size: 14.5px; color: var(--text-primary); text-align: center;"><a href="https://go.saneapps.com/buy/bundle?ref=saneclip-hero" data-cta="buy_bundle_hero" style="color: var(--accent); text-decoration: none; font-weight: 700;">Or get all three Mac apps with one key &rarr;</a> &nbsp;&middot;&nbsp; <a href="https://setapp.com/apps/saneclip" data-cta="setapp_saneclip_hero" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none; font-weight: 700;">Also on Setapp &rarr;</a></p>
             <p class="system-requirements animate-in delay-4" style="color: var(--text-secondary); font-size: 0.9375rem; margin-top: 10px; margin-bottom: 40px;">Requires macOS 14.0 (Sonoma) or later</p>
 
-            <div class="hero-watch-video animate-in delay-5" id="watch" style="scroll-margin-top: 110px; max-width: 860px; margin: 10px auto 0;">
-                <video controls preload="none" poster="demo/saneclip-pitch-poster.jpg" playsinline width="1920" height="1080" aria-label="SaneClip pitch video: a clipboard that forgets, then a real screen capture of the history popup quick-pasting an older clip, the Touch ID and encryption feature set, and the one-time price">
-                    <source src="demo/saneclip-pitch.mp4" type="video/mp4">
-                </video>
-                <p class="watch-after">One minute: the real app, start to finish.</p>
-            </div>
 
         </div>
     </section>
@@ -1746,17 +1812,17 @@
             <p style="margin: 18px 0 0; font-size: 14.5px; color: var(--text-primary);">Sold? <a href="/download" data-cta="download_trial_watch" style="color: var(--accent); text-decoration: none; font-weight: 700;">Start Free 14-Day Trial</a> – no credit card required.</p>
         </div>
         <script type="application/ld+json">
-        {
-          "@context": "https://schema.org",
-          "@type": "VideoObject",
-          "name": "SaneClip demo · private clipboard history with Touch ID protection",
-          "description": "SaneClip remembers everything you copy: saved, searchable, one click to paste back. Touch ID protection, history encrypted at rest, on-device by default. Real capture, no mockups.",
-          "thumbnailUrl": "https://saneclip.com/demo/saneclip-pitch-poster.jpg",
-          "contentUrl": "https://saneclip.com/demo/saneclip-pitch.mp4",
-          "uploadDate": "2026-07-17",
-          "duration": "PT57S"
-        }
-        </script>
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Dave vs. The Overwrite | SaneClip",
+  "description": "Dave copies a download link, then a reminder about the bins. See how he gets the link back with SaneClip.",
+  "thumbnailUrl": "https://saneclip.com/films/674f7e11/16x9.jpg",
+  "contentUrl": "https://saneclip.com/films/674f7e11/16x9.mp4",
+  "uploadDate": "2026-12-12",
+  "duration": "PT46S"
+}
+</script>
     <p style="text-align:center"><a style="display:inline-block;padding:12px" href="https://saneapps.com/#episodes">All Dave stories</a><a style="display:inline-block;padding:12px" href="https://saneclick.com/#dave">Next story · SaneClick</a></p>
     </section>
 

@@ -1736,8 +1736,6 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
                 <a href="#features">Features</a>
                 <a href="#ios">iOS App</a>
                 <a href="/guides.html">Guides</a>
-                <a href="https://github.com/sane-apps/SaneClip">GitHub</a>
-                <a href="https://github.com/sponsors/MrSaneApps" target="_blank" rel="noopener" data-cta="donate">Donate</a>
                 <a href="/download" class="btn btn-primary" style="padding: 10px 20px; font-size: 0.95rem;" data-cta="download_trial">Start Free 14-Day Trial</a>
             </div>
             <button class="hamburger" onclick="toggleMobileNav()" aria-label="Menu">
@@ -1753,8 +1751,8 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
         <a href="#features" onclick="toggleMobileNav()">Features</a>
         <a href="#ios" onclick="toggleMobileNav()">iOS App</a>
         <a href="/guides.html" onclick="toggleMobileNav()">Guides</a>
-        <a href="https://github.com/sane-apps/SaneClip">GitHub</a>
         <a href="https://saneapps.com" data-cta="cross_sell_saneapps_mobile">SaneApps</a>
+        <a href="https://go.saneapps.com/buy/saneclip?ref=website-menu" data-cta="buy_pro">Buy SaneClip · $14.99 once</a>
         <a href="/download" class="mobile-nav-cta" data-cta="download_trial">Start Free 14-Day Trial</a>
     </div>
     <main>
@@ -1762,15 +1760,13 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
     <section class="hero" id="dave" aria-labelledby="dave-title">
         <div class="container story-lead film-lead">
             <div>
-                <p class="story-kicker">Dave vs. The Overwrite</p>
+                <p class="story-kicker">Clipboard history for Mac</p>
                 <h1 id="dave-title" class="animate-in delay-1">Paste what you copied earlier</h1>
-                <p class="subtitle animate-in delay-2">Dave copied a download link. Then a bin reminder. SaneClip kept both. Search your clipboard and paste the right one.</p>
-                <div class="animate-in delay-3">
-                    <a href="/download" class="pricing-cta pricing-cta-pro" style="display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 240px;" data-cta="download_trial">Try SaneClip free for 14 days</a>
-                    <p style="color: var(--text-muted); font-size: 0.92rem; margin: 12px 0 6px;">Every Pro feature for 14 days. No credit card, no account, no subscription.</p>
-                    <a href="https://go.saneapps.com/buy/saneclip?ref=website-hero" style="color: var(--accent); font-weight: 700; text-decoration: none;" data-cta="buy_pro">Buy Pro for $14.99 once</a>
+                <p class="subtitle animate-in delay-2">Search past copies, paste the link you need and lock your history with Touch ID. Requires macOS 14 or later.</p>
+                <div id="pricing" style="scroll-margin-top:120px" class="animate-in delay-3">
+                    <a class="pricing-cta pricing-cta-pro" href="https://go.saneapps.com/buy/saneclip?ref=website-hero" data-cta="buy_pro" style="display:inline-flex;width:auto;justify-content:center;min-width:240px;background:#1659b9;color:white">Buy SaneClip · $14.99 once</a>
+                    <p style="margin:10px 0;color:var(--text-secondary)"><a href="/download" data-cta="download_trial" style="display:inline-block;padding:10px 0;color:#81dfff;font-weight:700">Try free for 14 days</a> · No card needed</p>
                 </div>
-                <a class="story-demo" href="#raw-capture">See how to paste an earlier clip &darr;</a>
             </div>
 <div class="dave-film" id="watch">
   <video controls playsinline preload="none" poster="/films/022bf5735a/16x9.jpg" aria-label="Dave vs. The Overwrite. Dave copies a download link, then a reminder about the bins. See how he gets the link back with SaneClip.">
@@ -1816,37 +1812,11 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
                     <picture><source srcset="images/screenshot-popover.webp" type="image/webp"><img src="images/screenshot-popover.png" alt="SaneClip menu bar popup: searchable clipboard history with a pinned link, color-coded source apps and Command-Control number shortcuts" width="642" height="1014" fetchpriority="high" decoding="async"></picture>
                 </div>
             </div>
-<div id="pricing" class="animate-in delay-5" style="scroll-margin-top: 120px; margin-top: 28px;">
-                <div class="hero-pricing-grid" style="max-width: 520px; grid-template-columns: 1fr;">
-                    <div class="pricing-card featured">
-                        <p class="pricing-label">Pro · $14.99 once</p>
-                        <p class="pricing-price">$14.99</p>
-                        <p class="pricing-price-note">Every Pro feature free for 14 days, then $14.99 once. No subscription.</p>
-                        <ul class="pricing-features">
-                            <li class="extra">Unlimited clipboard history</li>
-                            <li class="extra">Touch ID history lock</li>
-                            <li class="extra">OCR capture for text grabs and searchable screenshots</li>
-                            <li class="extra">Paste as plain text</li>
-                            <li class="extra">Smart paste (URL cleaning, code detection)</li>
-                            <li class="extra">Text transforms (UPPER, lower, Title, JSON, strip HTML)</li>
-                            <li class="extra">Paste stack (FIFO/LIFO queue)</li>
-                            <li class="extra">Snippets with placeholders</li>
-                            <li class="extra">Pin &amp; organize items</li>
-                            <li class="extra">Item notes for saved clips</li>
-                            <li class="extra">Clipboard rules (auto-strip tracking, trim, clean)</li>
-                            <li class="extra">History encryption (AES-256-GCM)</li>
-                            <li class="extra">Export / import history</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
             <p class="animate-in delay-5 hero-pricing-footer" style="color: var(--text-muted); font-size: 0.85rem; margin-top: var(--phi-sm); margin-bottom: 36px;"><span class="brew-install">
                     <code tabindex="0" aria-label="Homebrew install command">brew install --cask sane-apps/tap/saneclip</code>
                     <button type="button" aria-label="Copy Homebrew command" aria-live="polite">Copy</button>
                 </span></p>
-            <p class="animate-in delay-5" style="margin: 0 auto 22px; font-size: 14.5px; color: var(--text-primary); text-align: center;"><a href="https://go.saneapps.com/buy/bundle?ref=saneclip-hero" data-cta="buy_bundle_hero" style="color: var(--accent); text-decoration: none; font-weight: 700;">Or get all three Mac apps with one key &rarr;</a> &nbsp;&middot;&nbsp; <a href="https://setapp.com/apps/saneclip" data-cta="setapp_saneclip_hero" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none; font-weight: 700;">Also on Setapp &rarr;</a></p>
-            <p class="system-requirements animate-in delay-4" style="color: var(--text-secondary); font-size: 0.9375rem; margin-top: 10px; margin-bottom: 40px;">Requires macOS 14.0 (Sonoma) or later</p>
-
+            <p class="animate-in delay-5" style="margin: 0 auto 22px; font-size: 14.5px; color: var(--text-primary); text-align: center;"><a href="https://setapp.com/apps/saneclip" data-cta="setapp_saneclip_hero" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none; font-weight: 700;">Also on Setapp &rarr;</a></p>
 
         </div>
     </section>
@@ -1870,7 +1840,6 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
                 </video>
                 <p class="clip-video-caption">Copy anything, then paste an older clip right back – straight from the menu bar.</p>
             </div>
-            <p style="margin: 18px 0 0; font-size: 14.5px; color: var(--text-primary);">Sold? <a href="/download" data-cta="download_trial_watch" style="color: var(--accent); text-decoration: none; font-weight: 700;">Start Free 14-Day Trial</a> – no credit card required.</p>
         </div>
         <script type="application/ld+json">
 {
@@ -2133,7 +2102,6 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
                 </div>
             </details>
 
-            <p style="text-align: center; margin: 36px 0 0; font-size: 14.5px; color: var(--text-primary);">Ready? <a href="/download" data-cta="download_trial_features" style="color: var(--accent); text-decoration: none; font-weight: 700;">Start Free 14-Day Trial &rarr;</a></p>
             <p style="text-align: center; margin-top: 18px; color: var(--text-secondary);">How-to guides: <a href="how-to-copy-text-from-screenshot-mac.html" style="color: var(--accent);">copy text from a screenshot</a> &middot; <a href="how-to-rewrite-summarize-copied-text-mac.html" style="color: var(--accent);">rewrite and summarize copied text</a> &middot; <a href="how-to-protect-clipboard-history-touch-id-mac.html" style="color: var(--accent);">lock history with Touch ID</a> &middot; <a href="how-to-paste-multiple-items-mac.html" style="color: var(--accent);">paste several items in order</a> &middot; <a href="guides.html" style="color: var(--accent);">all guides</a></p>
         </div>
     </section>
@@ -2366,7 +2334,6 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
             <details class="faq-item"><summary>Can I see the source code?</summary><p>Yes. It's on GitHub at <a href="https://github.com/sane-apps/SaneClip">github.com/sane-apps/SaneClip</a> under the PolyForm Shield licence.</p></details>
             <details class="faq-item"><summary>Who makes SaneClip?</summary><p>I do. I'm Mr. Sane, one independent developer. Email me at <a href="mailto:hi@saneapps.com">hi@saneapps.com</a>, and every change is in the public changelog on GitHub.</p></details>
             </div>
-            <p style="text-align: center; margin: 36px 0 0; font-size: 14.5px; color: var(--text-primary);">Ready? <a href="/download" data-cta="download_trial_faq" style="color: var(--accent); text-decoration: none; font-weight: 700;">Start Free 14-Day Trial &rarr;</a></p>
         </div>
     </section>
     <script type="application/ld+json">
@@ -2441,7 +2408,7 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
             <div class="sustainability-card reveal">
                 <h2 style="font-family: 'Playfair Display', serif; font-size: 2.25rem; margin-bottom: 20px;">Never lose a copy again</h2>
                 <div class="sustainability-body">
-                    <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 30px;">Every clip saved, searchable and behind a Touch ID lock whenever you want one. Try every Pro feature free for 14 days, then keep SaneClip for $14.99 once. No subscription.</p>
+                    <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 30px;">Search clipboard history and protect it with Touch ID.</p>
                     <div class="sustainability-options">
                         <a href="/download" class="sustainability-option">
                             <h3>Start Free 14-Day Trial</h3>
@@ -2449,7 +2416,7 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
                         </a>
                         <a href="https://go.saneapps.com/buy/saneclip?ref=website" class="sustainability-option featured">
                             <h3>Buy Pro · $14.99 once</h3>
-                            <p>Pay once and keep OCR capture, unlimited history, Touch ID lock, encryption, smart paste, snippets and free updates.</p>
+                            <p>Includes unlimited history, text recognition and snippets.</p>
                         </a>
                     </div>
                 </div>
@@ -2460,8 +2427,8 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
     <section class="more-ways" id="bundle" style="padding: 0 0 72px; text-align: center; scroll-margin-top: 110px;">
         <div class="container">
             <div class="reveal" style="max-width: 780px; margin: 0 auto; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: rgba(92, 232, 255, 0.08); text-align: center;">
-                <p style="color: var(--text-primary); font-weight: 700; margin-bottom: 6px;">Buying more than one SaneApps Mac app?</p>
-                <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 14px;">Get the SaneApps Everything Bundle for $34.99 once. SaneClip, SaneClick and SaneHosts in one purchase.</p>
+                <p style="color: var(--text-primary); font-weight: 700; margin-bottom: 6px;">Save $9.98 when you buy all three Mac apps</p>
+                <p style="color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 14px;">One key unlocks SaneClip, SaneClick and SaneHosts for $34.99.</p>
                 <a href="https://go.saneapps.com/buy/bundle?ref=saneclip-pricing" class="pricing-cta pricing-cta-pro" style="display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 220px;" data-cta="buy_bundle">Get the bundle</a>
                 <a href="https://saneapps.com/bundle" style="display: inline-flex; margin-left: 14px; color: var(--accent); font-weight: 700; text-decoration: none;">See included apps &rarr;</a>
             </div>
@@ -2473,13 +2440,8 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
     </section>
 
     <section class="support" id="support">
+        <details class="container" style="text-align:center"><summary style="cursor:pointer;padding:14px">Sponsorship and cryptocurrency payments</summary>
         <div class="container">
-            <h2 class="section-title reveal">Support SaneClip</h2>
-            <p class="section-subtitle support-subtitle reveal">
-                I built SaneClip because I wanted a clipboard manager that kept my history locked and on my Mac. Now it's yours.<br>
-                If SaneClip saves you time, you can back my work directly here.<br><br>
-                <span>Thank you. · Mr. Sane</span>
-            </p>
             <a href="https://github.com/sponsors/MrSaneApps" class="btn btn-primary github-sponsor-btn reveal" target="_blank" rel="noopener">
                 <svg stroke="#ffffff" stroke-width="1.5" height="16" viewBox="0 0 24 24" width="16" fill="#ea4aaa" style="margin-right: 8px;">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -2521,6 +2483,7 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
 </details>
 </div>
         </div>
+        </details>
     </section>
     <section data-legacy-testimonials="unpublished" hidden style="padding: 60px 0 80px; text-align: center; overflow: hidden;">
         <div class="container">
@@ -2737,7 +2700,7 @@ a[href="https://saneapps.com/#episodes"],a[href^="https://saneclick.com/#dave"] 
 <!-- conversion pass 12 Dec 2026: sticky call to action (see SaneProcess outputs/conversion-pass-20261212) -->
 <div class="sane-sticky-cta" id="sane-sticky-cta" role="region" aria-label="Get SaneClip" aria-hidden="true">
   <div class="sane-sticky-cta__text"><strong>SaneClip</strong> <span>Free for 14 days, then $14.99 once. No subscription.</span></div>
-  <div class="sane-sticky-cta__actions"><a class="sane-sticky-cta__alt" href="https://go.saneapps.com/buy/saneclip?ref=website-sticky">Buy $14.99</a><a class="sane-sticky-cta__btn" href="/download">Download free trial</a></div>
+  <div class="sane-sticky-cta__actions"><a class="sane-sticky-cta__alt" href="/download">Free trial</a><a class="sane-sticky-cta__btn" href="https://go.saneapps.com/buy/saneclip?ref=website-sticky">Buy · $14.99</a></div>
 </div>
 <style>
 .sane-sticky-cta{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);z-index:9000;display:flex;align-items:center;gap:16px;max-width:min(860px,calc(100% - 24px));width:max-content;padding:10px 12px 10px 18px;border-radius:14px;background:rgba(20,22,30,.92);color:#f4f5f8;box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:transform .35s ease,opacity .35s ease;opacity:0}

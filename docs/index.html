@@ -1585,50 +1585,46 @@
                 }
             }
         }
-    </style>
-<style>
-.episode, .episode * {box-sizing:border-box}
-section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c59;font:18px/28px system-ui,sans-serif;text-align:left;scroll-margin-top:76px}
-.episode .pages {max-width:1160px;margin:auto}
-.episode h2 {font:700 32px/38px system-ui,sans-serif;letter-spacing:-.03em;color:#1e2c59;margin:0 0 24px}
-.episode ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;margin:0;padding:0}
-.episode li {border-radius:16px;overflow:hidden;background:white;margin:0;padding:0}
-.episode figure {margin:0;display:block}
-.episode figcaption {padding:16px;color:#1e2c59;font:16px/24px system-ui,sans-serif;text-align:left;margin:0}
-.episode .scene {display:flex;align-items:end;justify-content:center;min-height:0;contain:size;aspect-ratio:4/3;background:linear-gradient(#eef2f8 74%,#dce5f0 74%);padding-bottom:7%;position:relative;border:1px solid #dce5f0;border-radius:16px}
-.episode .scene img {min-width:0;object-fit:contain;width:auto;height:88%;max-width:none;margin:0;border:0;box-shadow:none}
-.episode .scene .cat {height:38%}
-.episode .scene .prop {width:36%;height:auto;align-self:center;transform:rotate(7deg)}
-.episode li:nth-child(2) {background:#0c0d22}
-.episode li:nth-child(2) figcaption {color:#eef2f8}
-.episode li:nth-child(2) .scene {background:radial-gradient(ellipse at 63% 60%,#522764,#0c0d22 72%);border:0}
-.episode .scene .guest {width:54%;height:auto;align-self:center}
-.episode li:last-child .guest {width:18%;align-self:end}
-.episode .trail {display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:20px}
-.episode a {display:inline-flex;align-items:center;min-height:44px;color:#1e2c59;text-decoration:underline;text-underline-offset:4px;font:600 16px/22px system-ui,sans-serif}
-.episode a:focus-visible,.desk-scene:focus-visible {outline:3px solid #1e2c59;outline-offset:3px}
-.desk-scene {display:block;width:100%;height:auto;border-radius:16px}
-@media(max-width:799px){
- section.episode {padding:40px 16px}
- .episode ol {grid-template-columns:1fr}
-}
-</style>
-<style>
-.hero .story-lead {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:24px;max-width:1208px;padding:0 24px}
-.hero .story-lead h1 {font:700 clamp(36px,5vw,64px)/1.06 system-ui,sans-serif}
-.story-lead .subtitle {font:18px/28px system-ui,sans-serif}
-.story-lead .still {position:relative}
-.still .token {position:absolute;left:14%;top:60%;width:14%;transform:rotate(-9deg)}
-section.hero.product-proof {padding:48px 0 20px!important}
-@media(max-width:799px){.hero .story-lead {grid-template-columns:1fr;padding:0 16px}}
-</style></head>
+
+        #dave { padding-bottom: 24px !important; }
+        .story-lead {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+            align-items: center;
+            gap: clamp(32px, 6vw, 80px);
+            max-width: 1040px;
+        }
+        .story-lead h1 { font: 700 clamp(36px, 5vw, 64px)/1.06 system-ui, sans-serif; }
+        .story-lead .subtitle { font: 18px/28px system-ui, sans-serif; max-width: 460px; }
+        .story-lead .hero-stage { width: 100%; max-width: 340px; }
+        .story-kicker {
+            color: var(--accent);
+            font-size: .875rem;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .story-demo {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            margin-top: 8px;
+            color: var(--accent);
+            text-underline-offset: 4px;
+        }
+        .hero.product-proof { padding: 0 0 20px !important; }
+        @media (max-width: 799px) {
+            .story-lead { grid-template-columns: minmax(0, 1fr); padding: 0 16px; gap: 20px; }
+        }
+    </style></head>
 <body>
     <div class="gradient-bg"></div>
 
     <!-- Lightbox Modal -->
     <div id="lightbox" class="lightbox" onclick="closeLightbox()">
         <span class="lightbox-close">&times;</span>
-        <img id="lightbox-img" src="" alt="Screenshot">
+        <img id="lightbox-img" src="images/screenshot-popover.webp" loading="lazy" alt="Screenshot">
         <p id="lightbox-caption"></p>
     </div>
 
@@ -1669,45 +1665,27 @@ section.hero.product-proof {padding:48px 0 20px!important}
     </div>
     <main>
 
-    <section class="hero">
-        <div class="container story-lead"><div>
-            <h1 class="animate-in delay-1">Paste what you copied earlier</h1>
-            <p class="subtitle animate-in delay-2">Dave copied a love letter, then a bin reminder. SaneClip keeps both. Search your Mac clipboard by a word you remember and paste the right one.</p>
-            <div class="animate-in delay-3" style="margin: 4px auto 28px; text-align: center;">
-                <a href="/download" class="pricing-cta pricing-cta-pro" style="display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 240px;" data-cta="download_trial">Try SaneClip free for 14 days</a>
-                <p style="color: var(--text-muted); font-size: 0.92rem; margin: 12px 0 6px;">Every Pro feature for 14 days. No credit card, no account, no subscription.</p>
-                <a href="https://go.saneapps.com/buy/saneclip?ref=website-hero" style="color: var(--accent); font-weight: 700; text-decoration: none;" data-cta="buy_pro">Buy Pro for $14.99 once</a>
+    <section class="hero" id="dave" aria-labelledby="dave-title">
+        <div class="container story-lead">
+            <div>
+                <p class="story-kicker">Dave vs. The Overwrite</p>
+                <h1 id="dave-title" class="animate-in delay-1">Paste what you copied earlier</h1>
+                <p class="subtitle animate-in delay-2">Dave copied a love letter. Then he copied “Take out the trash.” SaneClip kept both. Search your Mac clipboard by a word you remember and paste the right one.</p>
+                <div class="animate-in delay-3">
+                    <a href="/download" class="pricing-cta pricing-cta-pro" style="display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 240px;" data-cta="download_trial">Try SaneClip free for 14 days</a>
+                    <p style="color: var(--text-muted); font-size: 0.92rem; margin: 12px 0 6px;">Every Pro feature for 14 days. No credit card, no account, no subscription.</p>
+                    <a href="https://go.saneapps.com/buy/saneclip?ref=website-hero" style="color: var(--accent); font-weight: 700; text-decoration: none;" data-cta="buy_pro">Buy Pro for $14.99 once</a>
+                </div>
+                <a class="story-demo" href="#raw-capture">See how to paste an earlier clip &darr;</a>
             </div>
-
-            </div><div class="still"><img class="desk-scene" src="assets/story/desk-960.webp" srcset="assets/story/desk-480.webp 480w, assets/story/desk-960.webp 960w, assets/story/desk-1600.webp 1600w" sizes="(max-width:799px) 100vw, 660px" width="1600" height="900" alt="Dave settles in at his laptop while Mr. Sane naps beside him."><svg class="token" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#fff" d="M12 42h136v84H12z"/><path fill="#dce5f0" d="M12 42l68 53 68-53Z"/><path fill="#ff7a66" d="M80 107C25 72 72 56 80 78c12-22 54-6 0 29Z"/></svg></div></div>
-    </section>
-    <section class="episode" id="dave" aria-labelledby="dave-title">
-    <div class="pages">
-      <h2 id="dave-title">Dave vs the Overwrite</h2>
-      <ol role="list">
-        <li><figure><div class="scene" role="img" aria-label="An envelope with a heart seal."><img class="" src="assets/story/dave-keen.webp" width="258" height="524" alt="Dave, keen" loading="lazy" decoding="async"><svg class="prop" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#fff" d="M12 42h136v84H12z"/><path fill="#dce5f0" d="M12 42l68 53 68-53Z"/><path fill="#ff7a66" d="M80 107C25 72 72 56 80 78c12-22 54-6 0 29Z"/></svg></div><figcaption>Dave copied a love letter.</figcaption></figure></li>
-        <li><figure><div class="scene" role="img" aria-label="A paper-fringed goat chews the letter."><img class="" src="assets/story/dave-hypno.webp" width="219" height="524" alt="Dave, hypnotised" loading="lazy" decoding="async"><svg class="guest" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#efeafa" d="M51 57Q17 15 59 8q-8 23 12 32M94 42q18-13 10-34 40 15 8 50"/>
- <path d="M43 55L7 43q5 36 34 34l5 29 23 17 7 24 9-9 10 8 5-27q24-10 21-43 24 0 31-30l-32 8q-31-39-77 1Z"/>
- <path fill="#ff6fd8" d="M39 56Q61 20 117 49l-3 21-16-20-19 11-8-12-13 12-5-8Z"/>
- <path fill="white" d="M85 104l62 9-11 37-55-24Z"/><path d="M102 115l28 9m-33-2 24 10"/><g fill="#fff4ef"><ellipse cx="56" cy="76" rx="14" ry="11"/><ellipse cx="86" cy="72" rx="13" ry="10"/><circle cx="108" cy="85" r="9"/></g>
- <path d="M55 78v3m29-8v3m21 10v1M40 69l28 5m5-5 25-7M61 106q12-15 29-4" fill="none"/></svg></div><figcaption>Then he copied a bin reminder from the council. “My darling, please put me out by six on Thursday.”</figcaption></figure></li>
-        <li><figure><div class="scene" role="img" aria-label="Mr. Sane raises a paw beside Dave. The goat sulks at their feet."><img class="" src="assets/story/dave-calm.webp" width="219" height="524" alt="Dave, calm again" loading="lazy" decoding="async"><img class="cat" src="assets/story/mr-sane-paw.webp" width="364" height="381" alt="Mr. Sane in his monocle" loading="lazy" decoding="async"><svg class="guest" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#efeafa" d="M51 57Q17 15 59 8q-8 23 12 32M94 42q18-13 10-34 40 15 8 50"/>
- <path d="M43 55L7 43q5 36 34 34l5 29 23 17 7 24 9-9 10 8 5-27q24-10 21-43 24 0 31-30l-32 8q-31-39-77 1Z"/>
- <path fill="#ff6fd8" d="M39 56Q61 20 117 49l-3 21-16-20-19 11-8-12-13 12-5-8Z"/>
- <path fill="white" d="M85 104l62 9-11 37-55-24Z"/><path d="M102 115l28 9m-33-2 24 10"/><g fill="#fff4ef"><ellipse cx="56" cy="76" rx="14" ry="11"/><ellipse cx="86" cy="72" rx="13" ry="10"/><circle cx="108" cy="85" r="9"/></g>
- <path d="M55 78v3m29-8v3m21 10v1M40 69l28 5m5-5 25-7M61 106q12-15 29-4" fill="none"/></svg></div><figcaption>SaneClip kept both. Dave found the letter and pasted it back.</figcaption></figure></li>
-      </ol>
-      <div class="trail"><a href="#raw-capture">See the Mac demo</a><a href="https://saneapps.com/#episodes">All Dave stories</a></div>
-    </div>
-  </section>
-    <section class="hero product-proof" aria-label="SaneClip in action"><div class="container">
             <div class="hero-stage animate-in delay-4">
                 <div class="hero-screenshot">
                     <picture><source srcset="images/screenshot-popover.webp" type="image/webp"><img src="images/screenshot-popover.png" alt="SaneClip menu bar popup: searchable clipboard history with a pinned link, color-coded source apps and Command-Control number shortcuts" width="642" height="1014" fetchpriority="high" decoding="async"></picture>
                 </div>
             </div>
-
-            <p>Search your clipboard history from the menu bar, then select a clip to paste it.</p>
+        </div>
+    </section>
+    <section class="hero product-proof" aria-label="SaneClip in action"><div class="container">
             <div id="pricing" class="animate-in delay-5" style="scroll-margin-top: 120px; margin-top: 28px;">
                 <div class="hero-pricing-grid" style="max-width: 520px; grid-template-columns: 1fr;">
                     <div class="pricing-card featured">
@@ -1779,7 +1757,7 @@ section.hero.product-proof {padding:48px 0 20px!important}
           "duration": "PT57S"
         }
         </script>
-    <p style="text-align:center"><a style="display:inline-block;padding:12px" href="https://saneclick.com/#dave">Next story · SaneClick</a></p>
+    <p style="text-align:center"><a style="display:inline-block;padding:12px" href="https://saneapps.com/#episodes">All Dave stories</a><a style="display:inline-block;padding:12px" href="https://saneclick.com/#dave">Next story · SaneClick</a></p>
     </section>
 
     <section class="customer-quote" id="reviews" style="padding: 64px 0 24px; text-align: center; scroll-margin-top: 110px;">

@@ -16,7 +16,7 @@ Clipboard manager for macOS with Touch ID security. Website: saneclip.com (`docs
 - Current session context: `SESSION_HANDOFF.md`
 - Project config: `project.yml` (XcodeGen)
 
-Product roster (canonical): macOS = SaneHosts, SaneClip, SaneClick, SaneSales, SaneVideo; iOS = SaneScan (iPhone/iPad only), SaneLot; SaaS = SaneCite. SaneBar is retired (free + OSS, never advertised as a peer product).
+Product roster (canonical): macOS = SaneHosts, SaneClip, SaneClick, SaneSales, SaneVideo; Safari on Mac, iPhone and iPad = SaneBar (Safari extension that hides Shorts, Reels and endless feeds; $4.99 one-time universal App Store purchase; https://sanebar.com); iOS = SaneScan (iPhone/iPad only), SaneLot; SaaS = SaneCite.
 
 ## Bundle IDs (two apps share a name; mixing them points tests at the user's real data)
 

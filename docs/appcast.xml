@@ -5,7 +5,27 @@
     <link>https://saneclip.com/appcast.xml</link>
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
-                                                                                            <item>
+                                                                                                    <item>
+            <title>2.3.28</title>
+            <link>https://saneclip.com/download</link>
+            <pubDate>Wed, 16 Dec 2026 17:47:56 -0500</pubDate>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                <h2>What's New</h2>
+                <ul>
+                <li>Recover a sample address, fill in a saved reply and read text from an image. See how to exclude apps from your history. If checkout is interrupted, you can try again.</li>
+                </ul>
+                ]]>
+            </description>
+            <enclosure url="https://dist.saneclip.com/updates/SaneClip-2.3.28.zip"
+                       sparkle:version="2328"
+                       sparkle:shortVersionString="2.3.28"
+                       length="5334849"
+                       type="application/octet-stream"
+                       sparkle:edSignature="vnJMHJ21lptOApoOF3XypiP5lbJdYkBTUgWKKo3c4zwnSwpg5PV2AqS1ptS3oKr5Xv+zldk1Cf3OcECXINIpBg=="/>
+        </item>
+<item>
             <title>2.3.27</title>
             <link>https://saneclip.com/download</link>
             <pubDate>Tue, 17 Nov 2026 20:56:20 -0500</pubDate>

@@ -23,10 +23,34 @@
     class SyncCoordinator: NSObject, CKSyncEngineDelegate {
         static let shared = SyncCoordinator()
 
+        nonisolated static let isolatedAIQAFlag = "--saneclip-isolated-ai-qa"
+        nonisolated static let noKeychainFlag = "--sane-no-keychain"
+
+        nonisolated static func isIsolatedAIQAModeEnabled(
+            arguments: [String] = ProcessInfo.processInfo.arguments
+        ) -> Bool {
+            #if os(macOS)
+                arguments.contains(isolatedAIQAFlag) && arguments.contains(noKeychainFlag)
+            #else
+                false
+            #endif
+        }
+
+        let isIsolatedAIQAMode: Bool
+        @ObservationIgnored private var isInitializing = true
+
         // MARK: - Published State
 
         var isSyncEnabled: Bool = false {
             didSet {
+                guard !isInitializing else { return }
+                guard !isIsolatedAIQAMode else {
+                    if isSyncEnabled {
+                        isSyncEnabled = false
+                    }
+                    syncStatus = .disabled
+                    return
+                }
                 UserDefaults.standard.set(isSyncEnabled, forKey: "syncEnabled")
                 if isSyncEnabled {
                     startSync()
@@ -70,7 +94,8 @@
         }
 
         var canResetSyncState: Bool {
-            Self.shouldOfferManualReset(
+            guard !isIsolatedAIQAMode else { return false }
+            return Self.shouldOfferManualReset(
                 isSyncEnabled: isSyncEnabled,
                 lastSyncDate: lastSyncDate,
                 connectedDeviceCount: connectedDevices.count,
@@ -86,6 +111,7 @@
         private var pendingRecordIDs: Set<CKRecord.ID> = []
         private var isInitialLocalSeedPending = false {
             didSet {
+                guard !isInitializing, !isIsolatedAIQAMode else { return }
                 UserDefaults.standard.set(isInitialLocalSeedPending, forKey: Self.initialLocalSeedPendingKey)
             }
         }
@@ -125,11 +151,13 @@
         }
 
         private func loadStateSerialization() -> CKSyncEngine.State.Serialization? {
+            guard !isIsolatedAIQAMode else { return nil }
             guard let data = try? Data(contentsOf: stateFileURL) else { return nil }
             return try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
         }
 
         private func saveStateSerialization(_ serialization: CKSyncEngine.State.Serialization) {
+            guard !isIsolatedAIQAMode else { return }
             do {
                 let data = try JSONEncoder().encode(serialization)
                 try data.write(to: stateFileURL, options: .atomic)
@@ -144,15 +172,24 @@
 
         // MARK: - Lifecycle
 
-        override init() {
-            let savedEnabled = UserDefaults.standard.bool(forKey: "syncEnabled")
+        init(isolatedAIQAMode: Bool) {
+            self.isIsolatedAIQAMode = isolatedAIQAMode
+            let savedEnabled = isolatedAIQAMode ? false : UserDefaults.standard.bool(forKey: "syncEnabled")
             super.init()
+            if isolatedAIQAMode {
+                isSyncEnabled = false
+                isInitialLocalSeedPending = false
+                syncStatus = .disabled
+                isInitializing = false
+                return
+            }
             isSyncEnabled = savedEnabled
             isInitialLocalSeedPending = UserDefaults.standard.bool(forKey: Self.initialLocalSeedPendingKey)
             #if os(iOS)
                 let storedUploads = UserDefaults.standard.stringArray(forKey: Self.uploadedItemIDsKey) ?? []
                 uploadedItemIDs = Set(storedUploads.compactMap(UUID.init(uuidString:)))
             #endif
+            isInitializing = false
             if savedEnabled, Self.hasCloudKitCapability {
                 startSync()
             } else if savedEnabled {
@@ -162,7 +199,15 @@
             }
         }
 
+        convenience override init() {
+            self.init(isolatedAIQAMode: Self.isIsolatedAIQAModeEnabled())
+        }
+
         func startSync() {
+            guard !isIsolatedAIQAMode else {
+                syncStatus = .disabled
+                return
+            }
             guard syncEngine == nil else { return }
             guard Self.hasCloudKitCapability else {
                 syncStatus = .unavailable
@@ -463,7 +508,7 @@
         }
 
         func syncNow() async {
-            guard isSyncEnabled, let syncEngine else { return }
+            guard !isIsolatedAIQAMode, isSyncEnabled, let syncEngine else { return }
 
             syncStatus = .syncing
             logger.info("Manual sync requested: pendingRecords=\(self.pendingRecordIDs.count)")
@@ -481,6 +526,7 @@
         }
 
         func resetSyncStatePreservingLocalHistory() {
+            guard !isIsolatedAIQAMode else { return }
             logger.info("Manual iCloud sync reset requested")
 
             try? FileManager.default.removeItem(at: stateFileURL)
@@ -506,7 +552,7 @@
 
         /// Called by ClipboardManager when a new item is captured or modified.
         func queueItemForSync(_ item: SharedClipboardItem) {
-            guard let syncEngine, isSyncEnabled else { return }
+            guard !isIsolatedAIQAMode, let syncEngine, isSyncEnabled else { return }
 
             let recordID = CKRecord.ID(
                 recordName: item.id.uuidString,
@@ -526,7 +572,7 @@
 
         /// Queue a delete operation for a removed item.
         func queueDeleteForSync(itemID: UUID) {
-            guard let syncEngine, isSyncEnabled else { return }
+            guard !isIsolatedAIQAMode, let syncEngine, isSyncEnabled else { return }
 
             let recordID = CKRecord.ID(
                 recordName: itemID.uuidString,
@@ -771,6 +817,7 @@
         // MARK: - Handle Database Changes
 
         private func handleFetchedDatabaseChanges(_ changes: CKSyncEngine.Event.FetchedDatabaseChanges) {
+            guard !isIsolatedAIQAMode else { return }
             let deletedZoneIDs = changes.deletions.map(\.zoneID)
             if Self.shouldResetSyncState(forDeletedZoneIDs: deletedZoneIDs) {
                 logger.warning("Primary sync zone deleted on server — resetting local sync state and re-seeding history")
@@ -826,6 +873,7 @@
         // MARK: - Account Changes
 
         private func handleAccountChange(_ change: CKSyncEngine.Event.AccountChange) {
+            guard !isIsolatedAIQAMode else { return }
             switch change.changeType {
             case .signIn:
                 logger.info("iCloud account signed in")

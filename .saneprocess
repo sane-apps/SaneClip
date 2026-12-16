@@ -185,26 +185,56 @@ appstore:
   privacy_policy_url: "https://saneclip.com/privacy"
   support_url: "https://saneclip.com/support"
   marketing_url: "https://saneclip.com"
+  metadata_next:
+    note: Staged 16 Dec 2026 (App Store marketing pass, RELEASE_SOP 0f). Not used by
+      appstore_submit.rb. Review, then move into appstore.metadata for the next version.
+      Subtitle lives on App Information and is shared by every platform of the app.
+    subtitle: Clipboard History Manager
+    platforms:
+      macos:
+        keywords: copy,paste,snippet,pin,sync,icloud,ocr,touch,id,encrypt,buffer,stack,plain,text,privacy,utility
+        description: |-
+          Never lose something you copied.
+
+          SaneClip keeps your clipboard history so you can search it, pin what matters and paste it again with a keystroke. Your history syncs to iPhone and iPad through your own iCloud account; clipboard contents never go to SaneApps.
+
+          FREE: history of 50 items, search, filter by app, pinning, screenshots in history, excluded apps, auto-delete, and the free iPhone and iPad companion.
+
+          ONE-TIME PRO UNLOCK ADDS: unlimited history, text grabs with OCR, Touch ID lock, encryption at rest and before sync, paste as plain text, smart paste, text transforms, paste stack, snippets, notes, rules, and export and import.
+      ios:
+        keywords: copy,paste,snippet,pin,sync,icloud,widget,share,mac,companion,text,link,notes,privacy
+        description: |-
+          Copied it on your Mac? Find it on your iPhone.
+
+          SaneClip on iPhone and iPad shows the clipboard history from SaneClip on your Mac. Search it, pin it, and copy any item again in one tap. Save text and links from the Share Sheet, and keep recent clips on a widget.
+
+          Sync uses your own iCloud account. Clipboard contents never go to SaneApps servers.
+
+          The companion is free and included with SaneClip for Mac. There is no purchase on iPhone or iPad.
+    screenshot_plan:
+    - shot: 1
+      screen: History list with search field in use
+      headline: Find anything you copied
+      subline: Search your clipboard history
+    - shot: 2
+      screen: Pinned items
+      headline: Pin what you paste often
+      subline: Addresses, links, replies
+    - shot: 3
+      screen: Same clip on Mac and iPhone (iOS set) / Touch ID lock (Mac set)
+      headline: Copy on Mac, paste on iPhone
+      subline: Synced by your own iCloud
   metadata:
     macos:
-      subtitle: "Private Clipboard Manager"
-      promotional_text: "Free clipboard history with privacy-first defaults. One Mac purchase includes the free iPhone and iPad companion. Optional Pro unlocks advanced Mac tools."
-      description: >-
-        SaneClip is a free Mac clipboard manager with a core included feature set and an optional one-time Pro unlock.
-        One Mac purchase includes the free iPhone and iPad companion; the companion is not a separate sale.
-        The free download includes clipboard history for up to 50 items, standard paste, search, source-aware filtering,
-        pinning, screenshot capture into history, excluded apps, auto-delete, the free iPhone and iPad companion app with
-        optional iCloud sync through your own iCloud account, no clipboard-content upload to SaneApps servers,
-        and privacy-first defaults.
-        The optional Pro unlock on Mac adds OCR capture for text grabs and searchable screenshot sidecars, unlimited history,
-        Touch ID history lock, AES-GCM history encryption at rest and encrypted sync payloads before upload,
-        paste as plain text, smart paste, text transforms, paste stack, snippets, item notes, clipboard rules, and export/import.
-      keywords: "clipboard,copy paste,history,snippets,touch id,security,productivity,mac utility"
+      subtitle: "Clipboard History & Sync"
+      promotional_text: "Copied over a link? Search your last 50 copies for free. A one-time Pro purchase adds unlimited history, reusable snippets and Touch ID protection."
+      description: "Copied a message over the link you needed? Open SaneClip, find the link and paste it back. Your last 50 copies are searchable for free.\n\nPin the things you use every day. Filter by the app you copied from, save screenshots to history and keep sensitive apps out of it. Choose when old items disappear.\n\nSend the same reply every day? Save it as a snippet with Pro. A one-time Mac purchase also unlocks unlimited history, text recognition in images, plain-text paste, a paste stack, notes and rules.\n\nLock history with Touch ID and encrypt it on your Mac with Pro. The free iPhone and iPad companion apps can sync through your own iCloud account. Your clipboard contents never go to SaneApps."
+      keywords: "copy,paste,snippets,pin,icloud,ocr,touch,id,encrypt,stack,plain,text,privacy,manager,screenshot"
       whats_new: "Keeps image previews small in memory, and still opens the original picture when you paste. Keeps the original of a pinned picture when synced history is trimmed."
       marketing_url: "https://saneclip.com"
     ios:
       subtitle: "Clipboard History + Widgets"
-      promotional_text: "Free iPhone and iPad companion included with a Mac purchase. Search, pin, and reuse clipboard history with private iCloud sync."
+      promotional_text: "Copied it on your Mac? Find it on your iPhone or iPad. Search, pin and reuse your clipboard history, synced through your own iCloud. Free companion to SaneClip for Mac."
       description: >-
         SaneClip on iPhone and iPad is the free companion to the Mac app. One Mac purchase covers this companion.
         It is not a separate sale, and there is no Pro purchase on iPhone or iPad.
@@ -250,10 +280,11 @@ appstore:
         supports_reduced_motion: true
         supports_captions: false
         supports_audio_descriptions: false
+  # Preview uploaded directly to Apple. Verify before submission and retain with --skip-previews.
   screenshots:
-    macos: docs/images/appstore-mac-popover.png
-    ios: docs/images/screenshot-ios-*-dark.png
-    ipad: docs/images/screenshot-ipad-*-dark.png
+    macos: StoreAssets/Mac-20261216/*.png
+    ios: StoreAssets/Mobile/screenshot-ios-*-dark.png
+    ipad: StoreAssets/Mobile/screenshot-ipad-*-dark.png
     ios_receipt: outputs/app-review-current-source/iphone-storefront-receipt.json
     ipad_receipt: outputs/app-review-current-source/ipad-release-receipt.json
     ipad_gate_receipt: outputs/app-review-current-source/ipad-release-receipt.json

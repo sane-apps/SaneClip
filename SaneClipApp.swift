@@ -83,6 +83,19 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     private let welcomeResumePageKey = "welcomeResumePage"
     private let historyShortcutReliableDefaultMigrationKey = "historyShortcutReliableDefaultMigration_v234_controlY"
     private let permissionsWelcomePage = 5
+    nonisolated static let isolatedAIQAFlag = ClipboardManager.isolatedAIQAFlag
+    nonisolated static let noKeychainFlag = ClipboardManager.noKeychainFlag
+
+    nonisolated static func isIsolatedAIQAModeEnabled(
+        arguments: [String] = ProcessInfo.processInfo.arguments
+    ) -> Bool {
+        ClipboardManager.isIsolatedAIQAModeEnabled(arguments: arguments)
+    }
+
+    var isIsolatedAIQAMode: Bool {
+        Self.isIsolatedAIQAModeEnabled()
+    }
+
     var requiresHistoryAuth: Bool { // internal: +HistoryWindow auth gate
         licenseService.isPro && SettingsModel.shared.requireTouchID
     }
@@ -109,11 +122,15 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         guard !terminateDuplicateIfNeeded() else { return }
+        let isolatedAIQA = isIsolatedAIQAMode
         appLogger.info("SaneClip starting...")
+        if isolatedAIQA {
+            appLogger.info("SaneClip isolated AI QA mode enabled (in-memory synthetic fixture; persistence, monitoring, widgets, and sync disabled)")
+        }
         NSApp.appearance = NSAppearance(named: .darkAqua)
 
         #if !DEBUG && !APP_STORE && !SETAPP
-            if SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
+            if !isolatedAIQA, SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
                 messageText: "Move to Applications?",
                 informativeText: "{appName} works best from your Applications folder. Move it there now? You may be asked for your password.",
                 moveButtonTitle: "Move to Applications",
@@ -124,21 +141,23 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         #if !APP_STORE && !SETAPP
             SaneClipDirectSupport.install()
 
-            if let testFeedOverride = UpdateService.testFeedOverride() {
-                UserDefaults.standard.set(testFeedOverride, forKey: "SUFeedURL")
-                appLogger.info("Using test Sparkle feed override: \(testFeedOverride, privacy: .public)")
-            }
+            if !isolatedAIQA {
+                if let testFeedOverride = UpdateService.testFeedOverride() {
+                    UserDefaults.standard.set(testFeedOverride, forKey: "SUFeedURL")
+                    appLogger.info("Using test Sparkle feed override: \(testFeedOverride, privacy: .public)")
+                }
 
-            // Initialize update service (Sparkle)
-            if UpdateService.shouldInitialize() {
-                updateService = UpdateService.shared
-            } else {
-                appLogger.info("Skipping Sparkle updater during XCTest host run")
-            }
+                // Initialize update service (Sparkle)
+                if UpdateService.shouldInitialize() {
+                    updateService = UpdateService.shared
+                } else {
+                    appLogger.info("Skipping Sparkle updater during XCTest host run")
+                }
 
-            if UpdateService.shouldAutoCheckOnLaunch() {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-                    self?.updateService?.checkForUpdates()
+                if UpdateService.shouldAutoCheckOnLaunch() {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                        self?.updateService?.checkForUpdates()
+                    }
                 }
             }
         #endif
@@ -154,28 +173,36 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         // when tests or Sparkle briefly force .regular on this accessory app.
         SaneActivationPolicy.applyInitialPolicy(showDockIcon: SettingsModel.shared.showInDock)
         initializeSyncOnLaunch()
-        SetappIntegration.logPurchaseType()
-        if hasSeenWelcome {
-            clearWelcomeResumePage()
-            SetappIntegration.showReleaseNotesIfNeeded()
-        }
+        if !isolatedAIQA {
+            SetappIntegration.logPurchaseType()
+            if hasSeenWelcome {
+                clearWelcomeResumePage()
+                SetappIntegration.showReleaseNotesIfNeeded()
+            }
 
-        // Fire launch event (capture isPro on main actor before detaching)
-        let launchIsPro = licenseService.isPro
-        let isFirstLaunch = !hasSeenWelcome
-        SaneLoginItemPolicy.scheduleDefaultLaunchAtLoginPrompt(appName: "SaneClip")
-        Task.detached {
-            await EventTracker.log(launchIsPro ? "app_launch_pro" : "app_launch_free", app: "saneclip")
-            if isFirstLaunch, !launchIsPro {
-                await EventTracker.log("new_free_user", app: "saneclip")
+            // Fire launch event (capture isPro on main actor before detaching)
+            let launchIsPro = licenseService.isPro
+            let isFirstLaunch = !hasSeenWelcome
+            SaneLoginItemPolicy.scheduleDefaultLaunchAtLoginPrompt(appName: "SaneClip")
+            Task.detached {
+                await EventTracker.log(launchIsPro ? "app_launch_pro" : "app_launch_free", app: "saneclip")
+                if isFirstLaunch, !launchIsPro {
+                    await EventTracker.log("new_free_user", app: "saneclip")
+                }
+            }
+
+            // Show welcome screen on first install (menu bar apps need standalone window)
+            if !hasSeenWelcome {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                    self?.showWelcomeWindow()
+                }
             }
         }
+    }
 
-        // Show welcome screen on first install (menu bar apps need standalone window)
-        if !hasSeenWelcome {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                self?.showWelcomeWindow()
-            }
+    func applicationWillTerminate(_: Notification) {
+        if isIsolatedAIQAMode {
+            clipboardManager?.prepareForIsolatedAIQATermination()
         }
     }
 
@@ -190,16 +217,18 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
     nonisolated static func shouldInitializeSyncOnLaunch(
         hasClipboardManager: Bool,
-        syncFeatureCompiled: Bool
+        syncFeatureCompiled: Bool,
+        isolatedAIQAMode: Bool = false
     ) -> Bool {
-        hasClipboardManager && syncFeatureCompiled
+        hasClipboardManager && syncFeatureCompiled && !isolatedAIQAMode
     }
 
     private func initializeSyncOnLaunch() {
         #if ENABLE_SYNC
             guard Self.shouldInitializeSyncOnLaunch(
                 hasClipboardManager: ClipboardManager.shared != nil,
-                syncFeatureCompiled: true
+                syncFeatureCompiled: true,
+                isolatedAIQAMode: isIsolatedAIQAMode
             ) else { return }
             _ = SyncCoordinator.shared
         #endif
@@ -414,7 +443,10 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         _ = SettingsModel.shared
 
         // Initialize clipboard manager and wire license service for Pro gating
-        clipboardManager = ClipboardManager()
+        let isolatedAIQA = isIsolatedAIQAMode
+        clipboardManager = isolatedAIQA
+            ? ClipboardManager(isolatedAIQAMode: true)
+            : ClipboardManager()
         clipboardManager.licenseService = appLicenseService
         ClipboardManager.shared = clipboardManager
 
@@ -476,8 +508,10 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
         // Register as macOS Services provider (right-click → Services → "Save to SaneClip")
         #if !APP_STORE
-            NSApp.servicesProvider = self
-            NSApp.registerServicesMenuSendTypes([.string], returnTypes: [])
+            if !isolatedAIQA {
+                NSApp.servicesProvider = self
+                NSApp.registerServicesMenuSendTypes([.string], returnTypes: [])
+            }
         #endif
 
         // Create popover — pass licenseService so history view can check Pro status
@@ -557,6 +591,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func setDefaultShortcutsIfNeeded() {
+        guard !isIsolatedAIQAMode else { return }
         clearLegacyProShortcutDefaultsForBasicUsers()
         migrateHistoryShortcutFromCommandShiftVIfNeeded()
 
@@ -923,6 +958,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - URL Scheme Handling
 
     func application(_: NSApplication, open urls: [URL]) {
+        guard !isIsolatedAIQAMode else { return }
         for url in urls {
             URLSchemeHandler.shared.handle(url)
         }

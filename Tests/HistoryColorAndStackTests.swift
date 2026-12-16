@@ -594,6 +594,140 @@ struct HistoryColorAndStackTests {
             #expect(!FileManager.default.fileExists(atPath: victimURL.path))
         }
 
+    @Test("Isolated AI QA mode requires both explicit flags and stays fail-closed")
+    func isolatedAIQAModeRequiresBothExplicitFlags() {
+        let disabledCases: [[String]] = [
+            [],
+            ["SaneClip"],
+            ["SaneClip", "--saneclip-isolated-ai-qa"],
+            ["SaneClip", "--sane-no-keychain"],
+            ["SaneClip", "--saneclip-isolated-ai-qa=1", "--sane-no-keychain"]
+        ]
+        for args in disabledCases {
+            #expect(!SaneClipAppDelegate.isIsolatedAIQAModeEnabled(arguments: args))
+            #expect(!ClipboardManager.isIsolatedAIQAModeEnabled(arguments: args))
+            #if ENABLE_SYNC
+                #expect(!SyncCoordinator.isIsolatedAIQAModeEnabled(arguments: args))
+            #endif
+        }
+
+        let enabledArgs = ["SaneClip", "--saneclip-isolated-ai-qa", "--sane-no-keychain"]
+        #expect(SaneClipAppDelegate.isIsolatedAIQAModeEnabled(arguments: enabledArgs))
+        #expect(ClipboardManager.isIsolatedAIQAModeEnabled(arguments: enabledArgs))
+        #if ENABLE_SYNC
+            #expect(SyncCoordinator.isIsolatedAIQAModeEnabled(arguments: enabledArgs))
+        #endif
+        #expect(!SaneClipAppDelegate.shouldInitializeSyncOnLaunch(
+            hasClipboardManager: true,
+            syncFeatureCompiled: true,
+            isolatedAIQAMode: true
+        ))
+        #expect(SaneClipAppDelegate.shouldInitializeSyncOnLaunch(
+            hasClipboardManager: true,
+            syncFeatureCompiled: true
+        ))
+    }
+
+    @Test("Isolated AI QA manager uses fixed synthetic memory clip with no load, monitor, persistence, or quit writes")
+    @MainActor
+    func isolatedAIQAClipboardManagerStaysInMemoryOnly() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("saneclip-isolated-qa-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+        let persistedItem = SavedClipboardItem(
+            id: UUID(),
+            text: "real-user-secret-sentinel",
+            timestamp: Date()
+        )
+        let historyURL = root.appendingPathComponent("history.json")
+        let originalDiskBytes = try JSONEncoder().encode([persistedItem])
+        try originalDiskBytes.write(to: historyURL)
+
+        let manager = ClipboardManager(
+            startMonitoring: true,
+            loadPersistedState: true,
+            persistenceEnabled: true,
+            storageDirectory: root,
+            isolatedAIQAMode: true
+        )
+        #expect(manager.isIsolatedAIQAMode)
+        #expect(!manager.isMonitoringActive)
+        #expect(manager.history.count == 1)
+        #expect(manager.history[0].id == ClipboardManager.isolatedAIQAFixtureID)
+        #expect(manager.pinnedItems.isEmpty)
+        #expect(manager.pasteStack.isEmpty)
+
+        guard case let .text(seedText) = manager.history[0].content else {
+            Issue.record("isolated QA seed item is not text")
+            return
+        }
+        #expect(seedText == ClipboardManager.isolatedAIQAFixtureText)
+        try AITextInputPolicy.validate(seedText)
+
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("com.saneclip.tests.isolated-ai-copy.\(UUID().uuidString)"))
+        defer { pasteboard.clearContents() }
+        let generalChangeCount = NSPasteboard.general.changeCount
+        #expect(!manager.copyTextWithoutPaste("synthetic", pasteboard: .general))
+        #expect(NSPasteboard.general.changeCount == generalChangeCount)
+        #expect(manager.copyTextWithoutPaste("rewritten-synthetic-qa-output", pasteboard: pasteboard))
+        #expect(pasteboard.string(forType: .string) == "rewritten-synthetic-qa-output")
+        #expect(manager.history.count == 1)
+        #expect(manager.history[0].id == ClipboardManager.isolatedAIQAFixtureID)
+
+        manager.togglePin(item: manager.history[0])
+        manager.saveHistory()
+        manager.addItemFromService(ClipboardItem(content: .text("blocked-service-input")))
+        #expect(!manager.history.contains { $0.preview.contains("blocked-service-input") })
+        #expect(throws: Error.self) {
+            _ = try manager.importHistory(from: historyURL, merge: true)
+        }
+        manager.prepareForIsolatedAIQATermination()
+        #expect(manager.history.isEmpty)
+        #expect(try Data(contentsOf: historyURL) == originalDiskBytes)
+    }
+
+    @Test("Isolated AI QA mode blocks SyncCoordinator startup, toggles, and defaults writes")
+    @MainActor
+    func isolatedAIQASyncCoordinatorBlocksSyncAndDefaultsWrites() throws {
+        #if ENABLE_SYNC
+            let defaults = UserDefaults.standard
+            let priorEnabled = defaults.object(forKey: "syncEnabled") as? Bool
+            let priorSeed = defaults.object(forKey: "syncInitialLocalSeedPending") as? Bool
+            let coordinator = SyncCoordinator(isolatedAIQAMode: true)
+            #expect(coordinator.isIsolatedAIQAMode)
+            #expect(!coordinator.isSyncEnabled)
+            #expect(coordinator.syncStatus == .disabled)
+            #expect(!coordinator.canResetSyncState)
+            #expect((defaults.object(forKey: "syncEnabled") as? Bool) == priorEnabled)
+            #expect((defaults.object(forKey: "syncInitialLocalSeedPending") as? Bool) == priorSeed)
+
+            coordinator.isSyncEnabled = true
+            coordinator.startSync()
+            coordinator.resetSyncStatePreservingLocalHistory()
+            coordinator.queueItemForSync(SharedClipboardItem(content: .text("synthetic")))
+            coordinator.queueDeleteForSync(itemID: UUID())
+
+            #expect(!coordinator.isSyncEnabled)
+            #expect(coordinator.syncStatus == .disabled)
+            #expect((defaults.object(forKey: "syncEnabled") as? Bool) == priorEnabled)
+            #expect((defaults.object(forKey: "syncInitialLocalSeedPending") as? Bool) == priorSeed)
+        #endif
+
+        let appSource = try String(contentsOf: projectRootURL().appendingPathComponent("SaneClipApp.swift"), encoding: .utf8)
+        let managerSource = try String(contentsOf: projectRootURL().appendingPathComponent("Core/ClipboardManager.swift"), encoding: .utf8)
+        let syncSource = try String(contentsOf: projectRootURL().appendingPathComponent("Core/Sync/SyncCoordinator.swift"), encoding: .utf8)
+        #expect(appSource.contains("licenseService.checkCachedLicense()"))
+        #expect(appSource.contains("presentExpiredTrialGateIfNeeded()"))
+        #expect(appSource.contains("func applicationWillTerminate(_: Notification)"))
+        #expect(appSource.contains("prepareForIsolatedAIQATermination()"))
+        #expect(managerSource.contains("prepareForNewContents(with: .currentHostOnly)"))
+        #expect(managerSource.contains("guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode else { return }"))
+        #expect(syncSource.contains("guard !isInitializing else { return }"))
+        #expect(syncSource.contains("guard !isIsolatedAIQAMode else { return }"))
+    }
+
     @MainActor
     private func makeForcedProLicense() -> LicenseService {
         setenv("SANEAPPS_FORCE_PRO_MODE", "1", 1)

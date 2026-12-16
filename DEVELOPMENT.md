@@ -100,6 +100,22 @@ Canonical Mini path (Peekaboo 4.3.3, verified 2026-09-08). Full detail: `~/SaneA
 6. AI is the 5th context-menu row. Photograph the submenu before Rewrite. The Rewrite sheet is 520×420.
 7. Write `outputs/customer-ui/ai-proof/runtime-traversal.json` with booleans and hashes only. No prompt, result, or pasteboard text.
 
+### Isolated AI QA launch mode (signed Mini verification)
+
+To exercise the real signed app and live on-device Foundation Models (`Rewrite -> Copy`, `Summarize -> Cancel`) without loading user history, mutating disk/widgets, or syncing synthetic text to iCloud, launch only with **both** explicit flags:
+
+- `--saneclip-isolated-ai-qa`
+- `--sane-no-keychain`
+
+Fail-closed guarantees when both flags are present:
+- Seeds one fixed synthetic text item in memory (`ClipboardManager.isolatedAIQAFixtureText`); accepts no custom fixture text or arbitrary file paths.
+- Skips history/paste-stack loads, disables clipboard monitoring, disables history/asset/pin/stack persistence, disables widget App Group updates, and blocks `saneclip://` URL and macOS Services injection.
+- Skips `SyncCoordinator` launch bootstrap and keeps `SyncCoordinator` fail-closed (`disabled`, zero `CKContainer`/`CKSyncEngine` startup, zero `sync_state.data` or `syncEnabled` defaults writes) even if opened from Settings.
+- Keeps legitimate license checks (`licenseService.checkCachedLicense()` / trial gate), Touch ID lock enforcement, and the real on-device `AITextGeneratorFactory.make()` model path intact.
+- AI Copy (`copyTextWithoutPaste`) uses the named test pasteboard `com.saneclip.isolated-ai-qa` and refuses the general pasteboard (`prepareForNewContents(with: .currentHostOnly)`) without touching history, widgets, or sync; quitting (`applicationWillTerminate`) clears in-memory QA state with zero disk or sync writes.
+
+Do not launch `SaneClip` on the MacBook Air or bypass `sane_launch_guard.rb`. On the Mini use `./scripts/SaneMaster.rb launch --release --saneclip-isolated-ai-qa`. The launcher adds the no-keychain argument and refuses older binaries, concurrent instances and keychain-enabled launches. The no-keychain argument applies to the test harness. Licensing and authentication checks still run. A development test result cannot qualify a different installed executable.
+
 ---
 
 ## The Rules

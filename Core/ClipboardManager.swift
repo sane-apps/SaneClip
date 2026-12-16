@@ -30,6 +30,30 @@ class ClipboardManager {
     /// Free tier history cap — Pro users get unlimited.
     nonisolated static let freeHistoryCap = 50
     nonisolated static let captureSourceAppName = "Screen Capture"
+    nonisolated static let isolatedAIQAFlag = "--saneclip-isolated-ai-qa"
+    nonisolated static let noKeychainFlag = "--sane-no-keychain"
+    nonisolated static let isolatedAIQAFixtureID = UUID(uuidString: "00000000-0000-4000-8000-00000000A10A")!
+    nonisolated static let isolatedAIQAFixtureText =
+        "The quarterly release review highlighted three simple improvements for the team: " +
+        "trimming redundant status updates, keeping release notes short and direct, and " +
+        "running isolated checks before publishing builds."
+    nonisolated static let isolatedAIQAFixtureSourceAppName = "SaneClip QA Fixture"
+
+    nonisolated static func isIsolatedAIQAModeEnabled(
+        arguments: [String] = ProcessInfo.processInfo.arguments
+    ) -> Bool {
+        arguments.contains(isolatedAIQAFlag) && arguments.contains(noKeychainFlag)
+    }
+
+    static func makeIsolatedAIQAFixtureItem(timestamp: Date = Date()) -> ClipboardItem {
+        ClipboardItem(
+            id: isolatedAIQAFixtureID,
+            content: .text(isolatedAIQAFixtureText),
+            timestamp: timestamp,
+            sourceAppBundleID: nil,
+            sourceAppName: isolatedAIQAFixtureSourceAppName
+        )
+    }
 
     enum CaptureImportError: LocalizedError {
         case imageTooLarge
@@ -165,10 +189,12 @@ class ClipboardManager {
         SettingsModel.shared.maxHistorySize
     }
 
+    let isIsolatedAIQAMode: Bool
+    var isMonitoringActive: Bool { timer != nil }
     private let persistenceEnabled: Bool
     /// Test-only root. Production stays on Application Support.
     private let storageDirectoryOverride: URL?
-    private var usesIsolatedStorage: Bool { storageDirectoryOverride != nil }
+    private var usesIsolatedStorage: Bool { storageDirectoryOverride != nil || isIsolatedAIQAMode }
     private let logger = Logger(subsystem: "com.saneclip.app", category: "ClipboardManager")
 
     var isCapturePaused: Bool {
@@ -213,10 +239,20 @@ class ClipboardManager {
         startMonitoring: Bool = true,
         loadPersistedState: Bool = true,
         persistenceEnabled: Bool = true,
-        storageDirectory: URL? = nil
+        storageDirectory: URL? = nil,
+        isolatedAIQAMode: Bool = false
     ) {
-        self.persistenceEnabled = persistenceEnabled
-        self.storageDirectoryOverride = storageDirectory
+        self.isIsolatedAIQAMode = isolatedAIQAMode
+        self.persistenceEnabled = isolatedAIQAMode ? false : persistenceEnabled
+        self.storageDirectoryOverride = isolatedAIQAMode ? nil : storageDirectory
+        if isolatedAIQAMode {
+            lastChangeCount = 0
+            history = [Self.makeIsolatedAIQAFixtureItem()]
+            pinnedItems = []
+            pasteStack = []
+            mergeQueueIDs = []
+            return
+        }
         lastChangeCount = NSPasteboard.general.changeCount
         if startMonitoring {
             self.startMonitoring()
@@ -227,7 +263,19 @@ class ClipboardManager {
         }
     }
 
+    func prepareForIsolatedAIQATermination() {
+        guard isIsolatedAIQAMode else { return }
+        timer?.invalidate()
+        timer = nil
+        history.removeAll()
+        pinnedItems.removeAll()
+        pasteStack.removeAll()
+        mergeQueueIDs.removeAll()
+        lastPastedFromStack = nil
+    }
+
     private func startMonitoring() {
+        guard !isIsolatedAIQAMode else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.checkClipboard()
@@ -236,6 +284,7 @@ class ClipboardManager {
     }
 
     private func checkClipboard() {
+        guard !isIsolatedAIQAMode else { return }
         // Keep history aligned with current tier limits (covers downgrade/migration states).
         enforceHistoryLimitIfNeeded()
 
@@ -306,6 +355,7 @@ class ClipboardManager {
     }
 
     private func cleanupExpiredItems() {
+        guard !isIsolatedAIQAMode else { return }
         let expireHours = SettingsModel.shared.autoExpireHours
         guard expireHours > 0 else { return }
 
@@ -867,17 +917,19 @@ class ClipboardManager {
         logFirstValueActionIfNeeded()
 
             #if ENABLE_SYNC
-            // Queue the new item for iCloud sync (full-res for images, not RAM thumbnails)
-            let shared = SharedClipboardItem(
-                id: item.id,
-                content: sharedContent(for: item),
-                timestamp: item.timestamp,
-                sourceAppBundleID: item.sourceAppBundleID,
-                sourceAppName: item.sourceAppName,
-                pasteCount: item.pasteCount,
-                note: item.note
-            )
-            SyncCoordinator.shared.queueItemForSync(shared)
+            if !isIsolatedAIQAMode {
+                // Queue the new item for iCloud sync (full-res for images, not RAM thumbnails)
+                let shared = SharedClipboardItem(
+                    id: item.id,
+                    content: sharedContent(for: item),
+                    timestamp: item.timestamp,
+                    sourceAppBundleID: item.sourceAppBundleID,
+                    sourceAppName: item.sourceAppName,
+                    pasteCount: item.pasteCount,
+                    note: item.note
+                )
+                SyncCoordinator.shared.queueItemForSync(shared)
+            }
         #endif
 
         let currentCount = history.count
@@ -885,6 +937,7 @@ class ClipboardManager {
     }
 
     private func logFirstValueActionIfNeeded() {
+        guard !isIsolatedAIQAMode else { return }
         let key = "SaneApps.EventTracker.logged.saneclip.first_value_action"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
@@ -1471,7 +1524,9 @@ class ClipboardManager {
         savePasteStack()
 
         #if ENABLE_SYNC
-            SyncCoordinator.shared.queueDeleteForSync(itemID: item.id)
+            if !isIsolatedAIQAMode {
+                SyncCoordinator.shared.queueDeleteForSync(itemID: item.id)
+            }
         #endif
     }
 
@@ -1479,6 +1534,7 @@ class ClipboardManager {
 
     #if ENABLE_SYNC
         private func queueItemUpdateForSync(_ item: ClipboardItem) {
+            guard !isIsolatedAIQAMode else { return }
             SyncCoordinator.shared.queueItemForSync(
                 SharedClipboardItem(
                     id: item.id,
@@ -1493,6 +1549,7 @@ class ClipboardManager {
         }
 
         private func queueDeletesForSync(_ ids: Set<UUID>) {
+            guard !isIsolatedAIQAMode else { return }
             for id in ids {
                 SyncCoordinator.shared.queueDeleteForSync(itemID: id)
             }
@@ -1500,6 +1557,7 @@ class ClipboardManager {
 
         /// Insert an item received from iCloud sync (no re-sync trigger)
         func insertSyncedItem(_ item: ClipboardItem) {
+            guard !isIsolatedAIQAMode else { return }
             // Don't add duplicates
             guard !history.contains(where: { $0.id == item.id }) else { return }
             history.insert(item, at: 0)
@@ -1518,6 +1576,7 @@ class ClipboardManager {
 
         /// Delete an item received from iCloud sync (no re-sync trigger)
         func deleteSyncedItem(_ itemID: UUID) {
+            guard !isIsolatedAIQAMode else { return }
             // Clean up thumbnail if it's an image item
             if let item = history.first(where: { $0.id == itemID }),
                case .image = item.content {
@@ -1633,19 +1692,29 @@ class ClipboardManager {
     func copyTextWithoutPaste(
         _ text: String,
         notifyUser: Bool = false,
-        pasteboard: NSPasteboard = .general
+        pasteboard requestedBoard: NSPasteboard? = nil
     ) -> Bool {
         guard !text.isEmpty else { return false }
-        pasteboard.clearContents()
+        let pasteboard: NSPasteboard
+        if isIsolatedAIQAMode {
+            pasteboard = requestedBoard ?? NSPasteboard(name: .init("com.saneclip.isolated-ai-qa"))
+            guard pasteboard.name != .general else { return false }
+            _ = pasteboard.prepareForNewContents(with: .currentHostOnly)
+        } else {
+            pasteboard = requestedBoard ?? .general
+            pasteboard.clearContents()
+        }
         guard pasteboard.setString(text, forType: .string) else { return false }
         selfWriteChangeCount = pasteboard.changeCount
 
-        SettingsModel.shared.pasteSound.play()
-        #if APP_STORE
-            if notifyUser {
-                showCopiedNotification()
-            }
-        #endif
+        if !isIsolatedAIQAMode {
+            SettingsModel.shared.pasteSound.play()
+            #if APP_STORE
+                if notifyUser {
+                    showCopiedNotification()
+                }
+            #endif
+        }
 
         return true
     }
@@ -1906,13 +1975,13 @@ class ClipboardManager {
     }
 
     private func savePasteStack() {
-        guard persistenceEnabled, !usesIsolatedStorage else { return }
+        guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode else { return }
         let ids = pasteStack.map(\.id.uuidString)
         UserDefaults.standard.set(ids, forKey: "pasteStackIDs")
     }
 
     private func loadPasteStack() {
-        guard !usesIsolatedStorage, let ids = UserDefaults.standard.array(forKey: "pasteStackIDs") as? [String] else {
+        guard !usesIsolatedStorage, !isIsolatedAIQAMode, let ids = UserDefaults.standard.array(forKey: "pasteStackIDs") as? [String] else {
             pasteStack = []
             return
         }
@@ -2028,6 +2097,7 @@ class ClipboardManager {
 
     /// Static export function for use from Settings (reads from disk)
     nonisolated static func exportHistoryFromDisk() -> Data? {
+        guard !isIsolatedAIQAModeEnabled() else { return nil }
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let historyURL = appSupport
             .appendingPathComponent("SaneClip", isDirectory: true)
@@ -2135,6 +2205,7 @@ class ClipboardManager {
     }
 
     private func saveOriginalImageData(image: NSImage, id: UUID) -> String? {
+        guard !isIsolatedAIQAMode else { return nil }
         guard let pngData = pngData(for: image) else {
             logger.warning("Failed to create PNG data for item \(id)")
             return nil
@@ -2154,6 +2225,7 @@ class ClipboardManager {
 
     /// Save a downsized thumbnail for an image item, returns the filename
     private func saveThumbnail(image: NSImage, id: UUID) -> String? {
+        guard !isIsolatedAIQAMode else { return nil }
         let maxDimension: CGFloat = 200
         let size = image.size
 
@@ -2197,22 +2269,26 @@ class ClipboardManager {
 
     /// Delete the thumbnail file for a given item ID
     private func deleteThumbnail(id: UUID) {
+        guard !isIsolatedAIQAMode else { return }
         let fileURL = thumbnailsDirectory.appendingPathComponent("\(id.uuidString).jpg")
         try? FileManager.default.removeItem(at: fileURL)
     }
 
     private func deleteOriginalImageData(id: UUID) {
+        guard !isIsolatedAIQAMode else { return }
         let fileURL = imageDataDirectory.appendingPathComponent("\(id.uuidString).png")
         try? FileManager.default.removeItem(at: fileURL)
     }
 
     private func deleteImageAssets(id: UUID) {
+        guard !isIsolatedAIQAMode else { return }
         deleteThumbnail(id: id)
         deleteOriginalImageData(id: id)
     }
 
     /// Load a thumbnail image from disk
     private func loadThumbnail(filename: String) -> NSImage? {
+        guard !isIsolatedAIQAMode else { return nil }
         let fileURL = thumbnailsDirectory.appendingPathComponent(filename)
         guard let data = try? Data(contentsOf: fileURL),
               let decoded = try? assetDataForReading(data)
@@ -2223,6 +2299,7 @@ class ClipboardManager {
     }
 
     private func loadOriginalImageData(filename: String) -> NSImage? {
+        guard !isIsolatedAIQAMode else { return nil }
         let fileURL = imageDataDirectory.appendingPathComponent(filename)
         guard let data = try? Data(contentsOf: fileURL),
               let decoded = try? assetDataForReading(data)
@@ -2241,13 +2318,15 @@ class ClipboardManager {
     }
 
     private func originalImageExists(for id: UUID) -> Bool {
-        FileManager.default.fileExists(
+        guard !isIsolatedAIQAMode else { return false }
+        return FileManager.default.fileExists(
             atPath: imageDataDirectory.appendingPathComponent(originalImageFilename(for: id)).path
         )
     }
 
     private func thumbnailExists(for id: UUID) -> Bool {
-        FileManager.default.fileExists(
+        guard !isIsolatedAIQAMode else { return false }
+        return FileManager.default.fileExists(
             atPath: thumbnailsDirectory.appendingPathComponent(thumbnailFilename(for: id)).path
         )
     }
@@ -2267,16 +2346,18 @@ class ClipboardManager {
         case let .text(string):
             return .text(string)
         case .image:
-            let filename = originalImageFilename(for: item.id)
-            let fileURL = imageDataDirectory.appendingPathComponent(filename)
-            if let data = try? Data(contentsOf: fileURL),
-               let decoded = try? assetDataForReading(data),
-               let image = NSImage(data: decoded) {
-                return .imageData(
-                    decoded,
-                    width: Int(image.size.width),
-                    height: Int(image.size.height)
-                )
+            if !isIsolatedAIQAMode {
+                let filename = originalImageFilename(for: item.id)
+                let fileURL = imageDataDirectory.appendingPathComponent(filename)
+                if let data = try? Data(contentsOf: fileURL),
+                   let decoded = try? assetDataForReading(data),
+                   let image = NSImage(data: decoded) {
+                    return .imageData(
+                        decoded,
+                        width: Int(image.size.width),
+                        height: Int(image.size.height)
+                    )
+                }
             }
             return item.sharedContent
         }
@@ -2312,7 +2393,7 @@ class ClipboardManager {
     }
 
     func saveHistory() {
-        guard persistenceEnabled else { return }
+        guard persistenceEnabled, !isIsolatedAIQAMode else { return }
         ensurePinnedItemsPersistedInHistory()
 
         // Save text items directly. For images: reuse on-disk originals/thumbnails when present
@@ -2402,6 +2483,7 @@ class ClipboardManager {
 
     /// Updates widget data in the shared App Group container
     private func updateWidgetData() {
+        guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode else { return }
         if SettingsModel.shared.requireTouchID || SharedClipboardCachePrivacy.shouldWithholdPlaintextCaches() {
             do {
                 try SharedClipboardCachePrivacy.clearPlaintextCaches()
@@ -2465,6 +2547,7 @@ class ClipboardManager {
     }
 
     private func loadHistory() {
+        guard !isIsolatedAIQAMode else { return }
         guard FileManager.default.fileExists(atPath: historyFileURL.path) else { return }
 
         do {
@@ -2585,6 +2668,7 @@ class ClipboardManager {
 
     /// Internal (not private) so the paste-stack trim-protection can be tested.
     func enforceHistoryLimitIfNeeded(saveAfterTrim: Bool = true) {
+        guard !isIsolatedAIQAMode else { return }
         guard let effectiveMax = effectiveHistoryLimit() else { return }
         trimHistory(to: effectiveMax, saveAfterTrim: saveAfterTrim)
     }
@@ -2694,6 +2778,9 @@ class ClipboardManager {
     /// - Returns: Number of items imported
     @discardableResult
     func importHistory(from url: URL, merge: Bool) throws -> Int {
+        guard !isIsolatedAIQAMode else {
+            throw ImportError.readFailed
+        }
         // Read file
         guard let data = try? Data(contentsOf: url) else {
             throw ImportError.readFailed
@@ -2745,6 +2832,7 @@ class ClipboardManager {
 
     /// Add an item from macOS Services (public wrapper for private addItem)
     func addItemFromService(_ item: ClipboardItem) {
+        guard !isIsolatedAIQAMode else { return }
         addItem(item)
     }
 

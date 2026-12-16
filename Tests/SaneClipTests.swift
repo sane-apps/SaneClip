@@ -865,7 +865,8 @@ struct SaneClipTests {
 
         #expect(downloadSource.contains("Do <strong>not</strong> unzip SaneClip directly inside <code>/Applications</code>."))
         #expect(downloadSource.contains("choose <strong>Replace</strong>"))
-        #expect(downloadSource.contains("delete the extra one and keep only <code>/Applications/SaneClip.app</code>"))
+        // A soft break in a long path does not change the displayed instructions.
+        #expect(downloadSource.replacingOccurrences(of: "<wbr>", with: "").contains("delete the extra one and keep only <code>/Applications/SaneClip.app</code>"))
         #expect(downloadSource.contains("fetch('/appcast.xml'"))
     }
 

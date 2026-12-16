@@ -59,9 +59,13 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 
 ---
 
-## 🆕 Current macOS Direct Download: v2.3.27
+## 🆕 Current macOS Direct Download: v2.3.28
 
-**Current direct-download release (November 2026)**
+**Current direct-download release (December 2026)**
+
+- Recover a sample clip, reuse a saved reply and read text from an image without replacing your clipboard
+- See how to exclude sensitive apps from history
+- Retry checkout after an interruption or restore an existing purchase
 
 - ✅ License checks are more reliable: a problem on the license server can no longer lock an app you paid for
 - ✅ Keeps image history lighter in memory with on-disk thumbnails and full originals only when needed

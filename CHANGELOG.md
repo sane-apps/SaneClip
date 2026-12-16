@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ---
 
+## [2.3.29] - 2026-12-16
+
+This update strengthens security checks when SaneClip installs updates on your Mac. It applies to the direct download.
+
 ## [2.3.28] - 2026-12-16
 
 Recover a sample address, fill in a saved reply and read text from an image. See how to exclude apps from your history. If checkout is interrupted, you can try again.

@@ -5,7 +5,27 @@
     <link>https://saneclip.com/appcast.xml</link>
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
-                                                                                                    <item>
+                                                                                                            <item>
+            <title>2.3.29</title>
+            <link>https://saneclip.com/download</link>
+            <pubDate>Wed, 16 Dec 2026 18:25:45 -0500</pubDate>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                <h2>What's New</h2>
+                <ul>
+                <li>This update strengthens security checks when SaneClip installs updates on your Mac. It applies to the direct download.</li>
+                </ul>
+                ]]>
+            </description>
+            <enclosure url="https://dist.saneclip.com/updates/SaneClip-2.3.29.zip"
+                       sparkle:version="2329"
+                       sparkle:shortVersionString="2.3.29"
+                       length="5323302"
+                       type="application/octet-stream"
+                       sparkle:edSignature="XFN5d8mb4TnmXwzGtZstPS0+Sxs0bJBxiGZ6XYW5Y/BRfgbNIbPXoPqo7TDZX2wrUvz3hgNtugayWv9KPMTYAA=="/>
+        </item>
+<item>
             <title>2.3.28</title>
             <link>https://saneclip.com/download</link>
             <pubDate>Wed, 16 Dec 2026 17:47:56 -0500</pubDate>

@@ -558,7 +558,11 @@ struct ClipboardItemRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityDescription)
+        #if APP_STORE
+        .accessibilityHint("Select to copy, then press Command V to paste.")
+        #else
         .accessibilityHint("Double tap to paste")
+        #endif
         .accessibilityAddTraits(.isButton)
     }
 

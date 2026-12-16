@@ -670,6 +670,11 @@ struct HistoryColorAndStackTests {
         defer { pasteboard.clearContents() }
         let generalChangeCount = NSPasteboard.general.changeCount
         #expect(!manager.copyTextWithoutPaste("synthetic", pasteboard: .general))
+        let fixture = try #require(manager.history.first)
+        #expect(!manager.paste(item: fixture))
+        #expect(!manager.pasteSmartMode(item: fixture))
+        #expect(!manager.pasteAsPlainText(item: fixture))
+        manager.copyWithoutPaste(item: fixture)
         #expect(NSPasteboard.general.changeCount == generalChangeCount)
         #expect(manager.copyTextWithoutPaste("rewritten-synthetic-qa-output", pasteboard: pasteboard))
         #expect(pasteboard.string(forType: .string) == "rewritten-synthetic-qa-output")

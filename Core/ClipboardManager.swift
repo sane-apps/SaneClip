@@ -962,6 +962,7 @@ class ClipboardManager {
 
     @discardableResult
     private func paste(item: ClipboardItem, dismissPopover: Bool, reopenPopoverAfterPaste: Bool) -> Bool {
+        guard !isIsolatedAIQAMode else { return false }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
 
@@ -1010,6 +1011,7 @@ class ClipboardManager {
 
     @discardableResult
     private func pasteAsPlainText(item: ClipboardItem, reopenPopoverAfterPaste: Bool) -> Bool {
+        guard !isIsolatedAIQAMode else { return false }
         guard licenseService?.isPro == true else {
             if let ls = licenseService {
                 ProUpsellWindow.show(feature: ProFeature.plainTextPaste, licenseService: ls)
@@ -1049,6 +1051,7 @@ class ClipboardManager {
 
     @discardableResult
     private func pasteSmartMode(item: ClipboardItem, reopenPopoverAfterPaste: Bool) -> Bool {
+        guard !isIsolatedAIQAMode else { return false }
         guard licenseService?.isPro == true else {
             if let ls = licenseService {
                 ProUpsellWindow.show(feature: ProFeature.smartPaste, licenseService: ls)
@@ -1099,6 +1102,7 @@ class ClipboardManager {
 
     /// Paste item with a text transformation applied — Pro only
     func pasteWithTransform(item: ClipboardItem, transform: TextTransform) {
+        guard !isIsolatedAIQAMode else { return }
         guard licenseService?.isPro == true else {
             if let ls = licenseService {
                 ProUpsellWindow.show(feature: ProFeature.textTransforms, licenseService: ls)
@@ -1128,6 +1132,7 @@ class ClipboardManager {
 
     /// Paste an expanded snippet to the active application — Pro only
     func pasteSnippet(_ snippet: Snippet, values: [String: String] = [:]) {
+        guard !isIsolatedAIQAMode else { return }
         guard licenseService?.isPro == true else {
             if let ls = licenseService {
                 ProUpsellWindow.show(feature: ProFeature.snippets, licenseService: ls)
@@ -1721,6 +1726,7 @@ class ClipboardManager {
 
     /// Copy item to clipboard without triggering paste (Cmd+V)
     func copyWithoutPaste(item: ClipboardItem, notifyUser: Bool = false) {
+        guard !isIsolatedAIQAMode else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
 
@@ -1746,6 +1752,7 @@ class ClipboardManager {
     }
 
     func copyOCRTextWithoutPaste(item: ClipboardItem, notifyUser: Bool = false) {
+        guard !isIsolatedAIQAMode else { return }
         guard let ocrText = item.ocrText?.trimmingCharacters(in: .whitespacesAndNewlines),
               !ocrText.isEmpty else { return }
 

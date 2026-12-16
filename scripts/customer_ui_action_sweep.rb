@@ -25,6 +25,8 @@ class CustomerUIActionSweep
     'runtime-traversal.json'
   )
 
+  MAC_VERSION = YAML.safe_load(File.read(File.join(PROJECT_ROOT, 'project.yml')), aliases: true)
+                    .fetch('targets').fetch('SaneClip').fetch('settings').fetch('base').fetch('MARKETING_VERSION')
   ACTION_GUARDS = {
     'status-menu-dock-core-actions' => [
       ['SaneClipApp.swift', 'func applicationDockMenu(_: NSApplication) -> NSMenu?'],
@@ -65,7 +67,7 @@ class CustomerUIActionSweep
       ['UI/History/AITextTransformPreviewSheet.swift', 'Button("Cancel")'],
       ['Core/TextTransformService.swift', 'static let maximumUTF8ByteCount = 2_000'],
       ['Core/ClipboardManager.swift', 'func copyTextWithoutPaste('],
-      ['project.yml', 'MARKETING_VERSION: "2.3.27"'],
+      ['project.yml', %(MARKETING_VERSION: "#{MAC_VERSION}")],
       ['Core/TextTransformService.swift', 'tools: []'],
       ['Tests/ClipboardTransformsTests.swift', 'AI preview rejects oversized clips before availability or generation'],
       ['Tests/ClipboardTransformsTests.swift', 'AI Copy writes the chosen result without changing history']

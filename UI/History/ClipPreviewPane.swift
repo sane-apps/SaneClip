@@ -125,8 +125,7 @@ struct ClipPreviewPane: View {
         case let .image(nsImage):
             ScrollView {
                 Image(nsImage: nsImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .resizable().scaledToFit()
                     .frame(maxWidth: .infinity)
                     .padding(8)
             }
@@ -176,12 +175,20 @@ struct ClipPreviewPane: View {
         return "\(item.timeAgo) · \(formatter.string(from: item.timestamp))"
     }
 
+    private var primaryActionTitle: LocalizedStringKey {
+        #if APP_STORE
+            "Copy"
+        #else
+            "Paste"
+        #endif
+    }
+
     private func actions(_ item: ClipboardItem) -> some View {
         HStack(spacing: 8) {
             Button {
                 _ = clipboardManager.pasteFromHistory(item: item)
             } label: {
-                Label("Paste", systemImage: "return")
+                Label(primaryActionTitle, systemImage: "return")
                     .font(.system(.callout, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)

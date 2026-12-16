@@ -230,10 +230,10 @@ private struct ClipSampleTourView: View {
     }
 
     @ViewBuilder private var privacy: some View {
-        heading("Choose what stays private", "Open Settings → Privacy to control what SaneClip remembers.")
+        heading("Choose what stays private", "Open history from the menu bar or press ⌃⇧⌘Y by default.")
         VStack(alignment: .leading, spacing: 16) {
             Label("Exclude apps whose copies you want to keep out of history.", systemImage: "hand.raised")
-            Label("Keep password manager detection on to skip sensitive copies.", systemImage: "key")
+            Label("Password detection can miss passwords. Exclude sensitive apps.", systemImage: "key")
             Label("Pro adds Touch ID and encryption for saved history.", systemImage: "lock.shield")
         }
         .frame(maxWidth: .infinity, alignment: .leading)

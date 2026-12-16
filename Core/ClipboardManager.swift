@@ -1379,10 +1379,8 @@ class ClipboardManager {
             object: hideBeforePaste ? PasteDismissBehavior.hide : PasteDismissBehavior.keepVisible
         )
         #if APP_STORE
+            // Manual paste needs the destination to stay focused, even when history is pinned.
             showCopiedNotification()
-            if reopenPopoverAfterPaste {
-                NotificationCenter.default.post(name: .reopenHistoryAfterPaste, object: nil)
-            }
             isPasting = false
         #else
             Task { @MainActor in

@@ -137,6 +137,9 @@ extension SaneClipAppDelegate {
                 historyWindow.orderOut(nil)
             case .keepVisible:
                 historyWindow.resignKey()
+                #if APP_STORE
+                    restoreLastExternalPasteTargetApplication()
+                #endif
             }
         }
     }

@@ -21,8 +21,11 @@ class SnippetManager {
 
     private let logger = Logger(subsystem: "com.saneclip.app", category: "SnippetManager")
 
-    private init() {
-        loadSnippets()
+    private let isolated: Bool
+
+    init(isolated: Bool = ClipboardManager.isIsolatedAIQAModeEnabled()) {
+        self.isolated = isolated
+        if !isolated { loadSnippets() }
     }
 
     // MARK: - Placeholder Handling
@@ -68,7 +71,7 @@ class SnippetManager {
 
         // Current clipboard content
         if result.contains("{{clipboard}}") {
-            let clipboard = NSPasteboard.general.string(forType: .string) ?? ""
+            let clipboard = isolated ? "" : (NSPasteboard.general.string(forType: .string) ?? "")
             result = result.replacingOccurrences(of: "{{clipboard}}", with: clipboard)
         }
 
@@ -167,6 +170,7 @@ class SnippetManager {
     }
 
     private func saveSnippets() {
+        guard !isolated else { return }
         do {
             let data = try JSONEncoder().encode(snippets)
             try data.write(to: snippetsFileURL, options: [.atomic])

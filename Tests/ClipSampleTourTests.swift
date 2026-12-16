@@ -4,6 +4,19 @@ import Foundation
 import Testing
 
 struct ClipSampleTourTests {
+    @MainActor
+    @Test("Protected history supplies no previews to Dock or status menus")
+    func protectedMenus() {
+        let item = ClipboardManager.makeIsolatedAIQAFixtureItem()
+        #expect(SaneClipAppDelegate.menuPreviews([item], protected: true).isEmpty)
+        #expect(SaneClipAppDelegate.menuPreviews([item], protected: false).first?.id == item.id)
+        let snippets = SnippetManager(isolated: true)
+        #expect(snippets.snippets.isEmpty)
+        let example = Snippet(name: "Test", template: "Test{{clipboard}}", shortcut: nil, category: nil)
+        snippets.add(example)
+        #expect(snippets.expand(snippet: example) == "Test")
+    }
+
     @Test("Only an explicitly recovered example populates the sample reply")
     func sampleRecovery() {
         var sample = ClipSample()
@@ -57,6 +70,8 @@ struct ClipSampleTourTests {
         #expect(manager.components(separatedBy: "notifyUser: true, fromCapture: true").count == 3)
         #expect(manager.contains("if !fromCapture { recordHistoryReuse(item) }"))
         #expect(manager.contains("guard persistenceEnabled, !usesIsolatedStorage else { return }"))
+        let manual = try #require(manager.components(separatedBy: "// Manual paste needs").last)
+        #expect(!manual.components(separatedBy: "#else")[0].contains(".reopenHistoryAfterPaste"))
         let capture = try #require(manager.components(separatedBy: "func addItem(").last)
         let body = try #require(capture.components(separatedBy: "private func recordHistoryReuse").first)
         #expect(!body.contains("recordHistoryReuse(item)"))

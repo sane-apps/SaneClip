@@ -906,24 +906,10 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let index = sender.tag
-        guard index < clipboardManager.history.count else { return }
-
-        if requiresHistoryAuth {
-            if let lastAuth = lastAuthenticationTime,
-               Date().timeIntervalSince(lastAuth) < authGracePeriod {
-                clipboardManager.pasteItemAt(index: index)
-            } else {
-                authenticateWithBiometrics { [weak self] success in
-                    guard success else { return }
-                    Task { @MainActor in
-                        self?.lastAuthenticationTime = Date()
-                        self?.clipboardManager.pasteItemAt(index: index)
-                    }
-                }
-            }
-        } else {
-            clipboardManager.pasteItemAt(index: index)
+        guard let rawID = sender.representedObject as? String, let id = UUID(uuidString: rawID) else { return }
+        withHistoryAuth { [weak self] in
+            guard let self, let item = clipboardManager.history.first(where: { $0.id == id }) else { return }
+            clipboardManager.paste(item: item)
         }
     }
 

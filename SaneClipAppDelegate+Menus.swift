@@ -154,7 +154,7 @@ extension SaneClipAppDelegate {
         menu.addItem(NSMenuItem.separator())
 
         addRecentItemsToMenu(menu)
-        menu.addItem(buildSnippetsSubmenu())
+        if !isIsolatedAIQAMode { menu.addItem(buildSnippetsSubmenu()) }
         menu.addItem(NSMenuItem.separator())
 
         let clearItem = NSMenuItem(title: String(localized: "Clear History"), action: #selector(clearHistoryFromMenu), keyEquivalent: "")
@@ -212,16 +212,20 @@ extension SaneClipAppDelegate {
         }
     #endif
 
+    static func menuPreviews(_ items: [ClipboardItem], protected: Bool) -> [ClipboardItem] {
+        protected ? [] : Array(items.prefix(5))
+    }
+
     private func addRecentItemsToMenu(_ menu: NSMenu) {
-        let recentItems = Array(clipboardManager.history.prefix(5))
+        let recentItems = Self.menuPreviews(clipboardManager.history, protected: requiresHistoryAuth)
         guard !recentItems.isEmpty else { return }
-        for (index, item) in recentItems.enumerated() {
+        for item in recentItems {
             let menuItem = NSMenuItem(
                 title: String(item.preview.prefix(40)) + (item.preview.count > 40 ? "..." : ""),
                 action: #selector(pasteFromMenu(_:)),
                 keyEquivalent: ""
             )
-            menuItem.tag = index
+            menuItem.representedObject = item.id.uuidString
             menuItem.target = self
             menu.addItem(menuItem)
         }

@@ -220,6 +220,7 @@ struct SnippetsSettingsView: View {
     }
 
     private func copySnippet(_ snippet: Snippet) {
+        guard !ClipboardManager.isIsolatedAIQAModeEnabled() else { return }
         guard isPro else {
             if let ls = licenseService {
                 ProUpsellWindow.show(feature: ProFeature.snippets, licenseService: ls)

@@ -600,11 +600,11 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         for (index, shortcut) in shortcuts.enumerated() {
             KeyboardShortcuts.onKeyUp(for: shortcut) { [weak self] in
                 Task { @MainActor in
-                    guard let self, clipboardManager.history.indices.contains(index) else { return }
-                    let id = clipboardManager.history[index].id
-                    withHistoryAuth { [weak self] in
-                        guard let self, let item = clipboardManager.history.first(where: { $0.id == id }) else { return }
-                        clipboardManager.paste(item: item)
+                    guard let owner = self, owner.clipboardManager.history.indices.contains(index) else { return }
+                    let id = owner.clipboardManager.history[index].id
+                    owner.withHistoryAuth { [weak self] in
+                        guard let owner = self, let item = owner.clipboardManager.history.first(where: { $0.id == id }) else { return }
+                        owner.clipboardManager.paste(item: item)
                     }
                 }
             }

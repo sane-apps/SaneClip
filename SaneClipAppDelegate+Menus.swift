@@ -25,6 +25,7 @@ extension SaneClipAppDelegate {
             #endif
         #endif
 
+        appMenu.addItem(sampleTourItem())
         appMenu.addItem(NSMenuItem.separator())
 
         #if APP_STORE
@@ -93,6 +94,16 @@ extension SaneClipAppDelegate {
         NSApp.mainMenu = mainMenu
     }
 
+    private func sampleTourItem() -> NSMenuItem {
+        let item = NSMenuItem(title: String(localized: "Try Sample Clips…"), action: #selector(replaySampleTour), keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func replaySampleTour() {
+        ClipSampleTour.show()
+    }
+
     func showContextMenu() {
         guard let button = statusItem.button else { return }
         let menu = buildContextMenu()
@@ -139,6 +150,7 @@ extension SaneClipAppDelegate {
         let showItem = NSMenuItem(title: String(localized: "Show History"), action: #selector(showPopover), keyEquivalent: "")
         showItem.target = self
         menu.addItem(showItem)
+        menu.addItem(sampleTourItem())
         menu.addItem(NSMenuItem.separator())
 
         addRecentItemsToMenu(menu)

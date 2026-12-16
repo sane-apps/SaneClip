@@ -845,7 +845,9 @@ class ClipboardManager {
             ocrText: normalizedOCRText(ocrText)
         )
         addItem(item)
-        copyWithoutPaste(item: item, notifyUser: true)
+        if persistenceEnabled, !usesIsolatedStorage {
+            copyWithoutPaste(item: item, notifyUser: true, fromCapture: true)
+        }
     }
 
     func importCapturedText(
@@ -870,7 +872,9 @@ class ClipboardManager {
             sourceAppName: sourceAppName ?? Self.captureSourceAppName
         )
         addItem(item)
-        copyWithoutPaste(item: item, notifyUser: true)
+        if persistenceEnabled, !usesIsolatedStorage {
+            copyWithoutPaste(item: item, notifyUser: true, fromCapture: true)
+        }
     }
 
     private func normalizedOCRText(_ text: String?) -> String? {
@@ -914,10 +918,9 @@ class ClipboardManager {
         // Trim to current tier limit, cleaning up thumbnails for removed items.
         enforceHistoryLimitIfNeeded(saveAfterTrim: false)
         saveHistory()
-        logFirstValueActionIfNeeded()
 
-            #if ENABLE_SYNC
-            if !isIsolatedAIQAMode {
+        #if ENABLE_SYNC
+            if persistenceEnabled, !usesIsolatedStorage {
                 // Queue the new item for iCloud sync (full-res for images, not RAM thumbnails)
                 let shared = SharedClipboardItem(
                     id: item.id,
@@ -936,14 +939,24 @@ class ClipboardManager {
         logger.debug("Added clipboard item, history count: \(currentCount)")
     }
 
-    private func logFirstValueActionIfNeeded() {
-        guard !isIsolatedAIQAMode else { return }
-        let key = "SaneApps.EventTracker.logged.saneclip.first_value_action"
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
-        UserDefaults.standard.set(true, forKey: key)
+    // A successful write is measurable on both channels. We cannot tell
+    // whether another app accepted a paste, especially with manual Cmd-V.
+    private func recordHistoryReuse(_ item: ClipboardItem) {
+        guard persistenceEnabled, !usesIsolatedStorage else { return }
+        guard Self.markFirstReuse(defaults: .standard, isStored: {
+            history.contains { $0.id == item.id } || pinnedItems.contains { $0.id == item.id } ||
+                pasteStack.contains { $0.id == item.id }
+        }) else { return }
         Task.detached {
             await EventTracker.log("first_value_action", app: "saneclip")
         }
+    }
+
+    static func markFirstReuse(defaults: UserDefaults, isStored: () -> Bool) -> Bool {
+        let key = "SaneApps.EventTracker.logged.saneclip.first_value_action"
+        guard !defaults.bool(forKey: key), isStored() else { return false }
+        defaults.set(true, forKey: key)
+        return true
     }
 
     @discardableResult
@@ -979,6 +992,7 @@ class ClipboardManager {
         }
         guard didWrite else { return false }
         selfWriteChangeCount = pasteboard.changeCount
+        recordHistoryReuse(item)
 
         // Move to front and increment paste count
         if let index = history.firstIndex(where: { $0.id == item.id }) {
@@ -1024,6 +1038,7 @@ class ClipboardManager {
         pasteboard.clearContents()
         guard pasteboard.setString(string, forType: .string) else { return false }
         selfWriteChangeCount = pasteboard.changeCount
+        recordHistoryReuse(item)
 
         // Move to front and increment paste count
         if let index = history.firstIndex(where: { $0.id == item.id }) {
@@ -1066,6 +1081,7 @@ class ClipboardManager {
             pasteboard.clearContents()
             guard pasteboard.setString(cleaned, forType: .string) else { return false }
             selfWriteChangeCount = pasteboard.changeCount
+            recordHistoryReuse(item)
 
             if let index = history.firstIndex(where: { $0.id == item.id }) {
                 var updatedItem = history.remove(at: index)
@@ -1114,8 +1130,9 @@ class ClipboardManager {
         let transformed = transform.apply(to: string)
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.setString(transformed, forType: .string)
+        guard pasteboard.setString(transformed, forType: .string) else { return }
         selfWriteChangeCount = pasteboard.changeCount
+        recordHistoryReuse(item)
         let swcT = selfWriteChangeCount
         logger.info("pasteWithTransform: \(transform.rawValue), selfWriteChangeCount=\(swcT)")
 
@@ -1725,21 +1742,21 @@ class ClipboardManager {
     }
 
     /// Copy item to clipboard without triggering paste (Cmd+V)
-    func copyWithoutPaste(item: ClipboardItem, notifyUser: Bool = false) {
+    func copyWithoutPaste(item: ClipboardItem, notifyUser: Bool = false, fromCapture: Bool = false) {
         guard !isIsolatedAIQAMode else { return }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
 
         switch item.content {
         case let .text(string):
-            pasteboard.setString(string, forType: .string)
+            guard pasteboard.setString(string, forType: .string) else { return }
         case .image:
-            if let image = fullResolutionImage(for: item),
-               let tiffData = image.tiffRepresentation {
-                pasteboard.setData(tiffData, forType: .tiff)
-            }
+            guard let image = fullResolutionImage(for: item),
+                  let tiffData = image.tiffRepresentation,
+                  pasteboard.setData(tiffData, forType: .tiff) else { return }
         }
         selfWriteChangeCount = pasteboard.changeCount
+        if !fromCapture { recordHistoryReuse(item) }
 
         SettingsModel.shared.pasteSound.play()
         #if APP_STORE
@@ -1758,7 +1775,8 @@ class ClipboardManager {
 
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.setString(ocrText, forType: .string)
+        guard pasteboard.setString(ocrText, forType: .string) else { return }
+        recordHistoryReuse(item)
         selfWriteChangeCount = pasteboard.changeCount
 
         SettingsModel.shared.pasteSound.play()

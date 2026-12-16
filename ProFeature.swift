@@ -24,7 +24,7 @@ enum ProFeature: String, ProFeatureDescribing, CaseIterable {
     var featureDescription: String {
         switch self {
         case .historyLock:
-            "Lock clipboard history behind Touch ID before viewing or pasting sensitive clips."
+            "Keep your clips private when someone borrows your Mac. Require Touch ID to open history."
         case .plainTextPaste:
             "Strip rich formatting and paste pure text — no hidden fonts, colors, or styles carried over."
         case .smartPaste:
@@ -32,11 +32,11 @@ enum ProFeature: String, ProFeatureDescribing, CaseIterable {
         case .textTransforms:
             "Paste with one-tap transforms: UPPERCASE, lowercase, Title Case, camelCase, and more."
         case .ocrCapture:
-            "Capture text from windows and screenshots, and save OCR sidecar text for searchable image history."
+            "Turn a screenshot into text you can paste. Find it later by searching for a word in the image."
         case .pasteStack:
             "Queue multiple items for sequential pasting — perfect for filling forms or structured workflows."
         case .snippets:
-            "Save reusable text templates with dynamic placeholders like {{date}}, {{name}}, and {{clipboard}}."
+            "Save a reply once. Fill in a name or date each time you use it, without retyping the whole message."
         case .organization:
             "Add titles, tags, and collections so important clips stay organized and easy to find."
         case .itemNotes:
@@ -48,7 +48,7 @@ enum ProFeature: String, ProFeatureDescribing, CaseIterable {
         case .exportImport:
             "Back up your clipboard history to JSON and restore it anytime — even on a new Mac."
         case .unlimitedHistory:
-            "Free tier stores your last 50 clips. Pro removes the cap — keep your entire clipboard history."
+            "Need something older than your last 50 clips? Pro lets you keep more items from now on."
         case .floatingHistoryWindow:
             "Open history in a resizable floating window that remembers its size and position."
         }

@@ -173,6 +173,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         // when tests or Sparkle briefly force .regular on this accessory app.
         SaneActivationPolicy.applyInitialPolicy(showDockIcon: SettingsModel.shared.showInDock)
         initializeSyncOnLaunch()
+        if isolatedAIQA, ProcessInfo.processInfo.arguments.contains("--show-sample-tour") {
+            ClipSampleTour.show()
+        }
         if !isolatedAIQA {
             SetappIntegration.logPurchaseType()
             if hasSeenWelcome {
@@ -194,7 +197,18 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             // Show welcome screen on first install (menu bar apps need standalone window)
             if !hasSeenWelcome {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                    self?.showWelcomeWindow()
+                    guard let self else { return }
+                    if welcomeResumePage == 0 {
+                        ClipSampleTour.show(firstRun: true) { [weak self] in
+                            guard let self else { return }
+                            // The tour covers the welcome and feature pages. Keep the
+                            // existing permission, trial and purchase flow intact.
+                            welcomeResumePage = permissionsWelcomePage
+                            showWelcomeWindow()
+                        }
+                    } else {
+                        showWelcomeWindow()
+                    }
                 }
             }
         }

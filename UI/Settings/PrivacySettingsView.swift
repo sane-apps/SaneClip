@@ -37,7 +37,7 @@ struct PrivacySettingsView: View {
                 ))
                 .disabled(isAuthenticating)
                 CompactDivider()
-                if isPro {
+                if isPro || settings.requireTouchID {
                     CompactToggle(label: SaneClipSettingsCopy.touchIDLabel, isOn: Binding(
                         get: { settings.requireTouchID },
                         set: { newValue in

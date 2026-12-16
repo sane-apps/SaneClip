@@ -149,6 +149,29 @@ struct HistoryColorAndStackTests {
         #expect(manager.capturePauseRemainingText == nil)
     }
 
+    @MainActor
+    @Test("An unresolved Store purchase preserves more than 50 clips through startup and sync")
+    func pendingStoreHistory() {
+        let manager = ClipboardManager(startMonitoring: false, loadPersistedState: false, persistenceEnabled: false)
+        let previous = SettingsModel.shared.maxHistorySize
+        defer { SettingsModel.shared.maxHistorySize = previous }
+        SettingsModel.shared.maxHistorySize = 100
+        manager.history = (0 ..< 75).map { ClipboardItem(content: .text("Sample \($0)")) }
+        let store = LicenseService(appName: "SaneClip", purchaseBackend: .appStore(productID: "test"))
+        #expect(!store.hasCompletedPurchaseStateRefresh)
+        manager.licenseService = store
+        manager.enforceHistoryLimitIfNeeded()
+        #expect(manager.history.count == 75)
+        #if ENABLE_SYNC
+            manager.insertSyncedItem(ClipboardItem(content: .text("Incoming sample")))
+            #expect(manager.history.count == 76)
+        #endif
+        let count = manager.history.count
+        manager.licenseService = makeForcedProLicense()
+        #expect(manager.history.count == count)
+        #expect(ClipboardManager.historyLimit(maxHistorySize: 100, isPro: false) == 50)
+    }
+
     @Test("Merge queue selection is shared state so it survives history view recreation")
     @MainActor
     func mergeQueueSelectionSurvivesViewRecreation() {

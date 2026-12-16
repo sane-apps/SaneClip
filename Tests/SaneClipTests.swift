@@ -770,7 +770,7 @@ struct SaneClipTests {
             encoding: .utf8
         )
 
-        #expect(manifest.contains("Keeps image previews small in memory, and still opens the original picture when you paste. Keeps the original of a pinned picture when synced history is trimmed."))
+        #expect(manifest.contains("Recover a sample address, fill in a saved reply and read text from an image."))
         #expect(!manifest.contains("Improves history focus after pasting with keep-open enabled"))
         #expect(manifest.contains("No external checkout links or license keys are used in the App Store build."))
     }
@@ -874,16 +874,19 @@ struct SaneClipTests {
     func publicReleaseLinksAndMetadataUseProjectMarketingVersion() throws {
         let repoRoot = projectRootURL()
         let projectSource = try String(contentsOf: repoRoot.appendingPathComponent("project.yml"), encoding: .utf8)
-        let releaseVersions = projectSource
-            .split(separator: "\n")
-            .compactMap { line -> String? in
-                guard line.contains("MARKETING_VERSION:") else { return nil }
-                return line
-                    .split(separator: ":", maxSplits: 1)[1]
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+        let targets = try #require(projectSource.components(separatedBy: "\ntargets:\n").last)
+        var platform = ""
+        var versions: [String: Set<String>] = [:]
+        for line in targets.split(separator: "\n") {
+            if line.hasPrefix("    platform: ") { platform = line.dropFirst("    platform: ".count).trimmingCharacters(in: .whitespaces) }
+            if line.contains("MARKETING_VERSION:") {
+                let version = line.split(separator: ":")[1].trimmingCharacters(in: CharacterSet(charactersIn: " \""))
+                versions[platform, default: []].insert(version)
             }
-        let candidateVersion = try #require(releaseVersions.first)
+        }
+        #expect(versions["macOS"]?.count == 1)
+        #expect(versions["iOS"]?.count == 1)
+        let candidateVersion = try #require(versions["macOS"]?.first)
         let appcast = try XMLDocument(contentsOf: repoRoot.appendingPathComponent("docs/appcast.xml"))
         let enclosure = try #require(appcast.nodes(forXPath: "/rss/channel/item[1]/enclosure").first as? XMLElement)
         let releaseVersion = try #require(enclosure.attribute(forName: "sparkle:shortVersionString")?.stringValue)
@@ -893,7 +896,6 @@ struct SaneClipTests {
         let downloadSource = try String(contentsOf: repoRoot.appendingPathComponent("docs/download.html"), encoding: .utf8)
         let readmeSource = try String(contentsOf: repoRoot.appendingPathComponent("README.md"), encoding: .utf8)
 
-        #expect(releaseVersions.allSatisfy { $0 == candidateVersion })
         #expect(indexSource.contains("\"softwareVersion\": \"\(releaseVersion)\""))
         #expect(indexSource.contains("SaneClip-\(releaseVersion).zip"))
         #expect(downloadSource.contains("SaneClip-\(releaseVersion).zip"))

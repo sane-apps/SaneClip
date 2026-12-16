@@ -97,7 +97,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     var requiresHistoryAuth: Bool { // internal: +HistoryWindow auth gate
-        licenseService.isPro && SettingsModel.shared.requireTouchID
+        SettingsModel.shared.requireTouchID
     }
 
     private var hasSeenWelcome: Bool {
@@ -555,20 +555,22 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
         KeyboardShortcuts.onKeyUp(for: .pasteAsPlainText) { [weak self] in
             Task { @MainActor in
-                self?.clipboardManager.pasteAsPlainText()
+                self?.withHistoryAuth { [weak self] in self?.clipboardManager.pasteAsPlainText() }
             }
         }
 
         KeyboardShortcuts.onKeyUp(for: .pasteFromStack) { [weak self] in
             Task { @MainActor in
-                self?.clipboardManager.pasteFromStack()
+                self?.withHistoryAuth { [weak self] in self?.clipboardManager.pasteFromStack() }
             }
         }
 
         KeyboardShortcuts.onKeyUp(for: .pasteSmartMode) { [weak self] in
             Task { @MainActor in
-                guard let item = self?.clipboardManager.history.first else { return }
-                self?.clipboardManager.pasteSmartMode(item: item)
+                self?.withHistoryAuth { [weak self] in
+                    guard let item = self?.clipboardManager.history.first else { return }
+                    self?.clipboardManager.pasteSmartMode(item: item)
+                }
             }
         }
 
@@ -598,7 +600,12 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         for (index, shortcut) in shortcuts.enumerated() {
             KeyboardShortcuts.onKeyUp(for: shortcut) { [weak self] in
                 Task { @MainActor in
-                    self?.clipboardManager.pasteItemAt(index: index)
+                    guard let self, clipboardManager.history.indices.contains(index) else { return }
+                    let id = clipboardManager.history[index].id
+                    withHistoryAuth { [weak self] in
+                        guard let self, let item = clipboardManager.history.first(where: { $0.id == id }) else { return }
+                        clipboardManager.paste(item: item)
+                    }
                 }
             }
         }

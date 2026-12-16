@@ -1585,10 +1585,7 @@ class ClipboardManager {
             // Same pin and paste-stack rescue as a local trim. Deleting a pinned
             // image's files here makes the next save replace the original with
             // the in-memory thumbnail.
-            let syncLimit = effectiveHistoryLimit() ?? (maxHistorySize > 0 ? maxHistorySize : nil)
-            if let syncLimit {
-                trimHistory(to: syncLimit, saveAfterTrim: false)
-            }
+            enforceHistoryLimitIfNeeded(saveAfterTrim: false)
 
             saveHistory()
             logger.debug("Inserted synced item: \(item.id)")
@@ -2681,8 +2678,11 @@ class ClipboardManager {
     }
 
     private func effectiveHistoryLimit() -> Int? {
-        guard licenseService != nil else { return nil }
-        let isPro = licenseService?.isPro == true
+        // An unresolved App Store entitlement is not a downgrade. The normal
+        // monitoring tick enforces the tier once Apple's first check finishes.
+        guard let licenseService else { return nil }
+        if licenseService.usesAppStorePurchase, !licenseService.hasCompletedPurchaseStateRefresh { return nil }
+        let isPro = licenseService.isPro
         if Self.usesUnlimitedHistory(maxHistorySize: maxHistorySize, isPro: isPro) {
             return nil
         }

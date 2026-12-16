@@ -20,10 +20,14 @@ actor CaptureOCRService {
         return try await recognizeText(in: cgImage, language: language)
     }
 
-    func recognizeText(in cgImage: CGImage, language: CaptureOCRLanguage = .automatic) async throws -> String {
+    func recognizeText(in cgImage: CGImage, language: CaptureOCRLanguage = .automatic, quickPreview: Bool = false) async throws -> String {
         let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = true
+        if quickPreview {
+            request.recognitionLevel = .fast
+        } else {
+            request.recognitionLevel = .accurate
+        }
+        request.usesLanguageCorrection = !quickPreview
         if #available(macOS 13.0, *) {
             request.revision = VNRecognizeTextRequestRevision3
         }

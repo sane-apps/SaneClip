@@ -221,7 +221,7 @@ private struct ClipSampleTourView: View {
         let renderer = ImageRenderer(content: sampleImage)
         renderer.scale = 3
         guard let image = renderer.cgImage,
-              let text = try? await CaptureOCRService().recognizeText(in: image, language: .englishUS),
+              let text = try? await CaptureOCRService().recognizeText(in: image, language: .englishUS, quickPreview: true),
               !text.isEmpty else {
             failedOCR = true
             return

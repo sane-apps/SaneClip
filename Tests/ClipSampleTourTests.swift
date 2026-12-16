@@ -63,6 +63,7 @@ struct ClipSampleTourTests {
     func sampleIsolation() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: root.appendingPathComponent("UI/ClipSampleTour.swift"), encoding: .utf8)
+        #expect(source.contains("language: .englishUS, quickPreview: true"))
         for name in ["NSPasteboard", "ClipboardManager", "SyncCoordinator", "SnippetManager", "EventTracker"] {
             #expect(!source.contains(name))
         }

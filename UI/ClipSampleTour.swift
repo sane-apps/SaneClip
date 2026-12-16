@@ -174,7 +174,7 @@ private struct ClipSampleTourView: View {
                 .accessibilityAddTraits(sample.recovered == entry ? .isSelected : [])
             }
         }
-        Label("This tour uses sample data and leaves your clipboard unchanged.", systemImage: "lock.shield")
+        Label("These samples leave your clipboard alone. New copies can still enter history.", systemImage: "lock.shield")
             .font(.system(size: 14))
     }
 

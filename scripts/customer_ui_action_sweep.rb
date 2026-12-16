@@ -48,6 +48,8 @@ class CustomerUIActionSweep
     'history-item-row-actions' => [
       ['UI/History/ClipboardItemRow.swift', 'contextMenu'],
       ['UI/History/ClipboardItemRow.swift', 'Button(pinMenuTitle)'],
+      ['UI/History/ClipboardHistoryView.swift', 'Choose a clip, then press ⌘V to paste.'],
+      ['UI/History/ClipboardItemRow.swift', 'Copy for Manual Paste (⌘V)'],
       ['UI/History/ClipboardItemRow.swift', 'Button(isPro ? "Paste as Plain Text" : lockedMenuTitle("Paste as Plain Text"))'],
       ['UI/History/ClipboardItemRow.swift', 'Button(isPro ? "Add to Paste Stack" : lockedMenuTitle("Paste Stack"))'],
       ['UI/History/ClipboardItemRow.swift', 'Button(isPro ? "Add Note..." : lockedMenuTitle("Add Note..."))'],

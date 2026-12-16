@@ -203,8 +203,7 @@ struct ClipboardItemRow: View {
                             }
                         case let .image(nsImage):
                             Image(nsImage: nsImage)
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
+                                .resizable().scaledToFit()
                                 .frame(maxHeight: 80)
                                 .background(
                                     // Checkerboard so white/transparent images are visible
@@ -309,7 +308,11 @@ struct ClipboardItemRow: View {
         .animation(.easeOut(duration: 0.15), value: isHovering)
         .contextMenu {
             // Primary actions
-            Button("Paste") { clipboardManager.pasteFromHistory(item: item) }
+            #if APP_STORE
+                Button("Copy for Manual Paste (⌘V)") { clipboardManager.pasteFromHistory(item: item) }
+            #else
+                Button("Paste") { clipboardManager.pasteFromHistory(item: item) }
+            #endif
 
             // Paste as Plain Text — Pro only
             Button(isPro ? "Paste as Plain Text" : lockedMenuTitle("Paste as Plain Text")) {

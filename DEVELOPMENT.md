@@ -381,7 +381,7 @@ SaneClip/
 │   └── Models/                 # Data models (ClipboardItem, SavedClipboardItem)
 ├── UI/
 │   ├── Settings/           # SettingsView, SettingsModel
-│   └── Onboarding/         # OnboardingView
+│   └── ClipSampleTour.swift  # Optional Mac sample tour
 ├── Resources/              # Assets, entitlements
 ├── Tests/                  # Unit tests (Swift Testing: @Test, #expect)
 ├── scripts/                # Build automation scripts
@@ -399,7 +399,7 @@ SaneClip/
 | SettingsModel | Core/SettingsModel.swift | User preferences persistence |
 | AppDelegate | SaneClipApp.swift | Menu bar setup, popover management |
 | SettingsView | UI/Settings/SettingsView.swift | Sidebar order and Command-1–9 routing shared with the native Settings menu |
-| OnboardingView | UI/Onboarding/OnboardingView.swift | First-launch wizard |
+| ClipSampleTour | UI/ClipSampleTour.swift | Optional sample tour before the Mac permission screen |
 
 Settings pages have separate owners: General handles startup, menu bar, language and updates; Clipboard handles pasting, capture and rules; History handles limits, backups and statistics; Privacy handles authentication and excluded apps. Snippets uses a flat searchable list with inline categories and Copy/Paste/Edit actions. Keep SettingsTab.allCases in customer task order: General, Clipboard, Snippets, Shortcuts, History, Privacy, Sync, License, About. The native menu derives its order from that enum; do not duplicate numbered shortcuts.
 

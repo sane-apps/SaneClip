@@ -11,7 +11,7 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 ## Non-goals
 
 - No SaneApps clipboard sync server and no ad-tech analytics. Optional iCloud sync uses the customer's iCloud account, and privacy-preserving operational counts never include clipboard content.
-- No clipboard capture for transient or password-manager types.
+- Concealed and auto-generated types are ignored. A transient flag alone does not prevent capture.
 - No network dependency for core clipboard functionality.
 
 ## System Context
@@ -26,7 +26,7 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 ## Architecture Principles
 
 - Local-first: all data stored on device.
-- Safety: sensitive sources and transient pasteboard types are ignored.
+- Safety: excluded apps and concealed or auto-generated pasteboard types are ignored.
 - Predictable persistence: JSON files in Application Support + UserDefaults.
 - Modular services: capture, rules, security, and UI are separate.
 
@@ -56,7 +56,7 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 
 ### Clipboard Capture -> History
 1. Timer checks NSPasteboard changeCount.
-2. Ignore transient types and excluded apps.
+2. Ignore concealed and auto-generated types and excluded apps.
 3. Apply ClipboardRulesManager to text content.
 4. Insert into history, trim, and persist to disk.
 5. Update widget data in App Group container.
@@ -85,7 +85,7 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 stateDiagram-v2
   [*] --> Monitoring
   Monitoring --> ChangeDetected: pasteboard changeCount
-  ChangeDetected --> Filtered: transient/excluded
+  ChangeDetected --> Filtered: concealed/excluded
   ChangeDetected --> Processed: text/image handled
   Processed --> Persisted: saveHistory()
   Persisted --> Monitoring
@@ -96,7 +96,7 @@ stateDiagram-v2
 |---|---|---|---|
 | Monitoring | Polling clipboard | timer tick | change detected |
 | ChangeDetected | New content available | checkClipboard() | filter/process |
-| Filtered | Ignored by rules | excluded/transient | monitoring |
+| Filtered | Ignored by rules | excluded/concealed | monitoring |
 | Processed | Content normalized | processClipboardContent() | persist |
 | Persisted | Disk write complete | saveHistory() | monitoring |
 
@@ -137,7 +137,7 @@ stateDiagram-v2
 ## Permissions and Privacy
 
 - Uses LocalAuthentication for Touch ID gating.
-- Excludes transient clipboard types and known password manager bundle IDs.
+- With password protection on, excludes known password manager bundle IDs.
 - Network requests are optional (webhooks, Sparkle updates).
 - Foundation Models text actions run through Apple's on-device system model with no tools, network request, downloaded model, or background analysis. They add no TCC permission, Info.plist usage description, privacy-manifest collected-data type, or required-reason API category. Existing onboarding and permission screens therefore remain unchanged; model availability is explained in the transient preview.
 

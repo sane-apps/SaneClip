@@ -230,7 +230,7 @@ appstore:
       promotional_text: "Copied over a link? Search your last 50 copies for free. A one-time Pro purchase adds unlimited history, reusable snippets and Touch ID protection."
       description: "Copied a message over the link you needed? Open SaneClip, find the link and paste it back. Your last 50 copies are searchable for free.\n\nPin the things you use every day. Filter by the app you copied from, save screenshots to history and keep sensitive apps out of it. Choose when old items disappear.\n\nSend the same reply every day? Save it as a snippet with Pro. A one-time Mac purchase also unlocks unlimited history, text recognition in images, plain-text paste, a paste stack, notes and rules.\n\nLock history with Touch ID and encrypt it on your Mac with Pro. The free iPhone and iPad companion apps can sync through your own iCloud account. Your clipboard contents never go to SaneApps."
       keywords: "copy,paste,snippets,pin,icloud,ocr,touch,id,encrypt,stack,plain,text,privacy,manager,screenshot"
-      whats_new: "Try recovering a lost link, filling in a saved reply and reading text from an image with private examples. Choose your privacy settings before using your own clips. If checkout is interrupted, you can try again."
+      whats_new: "Recover a sample address, fill in a saved reply and read text from an image. See how to exclude apps from your history. If checkout is interrupted, you can try again."
       marketing_url: "https://saneclip.com"
     ios:
       subtitle: "Clipboard History + Widgets"

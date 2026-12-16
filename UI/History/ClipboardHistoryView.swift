@@ -420,6 +420,15 @@ struct ClipboardHistoryView: View {
                 historyList
             }
 
+            #if APP_STORE
+                if !allItems.isEmpty {
+                    Text("Choose a clip, then press ⌘V to paste.")
+                        .font(.system(size: 14, weight: .medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 6)
+                }
+            #endif
+
             // Free-tier limit banner — shown when history is at cap
             if isAtFreeLimit {
                 HStack(spacing: 8) {

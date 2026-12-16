@@ -4,7 +4,9 @@
 
 ### A Clipboard Manager That Takes Privacy Seriously
 
-**Privacy-first clipboard history · On-device by default · No personal-content upload · Full Pro for 14 days, then pay once**
+**Search your clipboard history and bring back a copy you lost.**
+
+Try Pro for 14 days with the direct download, then pay once. The Mac App Store edition keeps your last 50 items searchable for free, with an optional one-time Pro upgrade.
 
 [![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneClip?style=flat-square)](https://github.com/sane-apps/SaneClip/stargazers)
 [![License: PolyForm Shield](https://img.shields.io/badge/License-PolyForm%20Shield-blue.svg?style=flat-square)](LICENSE)
@@ -64,7 +66,7 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 - ✅ License checks are more reliable: a problem on the license server can no longer lock an app you paid for
 - ✅ Keeps image history lighter in memory with on-disk thumbnails and full originals only when needed
 - ✅ Cleans up leftover Sparkle updater helpers after automatic update checks
-- ✅ Starts Mac users with a free 14-day Pro trial, then requires Pro for continued use
+- ✅ Starts direct downloads with a free 14-day Pro trial, then requires Pro for continued use
 - ✅ Accepts a valid direct SaneApps Everything Bundle license as a SaneClip Pro unlock
 - ✅ Adds optional private Rewrite, Summarize, and Extract Key Points previews on macOS 26+ Macs that support Apple Intelligence; generated text is copied only when you choose Copy
 - ✅ Keeps only one SaneClip copy running so duplicate launches do not fight over clipboard history
@@ -84,7 +86,7 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 
 ## 🧾 Full Pro for 14 Days + Pay Once
 
-The Mac app starts with 14 days of Pro access. After the trial, Pro is required and remains a one-time $14.99 purchase. A valid direct [SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-pricing) license also unlocks SaneClip Pro. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+The direct download starts with 14 days of Pro access. After the trial, Pro is required and remains a one-time $14.99 purchase. A valid direct [SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-pricing) license also unlocks SaneClip Pro. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
 
 ### Pro includes
 - Unlimited history
@@ -251,7 +253,7 @@ See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 
 ## 📦 Installation
 
-**SaneClip for Mac starts with a free 14-day Pro trial.** After the trial, Pro is required and remains a one-time $14.99 purchase. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+**The direct download starts with a free 14-day Pro trial.** After the trial, Pro is required and remains a one-time $14.99 purchase. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
 
 **[Buy Pro ($14.99 once)](https://go.saneapps.com/buy/saneclip?ref=github-readme)** for OCR capture, unlimited history, Touch ID lock, encryption-at-rest, smarter paste, snippets, and advanced rules.
 
@@ -296,7 +298,7 @@ cd SaneClip
 ./scripts/SaneMaster.rb verify
 
 # Launch
-./scripts/SaneMaster.rb launch
+./scripts/SaneMaster.rb test_mode
 ```
 
 SaneMaster runs XcodeGen when needed; only run `xcodegen generate` manually if you add files and want to refresh immediately.
@@ -375,18 +377,18 @@ SaneClip is available in two versions with different capabilities:
 
 | Feature | Direct Download | Mac App Store |
 |---------|:--------------------:|:-------------:|
-| Clipboard History & Search | ✅ | ✅ |
+| Clipboard History & Search | Unlimited with Pro | 50 items free, unlimited with Pro |
 | AES-256-GCM Encryption | ✅ Pro | ✅ Pro |
 | Touch ID Protection | ✅ Pro | ✅ Pro |
 | Sensitive Data Detection | ✅ | ✅ |
-| Snippets & Text Transforms | ✅ | ✅ |
+| Snippets & Text Transforms | ✅ Pro | ✅ Pro |
 | Keyboard Shortcuts | ✅ | ✅ |
 | Siri Shortcuts & Widgets | ✅ | ✅ |
 | **Auto-Paste into apps** | ✅ One-click paste | ❌ Copies to clipboard; press Cmd+V to paste |
 | **Automatic Updates** | ✅ Built-in auto-updater | ✅ Via App Store |
 | **iCloud Sync** | ✅ | ✅ |
 
-> **Why the difference?** The Mac App Store version runs in Apple's sandbox, which blocks simulated keyboard events (used for auto-paste). Instead, the App Store version copies items to your clipboard and shows a notification — just press Cmd+V to paste. All other features work identically.
+> **Why the difference?** The Mac App Store version runs in Apple's sandbox, which blocks simulated keyboard events (used for auto-paste). Instead, the App Store version copies items to your clipboard and shows a notification — just press Cmd+V to paste.
 
 **Direct download:** [Start the free 14-day Pro trial at saneclip.com/download](https://saneclip.com/download) · [Buy Pro for $14.99 once](https://go.saneapps.com/buy/saneclip?ref=github-readme) · [Get the SaneApps Everything Bundle for $34.99 once](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-direct) — includes Sparkle auto-updates.
 

@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [2.3.28] - 2026-12-16
 
-Try recovering a lost link, filling in a saved reply and reading text from an image with private examples. Choose your privacy settings before using your own clips. If checkout is interrupted, you can try again.
+Recover a sample address, fill in a saved reply and read text from an image. See how to exclude apps from your history. If checkout is interrupted, you can try again.
 
 ## [2.3.27] - 2026-11-17
 

@@ -13,7 +13,7 @@ Clipboard manager for macOS with Touch ID security. Website: saneclip.com (`docs
 - Full SOP, rules, protocols: `DEVELOPMENT.md`
 - Code standards, commit format: `CONTRIBUTING.md`
 - Architecture: `ARCHITECTURE.md`
-- Current session context: `SESSION_HANDOFF.md`
+- Current session context: `~/SaneApps/SESSION_HANDOFF.md` on the Mini
 - Project config: `project.yml` (XcodeGen)
 
 Product roster (canonical): macOS = SaneHosts, SaneClip, SaneClick, SaneSales, SaneVideo; Safari on Mac, iPhone and iPad = SaneBar (Safari extension that hides Shorts, Reels and endless feeds; $4.99 one-time universal App Store purchase; https://sanebar.com); iOS = SaneScan (iPhone/iPad only), SaneLot; SaaS = SaneCite.
@@ -38,7 +38,7 @@ Do not run `tccutil reset` against the `.app` bundle ID: it wipes the permission
 
 ## Build, Test, Release (Mini-first)
 
-- Canonical route: run `ruby scripts/SaneMaster.rb verify` on the Mac Mini (build + tests).
+- Canonical route: run `./scripts/SaneMaster.rb verify` on the Mac Mini (build + tests).
 - Local Xcode builds on the Air are an explicitly-approved fallback only.
 - Release: run `./scripts/SaneMaster.rb release_preflight`, then `./scripts/SaneMaster.rb appstore_preflight` for App Store lanes, then `bash ~/SaneApps/infra/SaneProcess/scripts/release.sh --project <path> --full --version X.Y.Z --notes "..." --deploy`. The release script publishes the signed ZIP, appcast, website, and Homebrew update through the guarded pipeline.
 - Homebrew/distribution policy lives in the SaneProcess docs (`~/SaneApps/infra/SaneProcess/DEVELOPMENT.md`); the tap at `~/SaneApps/homebrew-tap` is a live release channel updated by release.sh.

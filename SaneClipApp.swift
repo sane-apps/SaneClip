@@ -39,6 +39,52 @@ extension KeyboardShortcuts.Name {
 
 // MARK: - AppDelegate
 
+/// Feature lists for the welcome pages. Setapp review rejects pricing words (free, trial, price,
+/// subscription), so the Setapp build gets neutral lines; direct and App Store keep their wording.
+enum SaneClipOnboardingCopy {
+    enum Channel {
+        case direct
+        case appStore
+        case setapp
+    }
+
+    static func basicFeatures(for channel: Channel) -> [(icon: String, text: String)] {
+        // Setapp unlocks everything, so it names no Basic limit and no price.
+        let history = channel == .setapp
+            ? "Clipboard history you can search and recover"
+            : "Clipboard history — last 50 items"
+        let companion = channel == .setapp
+            ? "iPhone & iPad companion app with optional private iCloud sync"
+            : "Free iPhone & iPad companion app with optional private iCloud sync"
+        return [
+            ("clipboard", history),
+            ("magnifyingglass", "Search, source-aware filtering, and pinning"),
+            ("cursorarrow.motionlines", "Open history at the menu bar icon or mouse cursor"),
+            ("camera.viewfinder", "Capture Screenshot saves images into history"),
+            ("iphone", companion),
+            ("lock.shield", "On-device privacy defaults and excluded apps")
+        ]
+    }
+
+    static func proFeatures(for channel: Channel) -> [(icon: String, text: String)] {
+        let first: (icon: String, text: String) = channel == .direct
+            ? ("checkmark", "Enjoy 14 days of Pro")
+            : ("checkmark", "Everything in Basic, plus:")
+        return [
+            first,
+            ("infinity", "Unlimited clipboard history"),
+            ("textformat.alt", "Paste as plain text, Smart Paste, and text transforms"),
+            ("text.viewfinder", "OCR Capture for text grabs and searchable screenshot sidecars"),
+            ("square.stack.3d.up", "Paste Stack for forms and structured workflows"),
+            ("text.quote", "Snippets with placeholders"),
+            ("tag.fill", "Titles, tags, collections, and item notes"),
+            ("ruler", "Clipboard Rules to auto-clean what you copy"),
+            ("touchid", "Touch ID history lock and history encryption"),
+            ("arrow.up.arrow.down.circle", "Export / import history")
+        ]
+    }
+}
+
 @MainActor
 class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem!
@@ -252,44 +298,15 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showWelcomeWindow() {
-        let onboardingBasicFeatures: [(icon: String, text: String)] = [
-            ("clipboard", "Clipboard history — last 50 items"),
-            ("magnifyingglass", "Search, source-aware filtering, and pinning"),
-            ("cursorarrow.motionlines", "Open history at the menu bar icon or mouse cursor"),
-            ("camera.viewfinder", "Capture Screenshot saves images into history"),
-            ("iphone", "Free iPhone & iPad companion app with optional private iCloud sync"),
-            ("lock.shield", "On-device privacy defaults and excluded apps")
-        ]
-
-        let onboardingProFeatures: [(icon: String, text: String)] = {
-            #if !APP_STORE && !SETAPP
-                return [
-                    ("checkmark", "Enjoy 14 days of Pro"),
-                    ("infinity", "Unlimited clipboard history"),
-                    ("textformat.alt", "Paste as plain text, Smart Paste, and text transforms"),
-                    ("text.viewfinder", "OCR Capture for text grabs and searchable screenshot sidecars"),
-                    ("square.stack.3d.up", "Paste Stack for forms and structured workflows"),
-                    ("text.quote", "Snippets with placeholders"),
-                    ("tag.fill", "Titles, tags, collections, and item notes"),
-                    ("ruler", "Clipboard Rules to auto-clean what you copy"),
-                    ("touchid", "Touch ID history lock and history encryption"),
-                    ("arrow.up.arrow.down.circle", "Export / import history")
-                ]
-            #else
-                return [
-                    ("checkmark", "Everything in Basic, plus:"),
-                    ("infinity", "Unlimited clipboard history"),
-                    ("textformat.alt", "Paste as plain text, Smart Paste, and text transforms"),
-                    ("text.viewfinder", "OCR Capture for text grabs and searchable screenshot sidecars"),
-                    ("square.stack.3d.up", "Paste Stack for forms and structured workflows"),
-                    ("text.quote", "Snippets with placeholders"),
-                    ("tag.fill", "Titles, tags, collections, and item notes"),
-                    ("ruler", "Clipboard Rules to auto-clean what you copy"),
-                    ("touchid", "Touch ID history lock and history encryption"),
-                    ("arrow.up.arrow.down.circle", "Export / import history")
-                ]
-            #endif
-        }()
+        #if SETAPP
+            let onboardingChannel = SaneClipOnboardingCopy.Channel.setapp
+        #elseif APP_STORE
+            let onboardingChannel = SaneClipOnboardingCopy.Channel.appStore
+        #else
+            let onboardingChannel = SaneClipOnboardingCopy.Channel.direct
+        #endif
+        let onboardingBasicFeatures = SaneClipOnboardingCopy.basicFeatures(for: onboardingChannel)
+        let onboardingProFeatures = SaneClipOnboardingCopy.proFeatures(for: onboardingChannel)
 
         WelcomeWindow.show(
             appName: "SaneClip",

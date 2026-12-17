@@ -121,6 +121,7 @@
 		959A8C26A75136D338B643F4 /* PinnedClipsIOSWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CAE73B92B88E86164C13BE4 /* PinnedClipsIOSWidget.swift */; };
 		96845618F1D4CDD2B6F6E29B /* LicenseGateWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4050C021C45B30D3B21720 /* LicenseGateWindowTests.swift */; };
 		97C7F0E599822C25790FE644 /* SyncConflictResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 098AA40BC8DC5C2501EECC1C /* SyncConflictResolver.swift */; };
+		9914AB01CCF523AFD93C6353 /* SetappWelcomeCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112AD0C5CE9953AC2A44B2B6 /* SetappWelcomeCopyTests.swift */; };
 		995784D4DDD6C70020EC143F /* DirectDistributionSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DBD4FED60D446DFDA669D6A /* DirectDistributionSupport.swift */; };
 		9ABA34BEB2F16A4A3646750C /* StorageStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE7465DE4D6ABC7FA43FECC8 /* StorageStatsView.swift */; };
 		9B7EB9FCE9048313BC41114B /* SettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D5C28D690980C222E8B0E03 /* SettingsModel.swift */; };
@@ -296,6 +297,7 @@
 		0A1A4F09F2A724B9776E66D6 /* SettingsColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsColorTests.swift; sourceTree = "<group>"; };
 		0A7C68E3A37BA502EC5C2580 /* HistoryColorAndStackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryColorAndStackTests.swift; sourceTree = "<group>"; };
 		0D93685C2D94056CAC390D98 /* ClipSampleTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipSampleTour.swift; sourceTree = "<group>"; };
+		112AD0C5CE9953AC2A44B2B6 /* SetappWelcomeCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetappWelcomeCopyTests.swift; sourceTree = "<group>"; };
 		122CA02DCD5F4E29C0FFF748 /* SaneClipAppDelegate+Menus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SaneClipAppDelegate+Menus.swift"; sourceTree = "<group>"; };
 		14D0EBBF195245B8CE7ECF07 /* SaneClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SaneClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		15B3E464B22661AF3A383E88 /* SaneClipIOSShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SaneClipIOSShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -652,6 +654,7 @@
 				2FA753FAC5583208C72D9F2C /* NonBlockingKeychainServiceTests.swift */,
 				71B639CB4375AE4479924B74 /* SaneClipTests.swift */,
 				1775AC6444F4E26AD66FA435 /* SecurityTests.swift */,
+				112AD0C5CE9953AC2A44B2B6 /* SetappWelcomeCopyTests.swift */,
 				0A1A4F09F2A724B9776E66D6 /* SettingsColorTests.swift */,
 			);
 			path = Tests;
@@ -1110,6 +1113,7 @@
 				512D3BC9554140CD0104F0F1 /* NonBlockingKeychainServiceTests.swift in Sources */,
 				D43CFBAE93357055AB6E3423 /* SaneClipTests.swift in Sources */,
 				6B47CA6E1CF35E4F6F645980 /* SecurityTests.swift in Sources */,
+				9914AB01CCF523AFD93C6353 /* SetappWelcomeCopyTests.swift in Sources */,
 				BE0E39AB3C01F6CA97592E86 /* SettingsColorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

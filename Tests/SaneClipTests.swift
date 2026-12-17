@@ -809,6 +809,69 @@ struct SaneClipTests {
         #expect(projectSource.contains(#"Add :MPSupportedArchitectures:1 string x86_64"#))
     }
 
+    @Test("Setapp build tells SaneUI it is the Setapp channel so onboarding drops pricing and pings stop")
+    func setappBuildMarksSaneUIDistributionChannel() throws {
+        // SaneUI decides Setapp at run time from SaneDistributionChannel; the shared Info.plist says
+        // "direct", so the Setapp branch of the build script must rewrite it in the built bundle.
+        let projectSource = try String(
+            contentsOf: projectRootURL().appendingPathComponent("project.yml"),
+            encoding: .utf8
+        )
+        let setappBranch = try #require(projectSource.range(
+            of: #"elif [ "$CONFIGURATION" == "ProdDebug-Setapp" ] || [ "$CONFIGURATION" == "Release-Setapp" ]; then"#
+        ))
+        let branchBody = projectSource[setappBranch.upperBound...].prefix(600)
+        #expect(branchBody.contains(#"PlistBuddy -c "Set :SaneDistributionChannel setapp""#))
+        #expect(projectSource.contains("revision: 61ede3f995794f8ef9c655458ce289c30869034b"))
+    }
+
+    @Test("Setapp build sends no app-level usage pings and stores no ping markers")
+    func setappSendsNoAppLevelUsagePings() throws {
+        let root = projectRootURL()
+        let app = try String(contentsOf: root.appendingPathComponent("SaneClipApp.swift"), encoding: .utf8)
+        let launchGuard = try #require(app.range(of: "if EventTracker.sendsUsageEvents {"))
+        let launchPing = try #require(app.range(of: #"await EventTracker.log(launchIsPro ? "app_launch_pro""#))
+        #expect(launchGuard.lowerBound < launchPing.lowerBound)
+
+        let manager = try String(
+            contentsOf: root.appendingPathComponent("Core/ClipboardManager.swift"),
+            encoding: .utf8
+        )
+        let reuse = try #require(manager.range(of: "private func recordHistoryReuse(_ item: ClipboardItem) {"))
+        let body = manager[reuse.upperBound...].prefix(600)
+        let reuseGuard = try #require(body.range(of: "guard EventTracker.sendsUsageEvents else { return }"))
+        let marker = try #require(body.range(of: "Self.markFirstReuse("))
+        #expect(reuseGuard.lowerBound < marker.lowerBound)
+    }
+
+    @Test("Setapp build is at least 2330 (above live Setapp 2319) and never below the direct build")
+    func setappBuildNumberBumped() throws {
+        // release.sh rewrites every CURRENT_PROJECT_VERSION line on a direct release, so this checks
+        // order, not one frozen number: later releases keep passing.
+        let projectSource = try String(
+            contentsOf: projectRootURL().appendingPathComponent("project.yml"),
+            encoding: .utf8
+        )
+        func builds(after prefix: String) -> [Int] {
+            let pattern = prefix + #"\n\s+CURRENT_PROJECT_VERSION: "(\d+)""#
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+            let range = NSRange(projectSource.startIndex..., in: projectSource)
+            return regex.matches(in: projectSource, range: range).compactMap { match in
+                Range(match.range(at: 1), in: projectSource).flatMap { Int(projectSource[$0]) }
+            }
+        }
+        // The SaneClip target's base settings: bundle ID, then MARKETING_VERSION, then the direct build.
+        let direct = try #require(builds(
+            after: #"PRODUCT_BUNDLE_IDENTIFIER: com\.saneclip\.app\n\s+MARKETING_VERSION: "[^"]+""#
+        ).first)
+        #expect(direct >= 2329)
+        for bundleID in ["com.saneclip.app-setapp", "com.saneclip.app-setapp.widgets"] {
+            let setapp = builds(after: "PRODUCT_BUNDLE_IDENTIFIER: " + NSRegularExpression.escapedPattern(for: bundleID))
+            #expect(setapp.count == 2, "\(bundleID) needs its own build number in ProdDebug-Setapp and Release-Setapp")
+            #expect(setapp.allSatisfy { $0 >= 2330 && $0 >= direct })
+        }
+    }
+
     @Test("Sandboxed direct build grants Sparkle installer mach lookup exceptions")
     func sparkleInstallerMachLookupExceptionsPresent() throws {
         let repoRoot = URL(fileURLWithPath: #filePath)

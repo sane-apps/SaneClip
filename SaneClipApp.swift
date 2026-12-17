@@ -187,10 +187,13 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             let launchIsPro = licenseService.isPro
             let isFirstLaunch = !hasSeenWelcome
             SaneLoginItemPolicy.scheduleDefaultLaunchAtLoginPrompt(appName: "SaneClip")
-            Task.detached {
-                await EventTracker.log(launchIsPro ? "app_launch_pro" : "app_launch_free", app: "saneclip")
-                if isFirstLaunch, !launchIsPro {
-                    await EventTracker.log("new_free_user", app: "saneclip")
+            // Setapp builds send no usage events (Setapp guideline 7.1: no data without prior permission).
+            if EventTracker.sendsUsageEvents {
+                Task.detached {
+                    await EventTracker.log(launchIsPro ? "app_launch_pro" : "app_launch_free", app: "saneclip")
+                    if isFirstLaunch, !launchIsPro {
+                        await EventTracker.log("new_free_user", app: "saneclip")
+                    }
                 }
             }
 

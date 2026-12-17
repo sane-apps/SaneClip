@@ -26,7 +26,7 @@ packages:
     from: 2.9.6
   SaneUI:
     url: https://github.com/sane-apps/SaneUI.git
-    revision: 2c70c1cc161e8f063b4277cfe8fbbd7de9f4e73d
+    revision: 61ede3f995794f8ef9c655458ce289c30869034b
 
 settings:
   DEAD_CODE_STRIPPING: YES
@@ -222,6 +222,7 @@ targets:
           OTHER_SWIFT_FLAGS: "-D ENABLE_SYNC"
         ProdDebug-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp
+          CURRENT_PROJECT_VERSION: "2330"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_ENTITLEMENTS: SaneClip/SaneClipSetapp.entitlements
@@ -246,6 +247,7 @@ targets:
           OTHER_SWIFT_FLAGS: "-D APP_STORE -D ENABLE_SYNC"
         Release-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp
+          CURRENT_PROJECT_VERSION: "2330"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Developer ID Application"
@@ -323,6 +325,9 @@ targets:
             echo "App Store build: Sparkle, NSServices, and automation-related keys removed"
           elif [ "$CONFIGURATION" == "ProdDebug-Setapp" ] || [ "$CONFIGURATION" == "Release-Setapp" ]; then
             echo "Setapp build: stripping Sparkle framework and direct-store keys..."
+            # SaneUI reads this key at run time (an app target's SETAPP flag never reaches the package):
+            # it hides pricing copy in onboarding and stops EventTracker usage pings.
+            /usr/libexec/PlistBuddy -c "Set :SaneDistributionChannel setapp" "${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}" || exit 1
             rm -rf "${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/Sparkle.framework"
             /usr/libexec/PlistBuddy -c "Delete :SUFeedURL" "${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}" 2>/dev/null || true
             /usr/libexec/PlistBuddy -c "Delete :SUPublicEDKey" "${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}" 2>/dev/null || true
@@ -511,6 +516,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Widgets/SaneClipWidgetsDebug.entitlements
         ProdDebug-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp.widgets
+          CURRENT_PROJECT_VERSION: "2330"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_ENTITLEMENTS: Widgets/SaneClipWidgets.entitlements
@@ -531,6 +537,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Widgets/SaneClipWidgets.entitlements
         Release-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp.widgets
+          CURRENT_PROJECT_VERSION: "2330"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Developer ID Application"

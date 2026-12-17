@@ -943,6 +943,8 @@ class ClipboardManager {
     // whether another app accepted a paste, especially with manual Cmd-V.
     private func recordHistoryReuse(_ item: ClipboardItem) {
         guard persistenceEnabled, !usesIsolatedStorage else { return }
+        // Setapp builds send no usage events, so they keep no "already sent" marker either.
+        guard EventTracker.sendsUsageEvents else { return }
         guard Self.markFirstReuse(defaults: .standard, isStored: {
             history.contains { $0.id == item.id } || pinnedItems.contains { $0.id == item.id } ||
                 pasteStack.contains { $0.id == item.id }

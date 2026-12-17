@@ -3,7 +3,7 @@
 > [README](README.md) · [ARCHITECTURE](ARCHITECTURE.md) · [DEVELOPMENT](DEVELOPMENT.md) · [PRIVACY](PRIVACY.md) · [SECURITY](SECURITY.md)
 
 **Effective Date:** March 26, 2026
-**Last Updated:** May 13, 2026
+**Last Updated:** December 17, 2026
 
 SaneClip is built so your clipboard stays yours. This page explains what stays local, when the app uses the network, and why.
 
@@ -14,7 +14,7 @@ SaneClip is built so your clipboard stays yours. This page explains what stays l
 - Optional iCloud sync uses your own iCloud account between your own devices, not a SaneApps sync server
 - When History Encryption is enabled, synced clipboard content is encrypted before upload and decrypted only on your devices
 - Explicit export/share actions move clipboard data only when you initiate them
-- The app may send privacy-preserving aggregate operational counts, such as whether it opened in Basic or Pro, whether an upgrade button was clicked, whether a license was activated, app version, build, and update status
+- The app sends no usage counts or analytics, in any edition: direct download, Mac App Store, iPhone and iPad App Store, or Setapp. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none
 - No account is required
 
 ## What Stays Local
@@ -34,9 +34,7 @@ SaneClip uses the network only when:
 
 - You enable iCloud sync between your own Apple devices
 - It checks for app updates
-- It sends privacy-preserving aggregate counts, such as Free vs Pro launches, upgrade flow, license activation, app version, build, and update status
-
-Those app counts do not include your clipboard contents, personal files, copied text, copied images, or synced clip data.
+- It validates a direct-download license key with SaneApps’ license server (`license.saneapps.com`)
 
 ## What SaneClip Does Not Collect
 
@@ -44,7 +42,7 @@ Those app counts do not include your clipboard contents, personal files, copied 
 - Personal files from your Mac
 - Screenshots
 - Keystrokes outside the clipboard items you choose to keep
-- Names, email addresses, license keys, advertising identifiers, or cross-site tracking identifiers for analytics
+- Usage counts, analytics, names, email addresses, advertising identifiers, or cross-site tracking identifiers
 - Data for sale to advertisers or data brokers
 
 ## Third-Party Services
@@ -55,7 +53,6 @@ SaneClip uses:
 - **CloudKit / iCloud** if you turn on sync between your devices
 - **Stripe (Stripe Managed Payments)** as Merchant of Record to process direct purchases and tax
 - **SaneApps license server (`license.saneapps.com`)** to issue and validate direct license keys
-- **SaneApps distribution service** for privacy-preserving aggregate app counts
 - **Cloudflare Web Analytics** on public website pages for cookie-free aggregate traffic stats, such as page views and referrers
 
 These website services apply to `saneclip.com` pages, not to your clipboard history inside the app.

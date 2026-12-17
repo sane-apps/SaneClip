@@ -939,28 +939,6 @@ class ClipboardManager {
         logger.debug("Added clipboard item, history count: \(currentCount)")
     }
 
-    // A successful write is measurable on both channels. We cannot tell
-    // whether another app accepted a paste, especially with manual Cmd-V.
-    private func recordHistoryReuse(_ item: ClipboardItem) {
-        guard persistenceEnabled, !usesIsolatedStorage else { return }
-        // Setapp builds send no usage events, so they keep no "already sent" marker either.
-        guard EventTracker.sendsUsageEvents else { return }
-        guard Self.markFirstReuse(defaults: .standard, isStored: {
-            history.contains { $0.id == item.id } || pinnedItems.contains { $0.id == item.id } ||
-                pasteStack.contains { $0.id == item.id }
-        }) else { return }
-        Task.detached {
-            await EventTracker.log("first_value_action", app: "saneclip")
-        }
-    }
-
-    static func markFirstReuse(defaults: UserDefaults, isStored: () -> Bool) -> Bool {
-        let key = "SaneApps.EventTracker.logged.saneclip.first_value_action"
-        guard !defaults.bool(forKey: key), isStored() else { return false }
-        defaults.set(true, forKey: key)
-        return true
-    }
-
     @discardableResult
     func paste(item: ClipboardItem) -> Bool {
         paste(item: item, dismissPopover: true, reopenPopoverAfterPaste: false)
@@ -994,7 +972,6 @@ class ClipboardManager {
         }
         guard didWrite else { return false }
         selfWriteChangeCount = pasteboard.changeCount
-        recordHistoryReuse(item)
 
         // Move to front and increment paste count
         if let index = history.firstIndex(where: { $0.id == item.id }) {
@@ -1040,7 +1017,6 @@ class ClipboardManager {
         pasteboard.clearContents()
         guard pasteboard.setString(string, forType: .string) else { return false }
         selfWriteChangeCount = pasteboard.changeCount
-        recordHistoryReuse(item)
 
         // Move to front and increment paste count
         if let index = history.firstIndex(where: { $0.id == item.id }) {
@@ -1083,7 +1059,6 @@ class ClipboardManager {
             pasteboard.clearContents()
             guard pasteboard.setString(cleaned, forType: .string) else { return false }
             selfWriteChangeCount = pasteboard.changeCount
-            recordHistoryReuse(item)
 
             if let index = history.firstIndex(where: { $0.id == item.id }) {
                 var updatedItem = history.remove(at: index)
@@ -1134,7 +1109,6 @@ class ClipboardManager {
         pasteboard.clearContents()
         guard pasteboard.setString(transformed, forType: .string) else { return }
         selfWriteChangeCount = pasteboard.changeCount
-        recordHistoryReuse(item)
         let swcT = selfWriteChangeCount
         logger.info("pasteWithTransform: \(transform.rawValue), selfWriteChangeCount=\(swcT)")
 
@@ -1753,7 +1727,6 @@ class ClipboardManager {
                   pasteboard.setData(tiffData, forType: .tiff) else { return }
         }
         selfWriteChangeCount = pasteboard.changeCount
-        if !fromCapture { recordHistoryReuse(item) }
 
         SettingsModel.shared.pasteSound.play()
         #if APP_STORE
@@ -1773,7 +1746,6 @@ class ClipboardManager {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         guard pasteboard.setString(ocrText, forType: .string) else { return }
-        recordHistoryReuse(item)
         selfWriteChangeCount = pasteboard.changeCount
 
         SettingsModel.shared.pasteSound.play()

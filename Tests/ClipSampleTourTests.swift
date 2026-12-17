@@ -38,18 +38,6 @@ struct ClipSampleTourTests {
     }
 
     @MainActor
-    @Test("Only stored clips qualify for the one-time recovery event")
-    func firstRecovery() throws {
-        let suite = "SaneClipTests.Recovery.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        #expect(!ClipboardManager.markFirstReuse(defaults: defaults, isStored: { false }))
-        #expect(ClipboardManager.markFirstReuse(defaults: defaults, isStored: { true }))
-        #expect(!ClipboardManager.markFirstReuse(defaults: defaults, isStored: { true }))
-        #expect(defaults.bool(forKey: "SaneApps.EventTracker.logged.saneclip.first_value_action"))
-    }
-
-    @MainActor
     @Test("In-memory capture fixtures leave the system clipboard alone")
     func noClipboardChangesDuringCapture() throws {
         let manager = ClipboardManager(startMonitoring: false, loadPersistedState: false, persistenceEnabled: false)
@@ -69,12 +57,8 @@ struct ClipSampleTourTests {
         }
         let manager = try String(contentsOf: root.appendingPathComponent("Core/ClipboardManager.swift"), encoding: .utf8)
         #expect(manager.components(separatedBy: "notifyUser: true, fromCapture: true").count == 3)
-        #expect(manager.contains("if !fromCapture { recordHistoryReuse(item) }"))
-        #expect(manager.contains("guard persistenceEnabled, !usesIsolatedStorage else { return }"))
+        #expect(!manager.contains("EventTracker"))
         let manual = try #require(manager.components(separatedBy: "// Manual paste needs").last)
         #expect(!manual.components(separatedBy: "#else")[0].contains(".reopenHistoryAfterPaste"))
-        let capture = try #require(manager.components(separatedBy: "func addItem(").last)
-        let body = try #require(capture.components(separatedBy: "private func recordHistoryReuse").first)
-        #expect(!body.contains("recordHistoryReuse(item)"))
     }
 }

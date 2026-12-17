@@ -822,26 +822,32 @@ struct SaneClipTests {
         ))
         let branchBody = projectSource[setappBranch.upperBound...].prefix(600)
         #expect(branchBody.contains(#"PlistBuddy -c "Set :SaneDistributionChannel setapp""#))
-        #expect(projectSource.contains("revision: 61ede3f995794f8ef9c655458ce289c30869034b"))
+        #expect(projectSource.contains("revision: 0ad8f600d1c704d79787a909027680659e6c6be1"))
     }
 
-    @Test("Setapp build sends no app-level usage pings and stores no ping markers")
-    func setappSendsNoAppLevelUsagePings() throws {
+    @Test("No channel sends usage pings or stores ping markers (owner, 17 Dec 2026)")
+    func noChannelSendsUsagePings() throws {
+        // Usage events are off in direct, App Store and Setapp builds alike. The pinned SaneUI
+        // (389ec1f or later) makes EventTracker a no-op; the app must not call it or keep markers.
         let root = projectRootURL()
-        let app = try String(contentsOf: root.appendingPathComponent("SaneClipApp.swift"), encoding: .utf8)
-        let launchGuard = try #require(app.range(of: "if EventTracker.sendsUsageEvents {"))
-        let launchPing = try #require(app.range(of: #"await EventTracker.log(launchIsPro ? "app_launch_pro""#))
-        #expect(launchGuard.lowerBound < launchPing.lowerBound)
-
-        let manager = try String(
-            contentsOf: root.appendingPathComponent("Core/ClipboardManager.swift"),
-            encoding: .utf8
-        )
-        let reuse = try #require(manager.range(of: "private func recordHistoryReuse(_ item: ClipboardItem) {"))
-        let body = manager[reuse.upperBound...].prefix(600)
-        let reuseGuard = try #require(body.range(of: "guard EventTracker.sendsUsageEvents else { return }"))
-        let marker = try #require(body.range(of: "Self.markFirstReuse("))
-        #expect(reuseGuard.lowerBound < marker.lowerBound)
+        var checked = 0
+        let skip = ["Tests", "outputs", "build", ".build", "DerivedData", "scripts", "docs"]
+        guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
+            Issue.record("no files"); return
+        }
+        for case let file as URL in files {
+            let relative = file.path.replacingOccurrences(of: root.path + "/", with: "")
+            if skip.contains(where: { relative == $0 || relative.hasPrefix($0 + "/") }) {
+                files.skipDescendants(); continue
+            }
+            guard file.pathExtension == "swift" else { continue }
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(!text.contains("EventTracker"), "\(relative)")
+            #expect(!text.contains("dist.saneapps.com"), "\(relative)")
+            #expect(!text.contains("api/event"), "\(relative)")
+            checked += 1
+        }
+        #expect(checked > 40)
     }
 
     @Test("Setapp build is at least 2330 (above live Setapp 2319) and never below the direct build")
@@ -2709,9 +2715,9 @@ struct SaneClipTests {
         #expect(readmeSource.contains("History encryption (AES-256-GCM)"))
         #expect(readmeSource.contains("AES-256-GCM Encryption | ✅ Pro | ✅ Pro |"))
         #expect(privacyHTMLSource.contains("optional Pro setting"))
-        #expect(privacyHTMLSource.contains("privacy-preserving aggregate counts"))
-        #expect(privacyHTMLSource.contains("license was activated"))
-        #expect(privacyHTMLSource.contains("do not include your clipboard contents"))
+        #expect(privacyHTMLSource.contains("It sends no usage counts or analytics in any edition"))
+        #expect(!privacyHTMLSource.contains("privacy-preserving aggregate counts"))
+        #expect(!privacyHTMLSource.contains("SaneApps distribution service"))
         #expect(privacyHTMLSource.contains("include your clipboard contents, name, email, license key"))
         #expect(!privacyHTMLSource.contains("enabled by default"))
         #expect(supportHTMLSource.contains("Request Accessibility Access"))

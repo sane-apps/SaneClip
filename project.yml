@@ -18,9 +18,10 @@ packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
     from: 2.0.0
+  # Exact pin: Setapp review requires 5.5.1 or later; same version as SaneHosts, SaneClick and SaneVideo.
   Setapp:
     url: https://github.com/MacPaw/Setapp-framework.git
-    from: 5.0.1
+    exactVersion: 5.6.0
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.9.6
@@ -222,7 +223,7 @@ targets:
           OTHER_SWIFT_FLAGS: "-D ENABLE_SYNC"
         ProdDebug-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp
-          CURRENT_PROJECT_VERSION: "2330"
+          CURRENT_PROJECT_VERSION: "2331"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_ENTITLEMENTS: SaneClip/SaneClipSetapp.entitlements
@@ -247,7 +248,7 @@ targets:
           OTHER_SWIFT_FLAGS: "-D APP_STORE -D ENABLE_SYNC"
         Release-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp
-          CURRENT_PROJECT_VERSION: "2330"
+          CURRENT_PROJECT_VERSION: "2331"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Developer ID Application"
@@ -516,7 +517,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Widgets/SaneClipWidgetsDebug.entitlements
         ProdDebug-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp.widgets
-          CURRENT_PROJECT_VERSION: "2330"
+          CURRENT_PROJECT_VERSION: "2331"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_ENTITLEMENTS: Widgets/SaneClipWidgets.entitlements
@@ -537,7 +538,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Widgets/SaneClipWidgets.entitlements
         Release-Setapp:
           PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app-setapp.widgets
-          CURRENT_PROJECT_VERSION: "2330"
+          CURRENT_PROJECT_VERSION: "2331"
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Developer ID Application"

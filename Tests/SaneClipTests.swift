@@ -850,7 +850,7 @@ struct SaneClipTests {
         #expect(checked > 40)
     }
 
-    @Test("Setapp build is at least 2330 (above live Setapp 2319) and never below the direct build")
+    @Test("Setapp build is at least 2331 (above the 2330 build in review) and never below the direct build")
     func setappBuildNumberBumped() throws {
         // release.sh rewrites every CURRENT_PROJECT_VERSION line on a direct release, so this checks
         // order, not one frozen number: later releases keep passing.
@@ -874,8 +874,25 @@ struct SaneClipTests {
         for bundleID in ["com.saneclip.app-setapp", "com.saneclip.app-setapp.widgets"] {
             let setapp = builds(after: "PRODUCT_BUNDLE_IDENTIFIER: " + NSRegularExpression.escapedPattern(for: bundleID))
             #expect(setapp.count == 2, "\(bundleID) needs its own build number in ProdDebug-Setapp and Release-Setapp")
-            #expect(setapp.allSatisfy { $0 >= 2330 && $0 >= direct })
+            #expect(setapp.allSatisfy { $0 >= 2331 && $0 >= direct })
         }
+    }
+
+    @Test("Setapp Framework is pinned to exactly 5.6.0 (Setapp review needs 5.5.1 or later)")
+    func setappFrameworkPinnedTo560() throws {
+        let root = projectRootURL()
+        let projectSource = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)
+        let pin = try #require(projectSource.range(
+            of: #"Setapp:\n\s+url: https://github\.com/MacPaw/Setapp-framework\.git\n\s+exactVersion: 5\.6\.0\n"#,
+            options: .regularExpression
+        ))
+        #expect(!pin.isEmpty)
+        let resolvedURL = root.appendingPathComponent("SaneClip.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
+        let resolved = try JSONSerialization.jsonObject(with: Data(contentsOf: resolvedURL)) as? [String: Any]
+        let pins = try #require(resolved?["pins"] as? [[String: Any]])
+        let setapp = try #require(pins.first { ($0["identity"] as? String) == "setapp-framework" })
+        let state = try #require(setapp["state"] as? [String: Any])
+        #expect(state["version"] as? String == "5.6.0")
     }
 
     @Test("Sandboxed direct build grants Sparkle installer mach lookup exceptions")

@@ -770,7 +770,7 @@ struct SaneClipTests {
             encoding: .utf8
         )
 
-        #expect(manifest.contains("Recover a sample address, fill in a saved reply and read text from an image."))
+        #expect(manifest.contains("This update no longer sends anonymous usage counts."))
         #expect(!manifest.contains("Improves history focus after pasting with keep-open enabled"))
         #expect(manifest.contains("No external checkout links or license keys are used in the App Store build."))
     }

@@ -83,12 +83,14 @@ struct ClipboardItemRowMetadata: View {
         }
 
         if showName, let sourceName {
-            Text(sourceName)
-                .font(.caption)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(minWidth: 58, maxWidth: 132, alignment: .leading)
-                .foregroundStyle(.white.opacity(0.9))
+            // As wide as the name, up to 132 pt, so the dot sits between the name and the time.
+            CappedWidth(maxWidth: 132) {
+                Text(sourceName)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(.white.opacity(0.9))
+            }
             Text("·")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.9))
@@ -132,5 +134,20 @@ struct ClipboardItemRowMetadata: View {
             .frame(maxWidth: 82)
             .background(Color.white.opacity(0.12))
             .clipShape(Capsule())
+    }
+}
+
+/// Takes its content's own width, but never more than `maxWidth`. A flexible frame would fill the spare space instead.
+private struct CappedWidth: Layout {
+    let maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let width = min(content.sizeThatFits(.unspecified).width, maxWidth, proposal.width ?? .infinity)
+        return CGSize(width: width, height: content.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

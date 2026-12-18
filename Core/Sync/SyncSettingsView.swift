@@ -31,7 +31,8 @@
                         .foregroundStyle(syncReadableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14)
+                        .padding(.leading, 48) // under the "iCloud Sync" label
+                        .padding(.trailing, 14)
                         .padding(.bottom, 12)
 
                     if coordinator.isSyncEnabled {
@@ -77,14 +78,14 @@
                             HStack(spacing: 10) {
                                 Image(systemName: deviceIcon(for: device))
                                     .foregroundStyle(Color.clipBlue)
-                                    .frame(width: 16)
+                                    .frame(width: 24, height: 16) // same icon column as CompactRow
                                 Text(device)
                                     .font(.system(size: 13, weight: .medium))
                                     .foregroundStyle(.white)
                                 Spacer()
                             }
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
+                            .padding(.vertical, 12)
                         }
                     }
                 }
@@ -121,7 +122,7 @@
                     CompactDivider()
                     infoRow("Uses your private iCloud storage — no third-party servers", icon: "icloud", color: Color.clipBlue)
                     CompactDivider()
-                    infoRow("Images sync with your text clips", icon: "photo", color: syncReadableSecondary)
+                    infoRow("Images sync with your text clips", icon: "photo", color: Color.clipBlue)
                 }
             }
             .alert("Reset iCloud Sync?", isPresented: $showResetConfirmation) {
@@ -170,7 +171,7 @@
             HStack(spacing: 10) {
                 Image(systemName: icon)
                     .foregroundStyle(Color.clipBlue)
-                    .frame(width: 16)
+                    .frame(width: 24, height: 16) // same icon column as CompactRow
                 Text(label)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
@@ -180,21 +181,21 @@
                     .foregroundStyle(syncReadableSecondary)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
         }
 
         private func infoRow(_ text: String, icon: String, color: Color) -> some View {
             HStack(spacing: 10) {
                 Image(systemName: icon)
                     .foregroundStyle(color)
-                    .frame(width: 16)
+                    .frame(width: 24, height: 16) // same icon column as CompactRow
                 Text(text)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
         }
 
         private func deviceIcon(for device: String) -> String {

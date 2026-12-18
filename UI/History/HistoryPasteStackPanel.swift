@@ -37,13 +37,6 @@ struct HistoryPasteStackPanel: View {
                 .help("Automatically add every copy to the stack, in order")
 
                 Spacer()
-                Toggle("Pause", isOn: Binding(
-                    get: { SettingsModel.shared.pausePasteStackConsumption },
-                    set: { SettingsModel.shared.pausePasteStackConsumption = $0 }
-                ))
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .help("Pause consuming the stack")
                 Button("Undo") {
                     clipboardManager.undoLastPasteFromStack()
                 }
@@ -57,6 +50,16 @@ struct HistoryPasteStackPanel: View {
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.9))
             }
+
+            // Its own labelled row: without a label it read as the switch for "Record copies".
+            Toggle("Pause", isOn: Binding(
+                get: { SettingsModel.shared.pausePasteStackConsumption },
+                set: { SettingsModel.shared.pausePasteStackConsumption = $0 }
+            ))
+            .toggleStyle(.checkbox)
+            .font(.caption)
+            .foregroundStyle(.white.opacity(0.9))
+            .help("Pause consuming the stack")
 
             HStack(spacing: 10) {
                 Toggle("Keep open while consuming", isOn: Binding(

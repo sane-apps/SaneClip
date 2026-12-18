@@ -542,6 +542,7 @@ struct ClipboardItemRow: View {
                         showCollectionSheet = false
                     }
                     .keyboardShortcut(.defaultAction)
+                    .disabled(customCollection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .padding(16)
@@ -654,7 +655,7 @@ struct EditClipboardItemSheet: View {
                     "Clipboard Text",
                     text: $text,
                     font: .system(.body, design: .monospaced),
-                    minHeight: 220
+                    minHeight: 120
                 )
             }
             labeledTextField("Collection", placeholder: "Default", text: $collection)

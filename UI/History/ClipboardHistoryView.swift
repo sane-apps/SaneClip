@@ -480,7 +480,7 @@ struct ClipboardHistoryView: View {
             HistoryFooterView(
                 clipboardManager: clipboardManager,
                 licenseService: licenseService,
-                hasActiveFilters: hasActiveFilters,
+                hasScopedView: hasScopedView,
                 shownCount: allItems.count,
                 smartClearRemovableCount: smartClearPlan.removableCount,
                 mergeQueueIDs: mergeQueueBinding,
@@ -597,6 +597,7 @@ struct ClipboardHistoryView: View {
                                     isQueuedForMerge: mergeQueueIDs.contains(item.id),
                                     onToggleMergeQueue: { toggleMergeQueue(id: item.id) }
                                 )
+                                .listRowSeparator(.hidden)
                             }
                             .onMove { source, destination in
                                 clipboardManager.movePinnedItems(from: source, to: destination)
@@ -604,20 +605,11 @@ struct ClipboardHistoryView: View {
                         }
                     }
 
-                    Section(filteredPinned.isEmpty ? "" : "Recent") {
-                        ForEach(Array(filteredHistory.enumerated()), id: \.element.id) { index, item in
-                            let globalIndex = filteredPinned.count + index
-                            ClipboardItemRow(
-                                item: item,
-                                isPinned: false,
-                                clipboardManager: clipboardManager,
-                                licenseService: licenseService,
-                                shortcutHint: quickPasteHint(for: index),
-                                isSelected: globalIndex == selectedIndex,
-                                isQueuedForMerge: mergeQueueIDs.contains(item.id),
-                                onToggleMergeQueue: { toggleMergeQueue(id: item.id) }
-                            )
-                        }
+                    // No heading without pinned clips: an empty one left a blank strip under the search bar.
+                    if filteredPinned.isEmpty {
+                        recentRows
+                    } else {
+                        Section("Recent") { recentRows }
                     }
                 }
                 .listStyle(.plain)
@@ -641,6 +633,23 @@ struct ClipboardHistoryView: View {
                     delete: deleteSelectedItem
                 ))
             }
+        }
+    }
+
+    private var recentRows: some View {
+        ForEach(Array(filteredHistory.enumerated()), id: \.element.id) { index, item in
+            let globalIndex = filteredPinned.count + index
+            ClipboardItemRow(
+                item: item,
+                isPinned: false,
+                clipboardManager: clipboardManager,
+                licenseService: licenseService,
+                shortcutHint: quickPasteHint(for: index),
+                isSelected: globalIndex == selectedIndex,
+                isQueuedForMerge: mergeQueueIDs.contains(item.id),
+                onToggleMergeQueue: { toggleMergeQueue(id: item.id) }
+            )
+            .listRowSeparator(.hidden)
         }
     }
 

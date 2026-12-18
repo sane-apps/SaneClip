@@ -529,8 +529,14 @@ struct HistoryWindowTests {
         // Honest quick-paste hint (no lie when pinned/filtered).
         #expect(historyView.contains("func quickPasteHint(for index: Int) -> String?"))
         #expect(historyView.contains("shortcutHint: quickPasteHint(for: index)"))
-        // Filter row scrolls instead of clipping.
-        #expect(filterBar.contains("ScrollView(.horizontal, showsIndicators: false)"))
+        // Filter menus stack in a narrow window; a sideways scroller cut the third one off.
+        #expect(filterBar.contains("ViewThatFits(in: .horizontal)"))
+        #expect(!filterBar.contains("ScrollView"))
+        // Rows already have borders, and an empty heading left a blank strip under the search bar.
+        #expect(!historyView.contains("Section(filteredPinned.isEmpty"))
+        #expect(historyView.components(separatedBy: ".listRowSeparator(.hidden)").count == 3)
+        // The footer also says how many are shown while searching, not only while filtering.
+        #expect(historyView.contains("hasScopedView: hasScopedView"))
         // Floating-window toggle is discoverable in Clipboard settings.
         #expect(generalSettings.contains("Open history as a resizable floating window"))
         // Drag-out affordance on hover for non-pinned rows.

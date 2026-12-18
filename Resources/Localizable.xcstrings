@@ -12824,55 +12824,55 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste stack order (FIFO / LIFO)"
+            "value": "Paste stack order"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reihenfolge des Einfügestapels (FIFO / LIFO)"
+            "value": "Reihenfolge des Einfügestapels"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordre de la pile de collage (FIFO / LIFO)"
+            "value": "Ordre de la pile de collage"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden de la pila de pegado (FIFO / LIFO)"
+            "value": "Orden de la pila de pegado"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordine della pila di incollaggio (FIFO / LIFO)"
+            "value": "Ordine della pila di incollaggio"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordem da pilha de colagem (FIFO / LIFO)"
+            "value": "Ordem da pilha de colagem"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ペーストスタックの順序（FIFO／LIFO）"
+            "value": "ペーストスタックの順序"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴栈顺序（FIFO / LIFO）"
+            "value": "粘贴栈顺序"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "붙여넣기 스택 순서(FIFO / LIFO)"
+            "value": "붙여넣기 스택 순서"
           }
         }
       }

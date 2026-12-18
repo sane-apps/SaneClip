@@ -822,7 +822,7 @@ struct SaneClipTests {
         ))
         let branchBody = projectSource[setappBranch.upperBound...].prefix(600)
         #expect(branchBody.contains(#"PlistBuddy -c "Set :SaneDistributionChannel setapp""#))
-        #expect(projectSource.contains("revision: 0ad8f600d1c704d79787a909027680659e6c6be1"))
+        #expect(projectSource.contains("revision: 0faf778c7493cf6601fcfe503bde6708cd27e739"))
     }
 
     @Test("No channel sends usage pings or stores ping markers (owner, 17 Dec 2026)")
@@ -2460,7 +2460,7 @@ struct SaneClipTests {
         #expect(!settingsSource.contains("struct CompactToggle"))
         #expect(!settingsSource.contains("struct CompactDivider"))
         #expect(!settingsSource.contains("struct GlassGroupBoxStyle"))
-        #expect(generalSettingsSource.contains("SaneLanguageSettingsRow()"))
+        #expect(generalSettingsSource.contains("SaneLanguageSettingsRow(showsIcons: false)"))
         #expect(generalSettingsSource.contains("SaneClipSettingsCopy.menuBarIconListTitle"))
         let clipboardSettingsSource = try String(
             contentsOf: projectRootURL().appendingPathComponent("UI/Settings/ClipboardSettingsView.swift"),
@@ -2469,7 +2469,7 @@ struct SaneClipTests {
         #expect(clipboardSettingsSource.contains("SaneClipSettingsCopy.removeButtonTitle"))
         #expect(settingsSource.contains("typealias ClipActionButtonStyle = SaneUI.SaneActionButtonStyle"))
         #expect(clipboardSettingsSource.contains(".buttonStyle(ClipActionButtonStyle())"))
-        #expect(excludedAppsSource.contains("ClipActionButtonStyle(prominent: exists, compact: true)"))
+        #expect(excludedAppsSource.contains("ClipActionButtonStyle(prominent: exists, compact: true, expandsHorizontally: true)"))
         #expect(generalSettingsSource.contains("Image(nsImage: popupSymbolImage(settings.menuBarIcon))"))
         #expect(generalSettingsActionsSource.contains("hierarchicalColor: .white"))
         #expect(generalSettingsActionsSource.contains("symbol.isTemplate = false"))
@@ -2893,7 +2893,8 @@ struct SaneClipTests {
         #expect(!snippetsSource.contains("Unlock Pro — \\(licenseService?.displayPriceLabel"))
         #expect(historySource.contains("Text(\"Pro\")"))
         #expect(!historySource.contains("Upgrade to Pro — \\(licenseService?.displayPriceLabel"))
-        #expect(settingsSource.contains("Text(\"These settings require SaneClip Pro\")"))
+        #expect(settingsSource.contains("ProLockedRow(label: \"These settings require SaneClip Pro\""))
+        #expect(settingsSource.contains("Text(LocalizedStringKey(label))"))
         #expect(!settingsSource.contains("Text(\"Upgrade — \\(licenseService?.displayPriceLabel"))
         #expect(menuSource.contains("String(localized: \"Snippets Pro\") + \" \\u{1F512}\", action: #selector(showSnippetsUpsell)"))
         #expect(appSource.contains("var captureTextMenuItemTitle: String {"))
@@ -3118,12 +3119,9 @@ struct SaneClipTests {
             ZStack {
                 renderBackdrop.opacity(0.3)
                     .ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 0) {
+                SaneSettingsPage {
                     LicenseSettingsView(licenseService: previewLicenseService, style: .panel)
-                        .frame(maxWidth: 420, alignment: .leading)
-                    Spacer(minLength: 0)
                 }
-                .padding(20)
             }
             .preferredColorScheme(.dark)
             .frame(width: 1000, height: 760),

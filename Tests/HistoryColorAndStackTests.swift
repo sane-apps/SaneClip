@@ -716,6 +716,22 @@ struct HistoryColorAndStackTests {
         #expect(try Data(contentsOf: historyURL) == originalDiskBytes)
     }
 
+    @Test("Isolated QA mode takes invented clips from the launch environment and falls back to its one fixed clip")
+    @MainActor
+    func isolatedQAClipsComeFromEnvironment() throws {
+        let clip = SavedClipboardItem(id: UUID(), text: "Friday at 2 PM", timestamp: Date(), tags: ["venue"])
+        let image = SavedClipboardItem(id: UUID(), text: "[Image]", timestamp: Date())
+        let json = try #require(try String(data: JSONEncoder().encode([clip, image]), encoding: .utf8))
+        let items = ClipboardManager.isolatedAIQAItems(environment: [ClipboardManager.isolatedAIQAClipsKey: json])
+        #expect(items.map(\.id) == [clip.id, image.id])
+        #expect(items[0].tags == ["venue"])
+        guard case .image = items[1].content else { Issue.record("expected an image clip"); return }
+        for bad in [[:], [ClipboardManager.isolatedAIQAClipsKey: "not json"]] {
+            #expect(ClipboardManager.isolatedAIQAItems(environment: bad).map(\.id) == [ClipboardManager.isolatedAIQAFixtureID])
+        }
+        #expect(ClipboardManager.isolatedAIQAItems(environment: [ClipboardManager.isolatedAIQAClipsKey: "[]"]).isEmpty)
+    }
+
     @Test("Isolated AI QA mode blocks SyncCoordinator startup, toggles, and defaults writes")
     @MainActor
     func isolatedAIQASyncCoordinatorBlocksSyncAndDefaultsWrites() throws {

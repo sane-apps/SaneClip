@@ -40,7 +40,9 @@ struct HistorySettingsView: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        .frame(width: 120)
+                        .tint(.white)
+                        .labelsHidden()
+                        .fixedSize()
                         .help("Pro keeps as much history as you configure, including unlimited.")
                     } else {
                         Button {
@@ -81,7 +83,9 @@ struct HistorySettingsView: View {
                         Text(String(localized: "saneclip.settings.history.30_days", defaultValue: "30 days")).tag(720)
                     }
                     .pickerStyle(.menu)
-                    .frame(width: 100)
+                    .tint(.white)
+                    .labelsHidden()
+                    .fixedSize()
                     .help(SaneClipSettingsCopy.pinnedItemsHelp)
                 }
             }
@@ -108,15 +112,17 @@ struct HistorySettingsView: View {
                                 ProUpsellWindow.show(feature: ProFeature.exportImport, licenseService: ls)
                             }
                         } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "lock.fill")
-                                    .font(.system(size: 12, weight: .semibold))
+                            HStack(spacing: 6) {
                                 Text(SaneClipSettingsCopy.exportImportLabel)
                                     .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                Image(systemName: "lock.fill")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Color.proUnlock)
                                 Text("Pro")
                                     .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Color.proUnlock)
                             }
-                            .foregroundStyle(Color.proUnlock)
                         }
                         .buttonStyle(ClipActionButtonStyle())
                         .controlSize(.small)
@@ -141,7 +147,7 @@ struct HistorySettingsView: View {
             }
 
             CompactSection(String(localized: "Storage Usage")) {
-                StorageStatsView().padding(12)
+                StorageStatsView().padding(14)
             }
         }
     }

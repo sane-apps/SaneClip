@@ -25,7 +25,12 @@ class SnippetManager {
 
     init(isolated: Bool = ClipboardManager.isIsolatedAIQAModeEnabled()) {
         self.isolated = isolated
-        if !isolated { loadSnippets() }
+        if !isolated {
+            loadSnippets()
+        } else if let json = ProcessInfo.processInfo.environment["SANECLIP_QA_SNIPPETS"],
+                  let invented = try? JSONDecoder().decode([Snippet].self, from: Data(json.utf8)) {
+            snippets = invented
+        }
     }
 
     // MARK: - Placeholder Handling

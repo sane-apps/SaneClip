@@ -22,16 +22,15 @@ struct ShortcutsSettingsView: View {
                 CompactSection("Main Shortcuts") {
                     CompactRow("Show Clipboard History") {
                         HStack(spacing: 8) {
-                            KeyboardShortcuts.Recorder(for: .showClipboardHistory)
                             Button("Reset") {
                                 KeyboardShortcuts.setShortcut(
                                     .init(.y, modifiers: [.command, .shift, .control]),
                                     for: .showClipboardHistory
                                 )
                             }
-                            .buttonStyle(ClipActionButtonStyle())
-                            .controlSize(.small)
+                            .buttonStyle(ClipActionButtonStyle(compact: true))
                             .help("Restore Command-Shift-Control-Y for Show Clipboard History")
+                            KeyboardShortcuts.Recorder(for: .showClipboardHistory)
                         }
                     }
                     CompactDivider()

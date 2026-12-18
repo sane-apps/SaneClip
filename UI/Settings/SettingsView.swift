@@ -122,14 +122,8 @@ struct SettingsView: View {
             case .license:
                 Group {
                     if let licenseService {
-                        ScrollView(.vertical, showsIndicators: true) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                LicenseSettingsView(licenseService: licenseService, style: .panel)
-                                    .frame(maxWidth: 420, alignment: .leading)
-                                Spacer(minLength: 0)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                            .padding(20)
+                        SaneSettingsPage {
+                            LicenseSettingsView(licenseService: licenseService, style: .panel)
                         }
                     }
                 }

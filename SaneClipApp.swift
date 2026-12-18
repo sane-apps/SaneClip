@@ -148,15 +148,22 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
     private var hasSeenWelcome: Bool {
         get { UserDefaults.standard.bool(forKey: hasSeenWelcomeKey) }
-        set { UserDefaults.standard.set(newValue, forKey: hasSeenWelcomeKey) }
+        set {
+            guard !isIsolatedAIQAMode else { return }
+            UserDefaults.standard.set(newValue, forKey: hasSeenWelcomeKey)
+        }
     }
 
     private var welcomeResumePage: Int {
-        get { UserDefaults.standard.object(forKey: welcomeResumePageKey) as? Int ?? 0 }
-        set { UserDefaults.standard.set(newValue, forKey: welcomeResumePageKey) }
+        get { isIsolatedAIQAMode ? 0 : UserDefaults.standard.object(forKey: welcomeResumePageKey) as? Int ?? 0 }
+        set {
+            guard !isIsolatedAIQAMode else { return }
+            UserDefaults.standard.set(newValue, forKey: welcomeResumePageKey)
+        }
     }
 
     private func clearWelcomeResumePage() {
+        guard !isIsolatedAIQAMode else { return }
         UserDefaults.standard.removeObject(forKey: welcomeResumePageKey)
     }
 
@@ -164,6 +171,24 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.removeObserver(self, name: .menuBarIconChanged, object: nil)
         NotificationCenter.default.removeObserver(self, name: .menuBarVisibilityChanged, object: nil)
         NSWorkspace.shared.notificationCenter.removeObserver(self)
+    }
+
+    /// macOS refuses Quit while a sheet is open, so Cmd-Q, logout and update restarts were blocked.
+    private func allowQuitWhileSheetIsOpen() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(sheetWillOpen(_:)),
+            name: NSWindow.willBeginSheetNotification,
+            object: nil
+        )
+    }
+
+    @objc private func sheetWillOpen(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        // The sheet is attached to its window just after this notification.
+        DispatchQueue.main.async {
+            window.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
+        }
     }
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -174,6 +199,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             appLogger.info("SaneClip isolated AI QA mode enabled (in-memory synthetic fixture; persistence, monitoring, widgets, and sync disabled)")
         }
         NSApp.appearance = NSAppearance(named: .darkAqua)
+        allowQuitWhileSheetIsOpen()
 
         #if !DEBUG && !APP_STORE && !SETAPP
             if !isolatedAIQA, SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
@@ -221,6 +247,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         initializeSyncOnLaunch()
         if isolatedAIQA, ProcessInfo.processInfo.arguments.contains("--show-sample-tour") {
             ClipSampleTour.show()
+        }
+        if isolatedAIQA, ProcessInfo.processInfo.arguments.contains("--show-welcome") {
+            showWelcomeWindow()
         }
         if !isolatedAIQA {
             SetappIntegration.logPurchaseType()

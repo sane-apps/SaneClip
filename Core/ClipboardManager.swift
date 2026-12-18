@@ -55,6 +55,33 @@ class ClipboardManager {
         )
     }
 
+    nonisolated static let isolatedAIQAClipsKey = "SANECLIP_QA_CLIPS"
+
+    /// Clips for screenshots and QA. Read only inside isolated mode, held in memory, never saved.
+    /// An item whose text is "[Image]" shows the app icon.
+    static func isolatedAIQAItems(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> [ClipboardItem] {
+        guard let json = environment[isolatedAIQAClipsKey],
+              let saved = try? JSONDecoder().decode([SavedClipboardItem].self, from: Data(json.utf8))
+        else { return [makeIsolatedAIQAFixtureItem()] }
+        return saved.map { item in
+            ClipboardItem(
+                id: item.id,
+                content: item.text == "[Image]" ? .image(NSImage(named: NSImage.applicationIconName) ?? NSImage()) : .text(item.text),
+                timestamp: item.timestamp,
+                sourceAppBundleID: item.sourceAppBundleID,
+                sourceAppName: item.sourceAppName,
+                pasteCount: item.pasteCount,
+                title: item.title,
+                tags: item.tags,
+                collection: item.collection,
+                note: item.note,
+                ocrText: item.ocrText
+            )
+        }
+    }
+
     enum CaptureImportError: LocalizedError {
         case imageTooLarge
         case textTooLarge
@@ -247,7 +274,7 @@ class ClipboardManager {
         self.storageDirectoryOverride = isolatedAIQAMode ? nil : storageDirectory
         if isolatedAIQAMode {
             lastChangeCount = 0
-            history = [Self.makeIsolatedAIQAFixtureItem()]
+            history = Self.isolatedAIQAItems()
             pinnedItems = []
             pasteStack = []
             mergeQueueIDs = []

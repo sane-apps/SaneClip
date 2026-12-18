@@ -93,7 +93,7 @@ enum SaneClipSettingsCopy {
 
     static let pasteStackOrderLockedLabel = String(
         localized: "saneclip.settings.appearance.paste_stack_order_locked",
-        defaultValue: "Paste stack order (FIFO / LIFO)"
+        defaultValue: "Paste stack order"
     )
 
     static let defaultPasteModeLockedLabel = String(

@@ -122,6 +122,7 @@ private struct StatCard: View {
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundStyle(Color.clipBlue)
+                .frame(height: 22)
 
             Text(value)
                 .font(.title2)

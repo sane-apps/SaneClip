@@ -38,8 +38,8 @@ struct ClipboardSettingsView: View {
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(.white)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 4)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
 
                 } else {
                     ProLockedRow(label: SaneClipSettingsCopy.defaultPasteModeLockedLabel, feature: .smartPaste, licenseService: licenseService)
@@ -56,7 +56,9 @@ struct ClipboardSettingsView: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        .frame(width: 80)
+                        .tint(.white)
+                        .labelsHidden()
+                        .fixedSize()
 
                         Button {
                             settings.pasteSound.play()
@@ -116,18 +118,20 @@ struct ClipboardSettingsView: View {
 
             CompactSection(String(localized: "Per-App Paste Mode")) {
                 if isPro {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
                             TextField(SaneClipSettingsCopy.appPresetPlaceholder, text: $appPresetBundleID)
                                 .textFieldStyle(.roundedBorder)
-                                .frame(width: 190)
+                                .frame(maxWidth: .infinity)
                             Picker("", selection: $appPresetMode) {
                                 ForEach(PasteMode.allCases, id: \.self) { mode in
                                     Text(SaneClipSettingsCopy.pasteModeDisplayName(mode)).tag(mode)
                                 }
                             }
                             .pickerStyle(.menu)
-                            .frame(width: 110)
+                            .tint(.white)
+                            .labelsHidden()
+                            .fixedSize()
                             Button(SaneClipSettingsCopy.saveButtonTitle) {
                                 let key = appPresetBundleID.trimmingCharacters(in: .whitespacesAndNewlines)
                                 guard !key.isEmpty else { return }
@@ -161,9 +165,9 @@ struct ClipboardSettingsView: View {
                             }
                         }
                     }
-                    .padding(12)
+                    .padding(14)
                 } else {
-                    ProLockedRow(label: SaneClipSettingsCopy.defaultPasteModeLockedLabel, feature: .smartPaste, licenseService: licenseService)
+                    ProLockedRow(label: SaneClipSettingsCopy.perAppPasteModeLabel, feature: .smartPaste, licenseService: licenseService)
                 }
             }
 
@@ -207,7 +211,9 @@ struct ClipboardSettingsView: View {
                         Text(String(localized: "saneclip.settings.history.text_unlimited", defaultValue: "Unlimited")).tag(0)
                     }
                     .pickerStyle(.menu)
-                    .frame(width: 110)
+                    .tint(.white)
+                    .labelsHidden()
+                    .fixedSize()
                 }
                 CompactDivider()
                 CompactRow(SaneClipSettingsCopy.imageSizeLabel) {
@@ -222,7 +228,9 @@ struct ClipboardSettingsView: View {
                         Text(String(localized: "saneclip.settings.history.text_unlimited", defaultValue: "Unlimited")).tag(0)
                     }
                     .pickerStyle(.menu)
-                    .frame(width: 110)
+                    .tint(.white)
+                    .labelsHidden()
+                    .fixedSize()
                 }
             }
 
@@ -263,7 +271,9 @@ struct ClipboardSettingsView: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        .frame(width: 130)
+                        .tint(.white)
+                        .labelsHidden()
+                        .fixedSize()
                     }
                 } else {
                     ProLockedRow(label: SaneClipSettingsCopy.ocrLanguageLabel, feature: .ocrCapture, licenseService: licenseService)

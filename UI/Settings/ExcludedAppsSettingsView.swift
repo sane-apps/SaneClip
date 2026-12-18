@@ -52,7 +52,7 @@ struct ExcludedAppsInline: View {
                 .keyboardShortcut("n", modifiers: .command)
                 .focused($focusedKeyboardTarget, equals: .addButton)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 14)
             .padding(.vertical, 10)
 
             LazyVGrid(
@@ -66,8 +66,8 @@ struct ExcludedAppsInline: View {
                     presetButton(label: preset.label, bundleID: preset.bundleID)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 10)
 
             if excludedApps.isEmpty {
                 HStack {
@@ -76,7 +76,7 @@ struct ExcludedAppsInline: View {
                         .foregroundStyle(clipReadableSecondary)
                     Spacer()
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 14)
                 .padding(.bottom, 10)
             } else {
                 HStack {
@@ -85,8 +85,8 @@ struct ExcludedAppsInline: View {
                         .foregroundStyle(clipReadableSecondary)
                     Spacer()
                 }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 6)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
 
                 // App rows
                 ForEach(excludedApps, id: \.self) { bundleID in
@@ -153,10 +153,8 @@ struct ExcludedAppsInline: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
         }
-        .buttonStyle(ClipActionButtonStyle(prominent: exists, compact: true))
+        .buttonStyle(ClipActionButtonStyle(prominent: exists, compact: true, expandsHorizontally: true))
         .focused($focusedKeyboardTarget, equals: .preset(bundleID))
     }
 
@@ -377,15 +375,13 @@ struct ExcludedAppRow: View {
             }
             .buttonStyle(ClipActionButtonStyle(destructive: isHovering, compact: true))
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isSelected ? Color.clipBlue.opacity(0.16) : Color.white.opacity(0.04))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(isSelected ? Color.clipBlue.opacity(0.55) : Color.white.opacity(0.08), lineWidth: 1)
+                .fill(isSelected ? Color.clipBlue.opacity(0.18) : Color.clear)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
         )
         .contentShape(Rectangle())
         .onTapGesture {

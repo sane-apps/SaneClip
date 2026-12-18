@@ -46,13 +46,15 @@ struct GeneralSettingsView: View {
                                     .tag("doc.plaintext")
                             }
                             .pickerStyle(.menu)
-                            .frame(width: 104)
+                            .tint(.white)
+                            .labelsHidden()
+                            .fixedSize()
                         }
                     }
                 }
             }
 
-            SaneLanguageSettingsRow()
+            SaneLanguageSettingsRow(showsIcons: false)
 
             #if !APP_STORE && !SETAPP
                 CompactSection(SaneClipSettingsCopy.softwareUpdatesSectionTitle) {

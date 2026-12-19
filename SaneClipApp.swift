@@ -177,18 +177,18 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     private func allowQuitWhileSheetIsOpen() {
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(sheetWillOpen(_:)),
-            name: NSWindow.willBeginSheetNotification,
+            selector: #selector(windowDidUpdate(_:)),
+            name: NSWindow.didUpdateNotification,
             object: nil
         )
     }
 
-    @objc private func sheetWillOpen(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow else { return }
-        // The sheet is attached to its window just after this notification.
-        DispatchQueue.main.async {
-            window.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
-        }
+    /// Clearing this once as the sheet opens is not enough: macOS switches it back on
+    /// about two seconds later for a confirmation question.
+    @objc private func windowDidUpdate(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              window.isSheet, window.preventsApplicationTerminationWhenModal else { return }
+        window.preventsApplicationTerminationWhenModal = false
     }
 
     func applicationDidFinishLaunching(_: Notification) {

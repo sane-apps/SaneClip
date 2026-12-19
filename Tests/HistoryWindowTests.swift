@@ -546,6 +546,19 @@ struct HistoryWindowTests {
         #expect(metadataSource.contains("Drag to another app"))
     }
 
+    @Test("Quit works while a question is open, and the licence is checked before the welcome opens")
+    func quitWorksAndWelcomeStays() throws {
+        let source = try String(contentsOf: projectRootURL().appendingPathComponent("SaneClipApp.swift"), encoding: .utf8)
+
+        // macOS turns the block back on about two seconds after a question opens.
+        #expect(source.contains("name: NSWindow.didUpdateNotification"))
+        #expect(source.contains("window.isSheet, window.preventsApplicationTerminationWhenModal"))
+        // The shared welcome closes itself when the licence turns on, so it must already be on.
+        let licenceCheck = try #require(source.range(of: "licenseService.checkCachedLicense()"))
+        let firstWelcome = try #require(source.range(of: "showWelcomeWindow()"))
+        #expect(licenceCheck.lowerBound < firstWelcome.lowerBound)
+    }
+
     @Test("Storage types with equal counts keep one order")
     func storageTypesHaveStableOrder() {
         let counts = ["Links": 1, "Text": 9, "Code": 1, "Images": 1]

@@ -517,7 +517,7 @@ struct HistoryWindowTests {
 
         // Auto-scroll selection into view.
         #expect(historyView.contains("ScrollViewReader { proxy in"))
-        #expect(historyView.contains("proxy.scrollTo(allItems[newIndex].id, anchor: .center)"))
+        #expect(historyView.contains("let id = allItems[newIndex].id") && historyView.contains("proxy.scrollTo(id, anchor: .center)"))
         // Extra keyboard navigation (bundled in the shortcuts modifier).
         #expect(keyboardSource.contains(".onKeyPress(.home)"))
         #expect(keyboardSource.contains(".onKeyPress(.end)"))

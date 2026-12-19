@@ -93,7 +93,7 @@ struct StorageStatsView: View {
     }
 
     /// Largest first, then by name. Without the name, equal counts changed places on every visit.
-    static func ordered(_ counts: [String: Int]) -> [(String, Int)] {
+    nonisolated static func ordered(_ counts: [String: Int]) -> [(String, Int)] {
         counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map { ($0.key, $0.value) }
     }
 

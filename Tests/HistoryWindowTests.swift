@@ -594,6 +594,8 @@ struct HistoryWindowTests {
         #expect(historySource.contains("availableWidth >= Self.previewPaneThreshold"))
         #expect(historySource.contains("isPro && availableWidth"))
         #expect(historySource.contains("if showsPreviewPane"))
+        // One list for both widths, or resizing drops the arrow keys.
+        #expect(historySource.components(separatedBy: "\n                historyList\n").count == 2)
         #expect(historySource.contains("ClipPreviewPane("))
         // The threshold sits above the popover width and below the window max,
         // so at least one real window size shows the pane and the popover never

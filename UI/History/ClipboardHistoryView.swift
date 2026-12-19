@@ -404,11 +404,12 @@ struct ClipboardHistoryView: View {
 
             Divider()
 
-            // History list — splits into list + preview on a wide window.
-            if showsPreviewPane {
-                HStack(spacing: 0) {
-                    historyList
-                        .frame(width: max(320, availableWidth * 0.45))
+            // History list — splits into list + preview on a wide window. One list for both
+            // widths: swapping it lost the keyboard focus and scroll position while resizing.
+            HStack(spacing: 0) {
+                historyList
+                    .frame(width: showsPreviewPane ? max(320, availableWidth * 0.45) : nil)
+                if showsPreviewPane {
                     Divider()
                     ClipPreviewPane(
                         item: selectedItem,
@@ -416,8 +417,6 @@ struct ClipboardHistoryView: View {
                         licenseService: licenseService
                     )
                 }
-            } else {
-                historyList
             }
 
             #if APP_STORE

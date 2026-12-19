@@ -14,7 +14,7 @@ SaneClip is built so your clipboard stays yours. This page explains what stays l
 - Optional iCloud sync uses your own iCloud account between your own devices, not a SaneApps sync server
 - When History Encryption is enabled, synced clipboard content is encrypted before upload and decrypted only on your devices
 - Explicit export/share actions move clipboard data only when you initiate them
-- The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used, and nothing about what you do with it. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none
+- The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used. Setapp links this to your Setapp account and device, and may also receive technical details such as the app and macOS version. It never receives your clips. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none
 - No account is required
 
 ## What Stays Local

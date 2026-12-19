@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 This update protects your saved clips.
 
-- Your history stays when a trial ends, a license is removed, or your Mac cannot read the license. Older versions could cut it to 50 clips and delete the pictures.
+- Your history stays when a trial ends, a license is removed, or your Mac cannot read the license. After the direct trial ends, if you have 50 or more clips, each new clip replaces the oldest unpinned clip.
 - If SaneClip cannot open your saved history or snippets, it keeps a copy and tells you. It no longer writes over the file.
 - A history backup now includes your pictures and pins. Replace All asks before it removes pinned clips.
 - Copying the same text again keeps its title, tags, collection, note and pin.
@@ -465,7 +465,7 @@ iCloud sync may return in a future version once provisioning issues are resolved
 ### Technical
 - Native SwiftUI app for macOS
 - Hardened runtime with notarization
-- Open source on GitHub
+- 100% Transparent Code on GitHub
 
 ---
 

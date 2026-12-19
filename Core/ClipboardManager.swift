@@ -2668,12 +2668,12 @@ class ClipboardManager {
                 let thumbnailFilename: String? = if thumbnailExists(for: item.id) {
                     self.thumbnailFilename(for: item.id)
                 } else {
-                    saveThumbnail(image: image, id: item.id)
+                    image === Self.unopenedPicture ? nil : saveThumbnail(image: image, id: item.id)
                 }
                 let originalFilename: String? = if originalImageExists(for: item.id) {
                     self.originalImageFilename(for: item.id)
                 } else {
-                    saveOriginalImageData(image: image, id: item.id)
+                    image === Self.unopenedPicture ? nil : saveOriginalImageData(image: image, id: item.id)
                 }
                 guard thumbnailFilename != nil || originalFilename != nil else { return nil }
                 return SavedClipboardItem(
@@ -2975,21 +2975,27 @@ class ClipboardManager {
     }
 
     /// The limit to apply when a clip is added, or nil to keep everything.
-    private func effectiveHistoryLimit(countBefore: Int) -> Int? {
+    private func effectiveHistoryLimit(countBefore: Int) -> (limit: Int, isBasic: Bool)? {
         // An unresolved App Store entitlement is not a downgrade.
         guard let licenseService else { return nil }
         if licenseService.usesAppStorePurchase, !licenseService.hasCompletedPurchaseStateRefresh { return nil }
-        return Self.limitForNewClip(
+        #if SETAPP
+            let hasBasicTier = false
+        #else
+            let hasBasicTier = licenseService.usesAppStorePurchase || licenseService.hasExpiredProTrial
+        #endif
+        let isPro = licenseService.isPro
+        guard let limit = Self.limitForNewClip(
             chosen: maxHistorySize,
-            isPro: licenseService.isPro,
-            hasBasicTier: licenseService.usesAppStorePurchase,
+            isPro: isPro,
+            hasBasicTier: hasBasicTier,
             isFirstUploadPending: isFirstSyncUploadPending(),
             countBefore: countBefore
-        )
+        ) else { return nil }
+        return (limit, hasBasicTier && !isPro)
     }
 
-    /// Only the App Store edition has a Basic tier. Without a licence, the other
-    /// editions keep the limit the customer chose, so buying later finds every clip.
+    /// An expired direct trial follows App Store Basic. Setapp keeps the chosen limit.
     /// After a licence change, or while the first iCloud upload runs, history may be
     /// longer than the limit. Then one clip in pushes at most one clip out.
     nonisolated static func limitForNewClip(
@@ -3005,7 +3011,7 @@ class ClipboardManager {
     func enforceHistoryLimitIfNeeded(saveAfterTrim: Bool = true, countBefore: Int = 0) {
         guard !isIsolatedAIQAMode else { return }
         guard let effectiveMax = effectiveHistoryLimit(countBefore: countBefore) else { return }
-        trimHistory(to: effectiveMax, saveAfterTrim: saveAfterTrim)
+        trimHistory(to: effectiveMax.limit, saveAfterTrim: saveAfterTrim, replaceOldest: effectiveMax.isBasic)
     }
 
     /// The customer picked a smaller limit in Settings.
@@ -3014,7 +3020,7 @@ class ClipboardManager {
         trimHistory(to: max(limit, 1), saveAfterTrim: true)
     }
 
-    private func trimHistory(to limit: Int, saveAfterTrim: Bool) {
+    private func trimHistory(to limit: Int, saveAfterTrim: Bool, replaceOldest: Bool = false) {
         guard history.count > limit else { return }
 
         // Paste-stack items AND pinned items must survive the trim: the stack is
@@ -3025,23 +3031,21 @@ class ClipboardManager {
             .union(pinnedItems.map(\.id))
             .union(pendingSyncUploadIDs())
 
-        let kept = Array(history.prefix(limit))
-        let keptIDs = Set(kept.map(\.id))
-        let overflow = history.suffix(from: limit)
-        let removedIDs = Set(overflow.filter { !protectedIDs.contains($0.id) }.map(\.id))
-        // Everything past the limit is pinned or queued, so there is nothing to save.
+        // At the Basic cap, skip over old pins to replace the oldest disposable clip.
+        // Explicit limit changes and Pro still rescue protected items outside the prefix.
+        let candidates = replaceOldest ? history[...] : history.suffix(from: limit)
+        let removedIDs = Set(candidates.reversed().lazy
+            .filter { !protectedIDs.contains($0.id) }
+            .prefix(history.count - limit)
+            .map(\.id))
         guard !removedIDs.isEmpty else { return }
 
-        for item in overflow where !protectedIDs.contains(item.id) {
+        for item in history where removedIDs.contains(item.id) {
             if case .image = item.content {
                 deleteImageAssets(id: item.id)
             }
         }
-
-        // Keep the prefix plus any protected items that fell past the limit
-        // (bounded by ClipboardManager.pasteStackCap).
-        let rescued = overflow.filter { protectedIDs.contains($0.id) && !keptIDs.contains($0.id) }
-        history = kept + rescued
+        history.removeAll { removedIDs.contains($0.id) }
         pinnedItems = pinnedItems.filter { pinned in
             history.contains { $0.id == pinned.id }
         }

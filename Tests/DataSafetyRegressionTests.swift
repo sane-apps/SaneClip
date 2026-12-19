@@ -153,16 +153,28 @@ struct DataSafetyRegressionTests {
             let id = UUID()
             let images = folder.appendingPathComponent("images", isDirectory: true)
             try FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
-            try Data("SANECLIP-ENC1\nsealed with a key that is not here".utf8)
-                .write(to: images.appendingPathComponent("\(id.uuidString).png"))
-            let item = SavedClipboardItem(
-                id: id, text: "[Image]", timestamp: Date(), title: "Receipt", imageDataFilename: "\(id.uuidString).png"
-            )
-            try JSONEncoder().encode([item]).write(to: folder.appendingPathComponent("history.json"))
+            let thumbnails = folder.appendingPathComponent("thumbnails", isDirectory: true)
+            try FileManager.default.createDirectory(at: thumbnails, withIntermediateDirectories: true)
+            let other = UUID()
+            let original = images.appendingPathComponent("\(id).png")
+            let thumbnail = thumbnails.appendingPathComponent("\(other).jpg")
+            let sealed = Data("SANECLIP-ENC1\nsealed with a key that is not here".utf8)
+            try sealed.write(to: original)
+            try sealed.write(to: thumbnail)
+            let items = [
+                SavedClipboardItem(id: id, text: "[Image]", timestamp: Date(), imageDataFilename: original.lastPathComponent),
+                SavedClipboardItem(id: other, text: "[Image]", timestamp: Date(), imageThumbnailFilename: thumbnail.lastPathComponent)
+            ]
+            try JSONEncoder().encode(items).write(to: folder.appendingPathComponent("history.json"))
             let manager = manager(in: folder)
             manager.addItemFromService(ClipboardItem(content: .text("New clip")))
-            #expect(manager.history.contains { $0.id == id })
-            #expect(self.manager(in: folder).history.contains { $0.id == id })
+            #expect(!FileManager.default.fileExists(atPath: thumbnails.appendingPathComponent("\(id).jpg").path))
+            #expect(!FileManager.default.fileExists(atPath: images.appendingPathComponent("\(other).png").path))
+            #expect(try Data(contentsOf: original) == sealed)
+            #expect(try Data(contentsOf: thumbnail) == sealed)
+            let reopened = self.manager(in: folder)
+            #expect(reopened.history.contains { $0.id == id })
+            #expect(reopened.history.contains { $0.id == other })
         }
     }
 

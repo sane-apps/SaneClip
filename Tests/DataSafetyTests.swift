@@ -99,10 +99,10 @@ struct DataSafetyTests {
 
     // MARK: - C1
 
-    @Test("C1: an expired trial keeps all 75 clips and their pictures, and buying finds them")
-    func expiredTrialKeepsEveryClip() throws {
+    @Test("C1: trial expiry keeps 75 clips, then replaces only the oldest unpinned clip")
+    func expiredTrialLimitsGrowth() throws {
         try withFolder { folder in
-            SettingsModel.shared.maxHistorySize = 100
+            SettingsModel.shared.maxHistorySize = 0
             let first = manager(in: folder)
             first.licenseService = try pro()
             let now = Date()
@@ -128,12 +128,19 @@ struct DataSafetyTests {
             let second = manager(in: folder)
             second.licenseService = try expiredTrial()
             second.checkClipboardForTesting()
-            second.addItemFromService(ClipboardItem(content: .text("Copied after the trial")))
+            #expect(second.history.map(\.id) == ids)
+            second.pinnedItems = [try #require(second.history.last)]
+            let newClip = ClipboardItem(content: .text("Copied after the trial"))
+            second.addItemFromService(newClip)
+            var expected = ids
+            let evicted = expected.remove(at: 73)
+            expected.insert(newClip.id, at: 0)
+            #expect(second.history.map(\.id) == expected)
+            #expect(second.pinnedItems.map(\.id) == [ids[74]])
             second.licenseService = try pro()
             second.checkClipboardForTesting()
-            #expect(Set(ids).isSubset(of: Set(second.history.map(\.id))))
-            #expect(second.history.count == 76)
-            #expect(pictureFiles(in: folder) == pictures)
+            #expect(second.history.map(\.id) == expected)
+            #expect(pictureFiles(in: folder) == pictures.subtracting(["\(evicted).png"]))
         }
     }
 
@@ -150,7 +157,7 @@ struct DataSafetyTests {
         // App Store Basic: 50, but a lapsed purchase with 800 clips loses one per copy, never 750 at once.
         #expect(limit(500, pro: false, basicTier: true, count: 20) == 50)
         #expect(limit(500, pro: false, basicTier: true, count: 800) == 800)
-        // Direct and Setapp without a licence have no Basic tier.
+        // Setapp keeps the chosen limit.
         #expect(limit(500, pro: false, basicTier: false, count: 75) == 500)
         #expect(limit(0, pro: false, basicTier: false, count: 75) == nil)
         #expect(limit(50, pro: true, basicTier: false, uploading: true, count: 120) == 120)

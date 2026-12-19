@@ -613,10 +613,21 @@ struct ClipboardHistoryView: View {
                 }
                 .listStyle(.plain)
                 .focused($focusedTarget, equals: .list)
-                .onChange(of: selectedIndex) { _, newIndex in
+                .onChange(of: selectedIndex) { oldIndex, newIndex in
                     guard newIndex >= 0, newIndex < allItems.count else { return }
+                    let id = allItems[newIndex].id
                     withAnimation(.easeOut(duration: 0.12)) {
-                        proxy.scrollTo(allItems[newIndex].id, anchor: .center)
+                        proxy.scrollTo(id, anchor: .center)
+                    }
+                    guard abs(newIndex - oldIndex) > 1 else { return }
+                    // The list only guesses the height of rows it has not drawn yet, so a long
+                    // jump (End, Page Down) stops short of the clip. Aim again as rows appear.
+                    Task { @MainActor in
+                        for _ in 0 ..< 3 {
+                            try? await Task.sleep(for: .milliseconds(150))
+                            guard selectedIndex == newIndex else { return }
+                            proxy.scrollTo(id, anchor: .center)
+                        }
                     }
                 }
                 .modifier(HistoryListKeyboardShortcuts(

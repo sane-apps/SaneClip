@@ -679,4 +679,16 @@ struct HistoryWindowTests {
         #expect(!stackSource.contains("Button(editingStackTitleID"))
         #expect(!stackSource.contains("Button(editingStackNoteID"))
     }
+
+    @Test("A long jump in the list aims again, so the selected clip is on screen")
+    func longJumpReachesTheSelectedClip() throws {
+        let source = try String(
+            contentsOf: projectRootURL().appendingPathComponent("UI/History/ClipboardHistoryView.swift"),
+            encoding: .utf8
+        )
+        // One scroll uses guessed row heights: End on 12 clips stopped three rows short.
+        #expect(source.components(separatedBy: "proxy.scrollTo(id, anchor: .center)").count == 3)
+        #expect(source.contains("guard abs(newIndex - oldIndex) > 1 else { return }"))
+        #expect(source.contains("guard selectedIndex == newIndex else { return }"))
+    }
 }

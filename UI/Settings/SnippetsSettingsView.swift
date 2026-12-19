@@ -387,7 +387,8 @@ struct SnippetEditorSheet: View {
                     TextEditor(text: $template)
                         .font(.system(.body, design: .monospaced))
                         .frame(height: 100)
-                        .border(Color.white.opacity(0.16), width: 1)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
                 }
 
                 // Placeholder help

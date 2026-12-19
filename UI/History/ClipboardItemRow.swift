@@ -699,7 +699,8 @@ struct EditClipboardItemSheet: View {
             TextEditor(text: text)
                 .font(font)
                 .frame(minHeight: minHeight)
-                .border(Color.white.opacity(0.28), width: 1)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

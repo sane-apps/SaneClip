@@ -617,6 +617,38 @@
             }
         }
 
+        static func prepareUploads(
+            _ filtered: [CKSyncEngine.PendingRecordZoneChange],
+            waiting: inout Set<CKRecord.ID>,
+            seeding: inout Bool,
+            build: (CKRecord.ID) throws -> CKRecord?,
+            remove: ([CKSyncEngine.PendingRecordZoneChange]) -> Void
+        ) -> ([CKSyncEngine.PendingRecordZoneChange], [CKRecord.ID: CKRecord], [CKRecord.ID]) {
+            var records: [CKRecord.ID: CKRecord] = [:]
+            var missingRecordIDs: [CKRecord.ID] = []
+            for change in filtered {
+                if case let .saveRecord(recordID) = change {
+                    if let record = try? build(recordID) {
+                        records[recordID] = record
+                    } else {
+                        missingRecordIDs.append(recordID)
+                    }
+                }
+            }
+            guard !missingRecordIDs.isEmpty else { return (filtered, records, []) }
+
+            // A nil record won't produce a sent event. Retire its save in both queues now.
+            let skipped = missingRecordIDs.map { CKSyncEngine.PendingRecordZoneChange.saveRecord($0) }
+            remove(skipped)
+            waiting.subtract(missingRecordIDs)
+            if waiting.isEmpty { seeding = false }
+            let pending = filtered.filter { change in
+                guard case let .saveRecord(id) = change else { return true }
+                return records[id] != nil
+            }
+            return (pending, records, missingRecordIDs)
+        }
+
         nonisolated func nextRecordZoneChangeBatch(
             _ context: CKSyncEngine.SendChangesContext,
             syncEngine: CKSyncEngine
@@ -625,21 +657,16 @@
             let (pending, recordsByID, missingRecordIDs) = await MainActor.run {
                 let scope = context.options.scope
                 let filtered = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
-                var records: [CKRecord.ID: CKRecord] = [:]
-                var missingRecordIDs: [CKRecord.ID] = []
-                for change in filtered {
-                    if case let .saveRecord(recordID) = change {
-                        if let record = try? self.buildRecordForID(recordID) {
-                            records[recordID] = record
-                        } else {
-                            missingRecordIDs.append(recordID)
-                        }
-                    }
-                }
-                return (filtered, records, missingRecordIDs)
+                var seeding = self.isInitialLocalSeedPending
+                let batch = Self.prepareUploads(
+                    filtered, waiting: &self.pendingRecordIDs, seeding: &seeding,
+                    build: self.buildRecordForID,
+                    remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
+                )
+                if seeding != self.isInitialLocalSeedPending { self.isInitialLocalSeedPending = seeding }
+                return batch
             }
 
-            guard !pending.isEmpty else { return nil }
             logger.info(
                 "Preparing record batch: pendingChanges=\(pending.count) saveRecords=\(recordsByID.count) missingRecords=\(missingRecordIDs.count)"
             )
@@ -648,6 +675,7 @@
                 logger.error("Missing local records for sync batch: \(names, privacy: .public)")
             }
 
+            guard !pending.isEmpty else { return nil }
             return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
                 recordsByID[recordID]
             }

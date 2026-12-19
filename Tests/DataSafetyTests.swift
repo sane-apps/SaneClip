@@ -1,4 +1,7 @@
 import AppKit
+#if ENABLE_SYNC
+    import CloudKit
+#endif
 import Foundation
 @testable import SaneClip
 import SaneUI
@@ -327,8 +330,23 @@ struct DataSafetyTests {
                 id: id, text: "[Image]", timestamp: Date(), title: "Receipt", imageDataFilename: "\(id.uuidString).png"
             )
             try JSONEncoder().encode([item]).write(to: folder.appendingPathComponent("history.json"))
+            let thumbs = folder.appendingPathComponent("thumbnails", isDirectory: true)
+            try FileManager.default.createDirectory(at: thumbs, withIntermediateDirectories: true)
+            let thumb = thumbs.appendingPathComponent("\(id).jpg")
+            try sealed.write(to: thumb)
+            SettingsModel.shared.maxHistorySize = 0
             let manager = manager(in: folder)
-            manager.addItemFromService(ClipboardItem(content: .text("New clip")))
+            manager.licenseService = try expiredTrial()
+            let older = (0 ..< 49).map { ClipboardItem(content: .text("Older \($0)")) }
+            manager.history = older + manager.history
+            #expect(manager.history.last?.id == id)
+            #expect(manager.history.count == 50)
+            let copy = ClipboardItem(content: .text("New clip"))
+            manager.addItemFromService(copy)
+            #expect(manager.history.count == 50)
+            #expect(manager.history.first?.id == copy.id)
+            #expect(!manager.history.contains { $0.id == older[48].id })
+            #expect((try? Data(contentsOf: thumb)) == sealed)
             #expect(manager.history.contains { $0.id == id && $0.title == "Receipt" })
             #expect(self.manager(in: folder).history.contains { $0.id == id })
             #expect(try Data(contentsOf: images.appendingPathComponent("\(id.uuidString).png")) == sealed)
@@ -369,6 +387,39 @@ struct DataSafetyTests {
     // MARK: - H3
 
     #if ENABLE_SYNC
+        @Test("A missing upload leaves both queues without dropping valid saves or deletes")
+        func missingUploadLeavesBothQueues() {
+            let missing = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let valid = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let deleted = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            var queue: [CKSyncEngine.PendingRecordZoneChange] = [
+                .saveRecord(missing), .saveRecord(valid), .deleteRecord(deleted)
+            ]
+            var waiting = SyncCoordinator.pendingSaveRecordIDs(from: queue)
+            var seeding = true
+            let batch = SyncCoordinator.prepareUploads(
+                queue, waiting: &waiting, seeding: &seeding,
+                build: { $0 == valid ? CKRecord(recordType: "Clip", recordID: $0) : nil },
+                remove: { changes in queue.removeAll { changes.contains($0) } }
+            )
+            #expect(queue == [.saveRecord(valid), .deleteRecord(deleted)])
+            #expect(waiting == [valid])
+            #expect(batch.0 == queue)
+            #expect(batch.1[valid] != nil)
+            #expect(seeding)
+
+            waiting = [missing]
+            queue = [.saveRecord(missing)]
+            let empty = SyncCoordinator.prepareUploads(
+                queue, waiting: &waiting, seeding: &seeding, build: { _ in nil },
+                remove: { changes in queue.removeAll { changes.contains($0) } }
+            )
+            #expect(queue.isEmpty)
+            #expect(waiting.isEmpty)
+            #expect(empty.0.isEmpty)
+            #expect(!seeding)
+        }
+
         @Test("H3: turning on sync never pushes out this Mac's clips before they are uploaded")
         func firstSyncKeepsLocalClips() throws {
             try withFolder { folder in

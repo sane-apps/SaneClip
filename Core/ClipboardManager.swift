@@ -3036,7 +3036,11 @@ class ClipboardManager {
         // Explicit limit changes and Pro still rescue protected items outside the prefix.
         let candidates = replaceOldest ? history.dropFirst() : history.suffix(from: limit)
         let removedIDs = Set(candidates.reversed().lazy
-            .filter { !protectedIDs.contains($0.id) }
+            .filter { item in
+                // The original may be recoverable when the Keychain is available again.
+                if case let .image(image) = item.content, image === Self.unopenedPicture { return false }
+                return !protectedIDs.contains(item.id)
+            }
             .prefix(history.count - limit)
             .map(\.id))
         guard !removedIDs.isEmpty else { return }

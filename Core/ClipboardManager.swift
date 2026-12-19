@@ -155,6 +155,35 @@ class ClipboardManager {
         "org.keepassxc.keepassxc"
     ]
 
+    /// A data file that is on disk but could not be read. Its bytes are copied aside and it is
+    /// not written again until it loads or the customer starts a new one.
+    struct UnreadableFile: Equatable {
+        let original: URL
+        let copy: URL?
+
+        static func setAside(_ file: URL, now: Date = Date()) -> UnreadableFile {
+            let folder = file.deletingLastPathComponent()
+            let stem = file.deletingPathExtension().lastPathComponent + "-unreadable-"
+            let manager = FileManager.default
+            let earlier = ((try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+                .filter { $0.lastPathComponent.hasPrefix(stem) }
+            // The same file fails again at each launch. One copy is enough.
+            if let same = earlier.first(where: { manager.contentsEqual(atPath: $0.path, andPath: file.path) }) {
+                return UnreadableFile(original: file, copy: same)
+            }
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+            let copy = folder.appendingPathComponent("\(stem)\(formatter.string(from: now)).json")
+            do {
+                try manager.copyItem(at: file, to: copy)
+                return UnreadableFile(original: file, copy: copy)
+            } catch {
+                return UnreadableFile(original: file, copy: nil)
+            }
+        }
+    }
+
     var history: [ClipboardItem] = []
     var pinnedItems: [ClipboardItem] = []
     var pasteStack: [ClipboardItem] = []
@@ -178,12 +207,15 @@ class ClipboardManager {
     private var lastChangeCount: Int = 0
     private var lastPastedFromStack: ClipboardItem?
 
-    /// License service for Pro feature gating.
-    var licenseService: LicenseService? {
-        didSet {
-            enforceHistoryLimitIfNeeded()
-        }
-    }
+    /// License service for Pro feature gating. A licence change never trims history:
+    /// a trial that ends, a refused key or an unreadable Keychain must not delete a clip.
+    var licenseService: LicenseService?
+
+    /// Set when history.json is there but cannot be read. Nothing is saved until it loads.
+    private(set) var unreadableHistory: UnreadableFile?
+    @ObservationIgnored private var nextHistoryLoadRetry = Date.distantPast
+    /// Saves written to disk since launch. Tests and measurements read it.
+    @ObservationIgnored private(set) var historySaveCount = 0
 
     /// Tracks the pasteboard changeCount at which our last self-write completed.
     /// checkClipboard() skips processing while changeCount hasn't advanced past this value.
@@ -312,8 +344,7 @@ class ClipboardManager {
 
     private func checkClipboard() {
         guard !isIsolatedAIQAMode else { return }
-        // Keep history aligned with current tier limits (covers downgrade/migration states).
-        enforceHistoryLimitIfNeeded()
+        retryHistoryLoadIfDue()
 
         // Cleanup expired items periodically
         cleanupExpiredItems()
@@ -362,6 +393,10 @@ class ClipboardManager {
     #if DEBUG
         func checkClipboardForTesting() {
             checkClipboard()
+        }
+
+        func setPasteInFlightForTesting(_ inFlight: Bool) {
+            isPasting = inFlight
         }
     #endif
 
@@ -568,22 +603,42 @@ class ClipboardManager {
             let rowNSRange = NSRange(location: 0, length: rowHTML.utf16.count)
             let cellMatches = cellRegex.matches(in: rowHTML, options: [], range: rowNSRange)
 
-            let rowCells = cellMatches.compactMap { match -> String? in
+            // A blank cell stays as an empty column, so the cells after it do not shift.
+            let rowCells = cellMatches.map { match -> String in
                 guard match.numberOfRanges > 1,
                       let cellRange = Range(match.range(at: 1), in: rowHTML)
-                else { return nil }
-                return normalizedNonEmptyText(richText(fromHTMLFragment: String(rowHTML[cellRange])))
+                else { return "" }
+                let text = normalizedNonEmptyText(richText(fromHTMLFragment: String(rowHTML[cellRange]))) ?? ""
+                return text
+                    .components(separatedBy: .newlines)
+                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " ")
+                    .replacingOccurrences(of: "\t", with: " ")
             }
-            .filter { !$0.isEmpty }
 
             if !rowCells.isEmpty {
                 lines.append(rowCells.joined(separator: "\t"))
             }
         }
 
-        let result = lines.joined(separator: "\n")
+        // Keep what was copied around the table.
+        var parts = [lines.joined(separator: "\n")]
+        if let open = html.range(of: "<table", options: .caseInsensitive),
+           let close = html.range(of: "</table>", options: [.caseInsensitive, .backwards]),
+           open.lowerBound < close.lowerBound {
+            parts.insert(surroundingText(String(html[..<open.lowerBound])), at: 0)
+            parts.append(surroundingText(String(html[close.upperBound...])))
+        }
+        let result = parts.filter { !$0.isEmpty }.joined(separator: "\n")
         guard result.contains("\t") || result.contains("\n") else { return nil }
         return normalizedNonEmptyText(result)
+    }
+
+    private static func surroundingText(_ fragment: String) -> String {
+        guard fragment.contains(where: { !$0.isWhitespace }) else { return "" }
+        return (normalizedNonEmptyText(richText(fromHTMLFragment: fragment)) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func richText(fromHTMLFragment fragment: String) -> String {
@@ -636,11 +691,13 @@ class ClipboardManager {
             return tabularText
         }
 
-        if let htmlTabularText = firstTabularHTMLText(from: pasteboardItems) {
-            return htmlTabularText
-        }
-
         let multiItemTexts = pasteboardItems.compactMap { plainText(from: $0, preferredTypes: plainTextTypes) }
+
+        // The app's own plain text keeps blank cells and the words around a table.
+        // Read the table from the web markup only when there is no plain text.
+        if multiItemTexts.isEmpty {
+            return firstTabularHTMLText(from: pasteboardItems)
+        }
         if multiItemTexts.count > 1 {
             return normalizedNonEmptyText(multiItemTexts.joined(separator: "\n"))
         }
@@ -654,6 +711,11 @@ class ClipboardManager {
            spreadsheetBundleIDs.contains(sourceAppBundleID),
            let spreadsheetText = firstPlainText(from: pasteboardItems, preferredTypes: plainTextTypes) {
             return spreadsheetText
+        }
+
+        // A one-line table copy that also carries a picture is still text.
+        if let singleText = multiItemTexts.first, firstTabularHTMLText(from: pasteboardItems) != nil {
+            return singleText
         }
 
         return nil
@@ -927,24 +989,42 @@ class ClipboardManager {
     }
 
     private func addItem(_ item: ClipboardItem) {
+        let hash = item.contentHash
         // Don't add duplicates at the top
-        if let first = history.first, first.contentHash == item.contentHash {
+        if let first = history.first, first.contentHash == hash {
             return
         }
 
-        // Remove existing duplicate if present
-        history.removeAll { $0.contentHash == item.contentHash }
+        let countBefore = history.count
+        var item = item
+
+        // Copying the same thing again moves it to the top. The customer's title, tags,
+        // collection, note and pin stay with it.
+        let replaced = history.filter { $0.contentHash == hash }
+        for old in replaced.reversed() {
+            item = item.keepingDetails(of: old)
+        }
+        let replacedIDs = Set(replaced.map(\.id))
+        history.removeAll { replacedIDs.contains($0.id) }
 
         // Add to front
         history.insert(item, at: 0)
+        moveReferences(from: replacedIDs, to: item)
 
         // Build-by-copying: while recording, this genuine external copy also
         // joins the paste stack in order.
         recordCapturedItemToStackIfNeeded(item)
 
         // Trim to current tier limit, cleaning up thumbnails for removed items.
-        enforceHistoryLimitIfNeeded(saveAfterTrim: false)
+        enforceHistoryLimitIfNeeded(saveAfterTrim: false, countBefore: countBefore)
         saveHistory()
+        if !replacedIDs.isEmpty {
+            savePasteStack()
+            // The new copy has its own picture file now.
+            if case .image = item.content, originalImageExists(for: item.id) {
+                replacedIDs.forEach(deleteImageAssets)
+            }
+        }
 
         #if ENABLE_SYNC
             if persistenceEnabled, !usesIsolatedStorage {
@@ -966,6 +1046,25 @@ class ClipboardManager {
         logger.debug("Added clipboard item, history count: \(currentCount)")
     }
 
+    /// Points pins, the paste stack and the merge queue at the clip that replaced `oldIDs`.
+    private func moveReferences(from oldIDs: Set<UUID>, to item: ClipboardItem) {
+        guard !oldIDs.isEmpty else { return }
+        func moved(_ items: [ClipboardItem], keepingRepeats: Bool) -> [ClipboardItem] {
+            var placed = false
+            return items.compactMap { existing in
+                guard oldIDs.contains(existing.id) else { return existing }
+                defer { placed = true }
+                return placed && !keepingRepeats ? nil : item
+            }
+        }
+        pinnedItems = moved(pinnedItems, keepingRepeats: false)
+        pasteStack = moved(pasteStack, keepingRepeats: true)
+        if !mergeQueueIDs.isDisjoint(with: oldIDs) {
+            mergeQueueIDs.subtract(oldIDs)
+            mergeQueueIDs.insert(item.id)
+        }
+    }
+
     @discardableResult
     func paste(item: ClipboardItem) -> Bool {
         paste(item: item, dismissPopover: true, reopenPopoverAfterPaste: false)
@@ -983,6 +1082,8 @@ class ClipboardManager {
     @discardableResult
     private func paste(item: ClipboardItem, dismissPopover: Bool, reopenPopoverAfterPaste: Bool) -> Bool {
         guard !isIsolatedAIQAMode else { return false }
+        // The last paste is still on its way. Writing now would replace its text before it lands.
+        guard !isPasting else { return false }
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
 
@@ -1039,6 +1140,8 @@ class ClipboardManager {
             return false
         }
         guard case let .text(string) = item.content else { return false }
+        // The last paste is still on its way. Writing now would replace its text before it lands.
+        guard !isPasting else { return false }
 
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
@@ -1081,6 +1184,7 @@ class ClipboardManager {
         if item.isCode {
             return pasteAsPlainText(item: item, reopenPopoverAfterPaste: reopenPopoverAfterPaste)
         } else if item.isURL, case let .text(urlString) = item.content {
+            guard !isPasting else { return false }
             let cleaned = ClipboardItem.stripTrackingParams(from: urlString)
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
@@ -1130,6 +1234,7 @@ class ClipboardManager {
             return
         }
         guard case let .text(string) = item.content else { return }
+        guard !isPasting else { return }
 
         let transformed = transform.apply(to: string)
         let pasteboard = NSPasteboard.general
@@ -1159,6 +1264,7 @@ class ClipboardManager {
             }
             return
         }
+        guard !isPasting else { return }
         guard let resolvedValues = valuesForSnippet(snippet, providedValues: values) else { return }
         let expanded = SnippetManager.shared.expand(snippet: snippet, values: resolvedValues)
 
@@ -1555,6 +1661,24 @@ class ClipboardManager {
 
     // MARK: - Sync Support
 
+    /// True from the moment sync is turned on until this Mac's clips have all been uploaded.
+    @ObservationIgnored var isFirstSyncUploadPending: @MainActor () -> Bool = {
+        #if ENABLE_SYNC
+            SyncCoordinator.shared.isFirstUploadPending
+        #else
+            false
+        #endif
+    }
+
+    /// Clips waiting to be uploaded. Trimming one of these would lose it on every device.
+    @ObservationIgnored var pendingSyncUploadIDs: @MainActor () -> Set<UUID> = {
+        #if ENABLE_SYNC
+            SyncCoordinator.shared.pendingUploadItemIDs
+        #else
+            []
+        #endif
+    }
+
     #if ENABLE_SYNC
         private func queueItemUpdateForSync(_ item: ClipboardItem) {
             guard !isIsolatedAIQAMode else { return }
@@ -1583,12 +1707,18 @@ class ClipboardManager {
             guard !isIsolatedAIQAMode else { return }
             // Don't add duplicates
             guard !history.contains(where: { $0.id == item.id }) else { return }
-            history.insert(item, at: 0)
+            // By date, so an older clip from another device never sits above this Mac's newer ones.
+            let countBefore = history.count
+            let position = history.lastIndex { $0.timestamp >= item.timestamp }.map { $0 + 1 } ?? 0
+            history.insert(item, at: position)
 
+            // This Mac's own clips are not in iCloud until the first upload ends.
             // Same pin and paste-stack rescue as a local trim. Deleting a pinned
             // image's files here makes the next save replace the original with
             // the in-memory thumbnail.
-            enforceHistoryLimitIfNeeded(saveAfterTrim: false)
+            if !isFirstSyncUploadPending() {
+                enforceHistoryLimitIfNeeded(saveAfterTrim: false, countBefore: countBefore)
+            }
 
             saveHistory()
             logger.debug("Inserted synced item: \(item.id)")
@@ -1640,6 +1770,12 @@ class ClipboardManager {
         let plan = smartClearPlan(matching: ids)
         _ = removeHistoryItems(withIDs: plan.removableIDs)
         return plan
+    }
+
+    /// Clips that Clear History would delete.
+    var clearableClipCount: Int {
+        let pinnedIDs = Set(pinnedItems.map(\.id))
+        return history.count { !pinnedIDs.contains($0.id) }
     }
 
     @discardableResult
@@ -1996,7 +2132,7 @@ class ClipboardManager {
     }
 
     private func savePasteStack() {
-        guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode else { return }
+        guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode, unreadableHistory == nil else { return }
         let ids = pasteStack.map(\.id.uuidString)
         UserDefaults.standard.set(ids, forKey: "pasteStackIDs")
     }
@@ -2006,10 +2142,21 @@ class ClipboardManager {
             pasteStack = []
             return
         }
-        let map = Dictionary(uniqueKeysWithValues: history.map { ($0.id, $0) })
-        pasteStack = ids
+        pasteStack = Self.items(withSavedIDs: ids, in: history)
+    }
+
+    /// The clips with these IDs, in the saved order. A repeated ID in an imported file must not crash.
+    nonisolated static func items(withSavedIDs ids: [String], in history: [ClipboardItem]) -> [ClipboardItem] {
+        let map = Dictionary(history.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids
             .compactMap(UUID.init(uuidString:))
             .compactMap { map[$0] }
+    }
+
+    /// The first clip for each ID.
+    nonisolated static func uniqued(_ items: [ClipboardItem]) -> [ClipboardItem] {
+        var seen: Set<UUID> = []
+        return items.filter { seen.insert($0.id).inserted }
     }
 
     func updateItemTags(id: UUID, tags: [String]) {
@@ -2111,68 +2258,84 @@ class ClipboardManager {
         saveHistory()
     }
 
+    struct HistoryBackupSummary: Equatable {
+        var clips = 0
+        var pictures = 0
+        var pins = 0
+        /// Pictures whose full-size file could not be read, or that an older backup left out.
+        var picturesWithoutFile = 0
+    }
+
     /// Export history to JSON data
     func exportHistory() -> Data? {
-        try? JSONEncoder().encode(Self.savedItemsForHistoryExport(history))
+        try? JSONEncoder().encode(history.map { backupItem(for: $0).item })
     }
 
-    /// Static export function for use from Settings (reads from disk)
-    nonisolated static func exportHistoryFromDisk() -> Data? {
-        guard !isIsolatedAIQAModeEnabled() else { return nil }
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let historyURL = appSupport
-            .appendingPathComponent("SaneClip", isDirectory: true)
-            .appendingPathComponent("history.json")
+    /// Writes a history backup with every picture in it. One clip is held in memory at a time.
+    @discardableResult
+    func writeHistoryBackup(to url: URL) throws -> HistoryBackupSummary {
+        guard unreadableHistory == nil else { throw ImportError.savedHistoryUnreadable }
+        let draft = FileManager.default.temporaryDirectory.appendingPathComponent("saneclip-backup-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: draft) }
+        try Data().write(to: draft, options: .completeFileProtection)
+        let handle = try FileHandle(forWritingTo: draft)
+        defer { try? handle.close() }
 
-        guard FileManager.default.fileExists(atPath: historyURL.path),
-              var data = try? Data(contentsOf: historyURL)
-        else {
-            return nil
-        }
-
-        // Auto-detect encrypted vs plaintext
-        if HistoryEncryption.isEncrypted(data) {
-            guard let decrypted = try? HistoryEncryption.decrypt(data) else { return nil }
-            data = decrypted
-        }
-
-        guard let items = try? JSONDecoder().decode([SavedClipboardItem].self, from: data) else { return nil }
-        return try? JSONEncoder().encode(items)
-    }
-
-    private nonisolated static func savedItemsForHistoryExport(_ history: [ClipboardItem]) -> [SavedClipboardItem] {
-        history.map { item in
-            switch item.content {
-            case let .text(string):
-                SavedClipboardItem(
-                    id: item.id,
-                    text: string,
-                    timestamp: item.timestamp,
-                    sourceAppBundleID: item.sourceAppBundleID,
-                    sourceAppName: item.sourceAppName,
-                    pasteCount: item.pasteCount,
-                    title: item.title,
-                    tags: item.tags,
-                    collection: item.collection,
-                    note: item.note,
-                    ocrText: item.ocrText
-                )
-            case .image:
-                SavedClipboardItem(
-                    id: item.id,
-                    text: "[Image]",
-                    timestamp: item.timestamp,
-                    sourceAppBundleID: item.sourceAppBundleID,
-                    sourceAppName: item.sourceAppName,
-                    pasteCount: item.pasteCount,
-                    title: item.title,
-                    tags: item.tags,
-                    collection: item.collection,
-                    note: item.note,
-                    ocrText: item.ocrText
-                )
+        var summary = HistoryBackupSummary()
+        let encoder = JSONEncoder()
+        try handle.write(contentsOf: Data("[".utf8))
+        for item in history {
+            try autoreleasepool {
+                let (saved, hasFullPicture) = backupItem(for: item)
+                if summary.clips > 0 { try handle.write(contentsOf: Data(",".utf8)) }
+                try handle.write(contentsOf: encoder.encode(saved))
+                summary.clips += 1
+                if saved.pinOrder != nil { summary.pins += 1 }
+                if case .image = item.content {
+                    summary.pictures += 1
+                    if !hasFullPicture { summary.picturesWithoutFile += 1 }
+                }
             }
         }
+        try handle.write(contentsOf: Data("]".utf8))
+        try handle.synchronize()
+        try Data(contentsOf: draft, options: .mappedIfSafe).write(to: url, options: .atomic)
+        return summary
+    }
+
+    private func backupItem(for item: ClipboardItem) -> (item: SavedClipboardItem, hasFullPicture: Bool) {
+        var text = "[Image]"
+        var imageData: Data?
+        var hasFullPicture = true
+        switch item.content {
+        case let .text(string):
+            text = string
+        case let .image(image):
+            imageData = originalImageData(for: item.id)
+            if imageData == nil {
+                // Before the first save the picture in memory is still the original.
+                hasFullPicture = !originalImageExists(for: item.id) && !thumbnailExists(for: item.id)
+                imageData = image === Self.unopenedPicture ? nil : pngData(for: image)
+            }
+        }
+        return (
+            SavedClipboardItem(
+                id: item.id,
+                text: text,
+                timestamp: item.timestamp,
+                sourceAppBundleID: item.sourceAppBundleID,
+                sourceAppName: item.sourceAppName,
+                pasteCount: item.pasteCount,
+                title: item.title,
+                tags: item.tags,
+                collection: item.collection,
+                note: item.note,
+                ocrText: item.ocrText,
+                imageData: imageData,
+                pinOrder: pinnedItems.firstIndex { $0.id == item.id }
+            ),
+            hasFullPicture
+        )
     }
 
     // MARK: - Persistence
@@ -2213,6 +2376,9 @@ class ClipboardManager {
         return bitmap.representation(using: .png, properties: [:])
     }
 
+    /// Stands in for a picture file that is on disk but cannot be opened now.
+    private static let unopenedPicture = NSImage(systemSymbolName: "photo", accessibilityDescription: nil) ?? NSImage()
+
     private static let encryptedAssetPrefix = Data("SANECLIP-ENC1\n".utf8)
 
     private func assetDataForWriting(_ data: Data) throws -> Data {
@@ -2223,6 +2389,43 @@ class ClipboardManager {
     private func assetDataForReading(_ data: Data) throws -> Data {
         guard data.starts(with: Self.encryptedAssetPrefix) else { return data }
         return try HistoryEncryption.decrypt(Data(data.dropFirst(Self.encryptedAssetPrefix.count)))
+    }
+
+    func storedPictureFiles() -> [URL] {
+        guard !isIsolatedAIQAMode else { return [] }
+        return [imageDataDirectory, thumbnailsDirectory]
+            .flatMap { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? [] }
+            .filter { ["png", "jpg"].contains($0.pathExtension.lowercased()) }
+    }
+
+    /// Encrypts one picture file that is still plain. False when it should be encrypted and is not.
+    func encryptStoredPicture(at file: URL) -> Bool {
+        guard SettingsModel.shared.encryptHistory else { return true }
+        do {
+            let head = try FileHandle(forReadingFrom: file)
+            defer { try? head.close() }
+            guard try head.read(upToCount: Self.encryptedAssetPrefix.count) != Self.encryptedAssetPrefix else { return true }
+            try assetDataForWriting(Data(contentsOf: file)).write(to: file, options: [.atomic, .completeFileProtection])
+            return true
+        } catch {
+            logger.error("Could not encrypt a saved picture: \(error.localizedDescription)")
+            // A clip deleted meanwhile is not a failure.
+            return !FileManager.default.fileExists(atPath: file.path)
+        }
+    }
+
+    func encryptStoredPicturesInBackground() {
+        guard persistenceEnabled, !isIsolatedAIQAMode else { return }
+        Task { @MainActor in
+            var failures = 0
+            for file in storedPictureFiles() {
+                if !encryptStoredPicture(at: file) { failures += 1 }
+                // Keeps the app responsive with a large history.
+                await Task.yield()
+            }
+            guard failures > 0 else { return }
+            NotificationCenter.default.post(name: .storedPicturesNotEncrypted, object: failures)
+        }
     }
 
     private func saveOriginalImageData(image: NSImage, id: UUID) -> String? {
@@ -2330,6 +2533,30 @@ class ClipboardManager {
         return NSImage(data: decoded)
     }
 
+    private func originalImageData(for id: UUID) -> Data? {
+        guard !isIsolatedAIQAMode,
+              let data = try? Data(contentsOf: imageDataDirectory.appendingPathComponent(originalImageFilename(for: id)))
+        else { return nil }
+        return try? assetDataForReading(data)
+    }
+
+    /// Puts a picture from a backup on disk and returns the small copy history keeps in memory.
+    private func storeBackupPicture(_ data: Data, id: UUID) -> NSImage? {
+        guard let image = NSImage(data: data) else { return nil }
+        guard persistenceEnabled else { return image }
+        do {
+            try assetDataForWriting(data).write(
+                to: imageDataDirectory.appendingPathComponent(originalImageFilename(for: id)),
+                options: [.atomic, .completeFileProtection]
+            )
+        } catch {
+            logger.warning("Failed to write picture from backup: \(error.localizedDescription)")
+            return image
+        }
+        deleteThumbnail(id: id)
+        return residentThumbnail(from: image, id: id)
+    }
+
     private func originalImageFilename(for id: UUID) -> String {
         "\(id.uuidString).png"
     }
@@ -2358,7 +2585,7 @@ class ClipboardManager {
         if let original = loadOriginalImageData(filename: originalImageFilename(for: item.id)) {
             return original
         }
-        return fallback
+        return fallback === Self.unopenedPicture ? nil : fallback
     }
 
     /// Sync payload uses full-resolution image bytes when available on disk.
@@ -2415,6 +2642,8 @@ class ClipboardManager {
 
     func saveHistory() {
         guard persistenceEnabled, !isIsolatedAIQAMode else { return }
+        // The file on disk still holds clips this session could not read. Never write over it.
+        guard unreadableHistory == nil else { return }
         ensurePinnedItemsPersistedInHistory()
 
         // Save text items directly. For images: reuse on-disk originals/thumbnails when present
@@ -2474,6 +2703,7 @@ class ClipboardManager {
             }
 
             try data.write(to: historyFileURL, options: [.atomic, .completeFileProtection])
+            historySaveCount += 1
 
             // Isolated test storage must not rewrite the customer's pin list.
             if !usesIsolatedStorage {
@@ -2571,6 +2801,9 @@ class ClipboardManager {
         guard !isIsolatedAIQAMode else { return }
         guard FileManager.default.fileExists(atPath: historyFileURL.path) else { return }
 
+        // Clips copied, and pins made, while the file could not be read.
+        let newClips = history
+        let newPins = pinnedItems
         do {
             var data = try Data(contentsOf: historyFileURL)
 
@@ -2581,7 +2814,7 @@ class ClipboardManager {
 
             let items = try JSONDecoder().decode([SavedClipboardItem].self, from: data)
             var repairedMissingThumbnail = false
-            history = items.compactMap { saved -> ClipboardItem? in
+            let loaded = items.compactMap { saved -> ClipboardItem? in
                 let note = saved.note?.isEmpty == true ? nil : saved.note
 
                 // Prefer thumbnails in RAM; load full originals only on paste/export/sync.
@@ -2623,6 +2856,27 @@ class ClipboardManager {
                     )
                 }
 
+                // The picture is there but cannot be opened now, for example while the
+                // Keychain is locked. Keep its place so the next save does not drop it.
+                if thumbnailExists(for: saved.id) || originalImageExists(for: saved.id),
+                   saved.imageThumbnailFilename != nil || saved.imageDataFilename != nil,
+                   Self.unopenedPicture.isValid {
+                    logger.warning("Picture for item \(saved.id) could not be opened")
+                    return ClipboardItem(
+                        id: saved.id,
+                        content: .image(Self.unopenedPicture),
+                        timestamp: saved.timestamp,
+                        sourceAppBundleID: saved.sourceAppBundleID,
+                        sourceAppName: saved.sourceAppName,
+                        pasteCount: saved.pasteCount,
+                        title: saved.title,
+                        tags: saved.tags,
+                        collection: saved.collection,
+                        note: note,
+                        ocrText: saved.ocrText
+                    )
+                }
+
                 // Skip image items whose thumbnail is missing (file deleted externally)
                 if saved.imageThumbnailFilename != nil || saved.imageDataFilename != nil {
                     logger.warning("Image assets missing for item \(saved.id), skipping")
@@ -2645,10 +2899,22 @@ class ClipboardManager {
                 )
             }
 
-            // Restore pinned items from saved IDs. Isolated tests keep their own pins.
+            history = Self.uniqued(newClips + loaded)
+
+            // Restore pinned items from saved IDs, in the customer's order. Isolated tests keep their own pins.
             if !usesIsolatedStorage, let pinnedIDs = UserDefaults.standard.stringArray(forKey: "pinnedItemIDs") {
-                let pinnedUUIDs = Set(pinnedIDs.compactMap { UUID(uuidString: $0) })
-                pinnedItems = history.filter { pinnedUUIDs.contains($0.id) }
+                pinnedItems = Self.uniqued(newPins + Self.items(withSavedIDs: pinnedIDs, in: history))
+            }
+
+            let wasUnreadable = unreadableHistory != nil
+            unreadableHistory = nil
+            if wasUnreadable {
+                let newStack = pasteStack
+                loadPasteStack()
+                pasteStack += newStack
+                savePasteStack()
+                saveHistory()
+                logger.info("Saved history opened again")
             }
 
             // A missing thumbnail used to leave the full PNG in history until some
@@ -2657,11 +2923,41 @@ class ClipboardManager {
                 saveHistory()
             }
 
-            // If license service is already available, enforce tier limits immediately.
-            enforceHistoryLimitIfNeeded()
+            // Pictures saved before encryption was turned on, or before this version.
+            if SettingsModel.shared.encryptHistory {
+                encryptStoredPicturesInBackground()
+            }
         } catch {
             logger.error("Failed to load history: \(error.localizedDescription)")
+            if unreadableHistory == nil {
+                unreadableHistory = UnreadableFile.setAside(historyFileURL)
+            }
+            nextHistoryLoadRetry = Date().addingTimeInterval(10)
         }
+    }
+
+    /// A locked Keychain usually opens a moment later, so keep trying while the app runs.
+    private func retryHistoryLoadIfDue() {
+        guard unreadableHistory != nil, Date() >= nextHistoryLoadRetry else { return }
+        loadHistory()
+    }
+
+    /// Tries the saved history again now. True when it opened.
+    @discardableResult
+    func retryLoadingHistory() -> Bool {
+        guard unreadableHistory != nil else { return true }
+        loadHistory()
+        return unreadableHistory == nil
+    }
+
+    /// The customer gave up on the old file. Allowed only when a copy of it was kept.
+    @discardableResult
+    func startNewHistory() -> Bool {
+        guard let unreadableHistory, unreadableHistory.copy != nil else { return false }
+        self.unreadableHistory = nil
+        saveHistory()
+        savePasteStack()
+        return true
     }
 
     /// Thumbnail for RAM when the JPEG is missing. Returns the original image
@@ -2678,23 +2974,44 @@ class ClipboardManager {
         return thumb
     }
 
-    private func effectiveHistoryLimit() -> Int? {
-        // An unresolved App Store entitlement is not a downgrade. The normal
-        // monitoring tick enforces the tier once Apple's first check finishes.
+    /// The limit to apply when a clip is added, or nil to keep everything.
+    private func effectiveHistoryLimit(countBefore: Int) -> Int? {
+        // An unresolved App Store entitlement is not a downgrade.
         guard let licenseService else { return nil }
         if licenseService.usesAppStorePurchase, !licenseService.hasCompletedPurchaseStateRefresh { return nil }
-        let isPro = licenseService.isPro
-        if Self.usesUnlimitedHistory(maxHistorySize: maxHistorySize, isPro: isPro) {
-            return nil
-        }
-        return Self.historyLimit(maxHistorySize: maxHistorySize, isPro: isPro)
+        return Self.limitForNewClip(
+            chosen: maxHistorySize,
+            isPro: licenseService.isPro,
+            hasBasicTier: licenseService.usesAppStorePurchase,
+            isFirstUploadPending: isFirstSyncUploadPending(),
+            countBefore: countBefore
+        )
+    }
+
+    /// Only the App Store edition has a Basic tier. Without a licence, the other
+    /// editions keep the limit the customer chose, so buying later finds every clip.
+    /// After a licence change, or while the first iCloud upload runs, history may be
+    /// longer than the limit. Then one clip in pushes at most one clip out.
+    nonisolated static func limitForNewClip(
+        chosen: Int, isPro: Bool, hasBasicTier: Bool, isFirstUploadPending: Bool, countBefore: Int
+    ) -> Int? {
+        let limit = historyLimit(maxHistorySize: chosen, isPro: isPro || !hasBasicTier)
+        guard limit != .max else { return nil }
+        return isPro && !isFirstUploadPending ? limit : max(limit, countBefore)
     }
 
     /// Internal (not private) so the paste-stack trim-protection can be tested.
-    func enforceHistoryLimitIfNeeded(saveAfterTrim: Bool = true) {
+    /// Runs when a clip is added, never on a timer and never on a licence change.
+    func enforceHistoryLimitIfNeeded(saveAfterTrim: Bool = true, countBefore: Int = 0) {
         guard !isIsolatedAIQAMode else { return }
-        guard let effectiveMax = effectiveHistoryLimit() else { return }
+        guard let effectiveMax = effectiveHistoryLimit(countBefore: countBefore) else { return }
         trimHistory(to: effectiveMax, saveAfterTrim: saveAfterTrim)
+    }
+
+    /// The customer picked a smaller limit in Settings.
+    func customerLoweredHistoryLimit(to limit: Int) {
+        guard !isIsolatedAIQAMode else { return }
+        trimHistory(to: max(limit, 1), saveAfterTrim: true)
     }
 
     private func trimHistory(to limit: Int, saveAfterTrim: Bool) {
@@ -2704,12 +3021,16 @@ class ClipboardManager {
         // persisted by id, and a pin is an explicit "keep this". Evicting either
         // (and deleting image assets) empties the stack or drops the pin on next
         // launch. The pinnedItems filter below assumed a guard the trim omitted.
-        let protectedIDs = Set(pasteStack.map(\.id)).union(pinnedItems.map(\.id))
+        let protectedIDs = Set(pasteStack.map(\.id))
+            .union(pinnedItems.map(\.id))
+            .union(pendingSyncUploadIDs())
 
         let kept = Array(history.prefix(limit))
         let keptIDs = Set(kept.map(\.id))
         let overflow = history.suffix(from: limit)
         let removedIDs = Set(overflow.filter { !protectedIDs.contains($0.id) }.map(\.id))
+        // Everything past the limit is pinned or queued, so there is nothing to save.
+        guard !removedIDs.isEmpty else { return }
 
         for item in overflow where !protectedIDs.contains(item.id) {
             if case .image = item.content {
@@ -2737,12 +3058,14 @@ class ClipboardManager {
         case invalidFormat
         case readFailed
         case decodeFailed
+        case savedHistoryUnreadable
 
         var errorDescription: String? {
             switch self {
             case .invalidFormat: "Invalid file format"
             case .readFailed: "Could not read file"
             case .decodeFailed: "Could not decode history data"
+            case .savedHistoryUnreadable: "Your saved clip history cannot be opened right now. Unlock your Keychain and try again."
             }
         }
     }
@@ -2795,31 +3118,61 @@ class ClipboardManager {
         return converted.count == legacyItems.count ? converted : nil
     }
 
+    /// What a backup holds, read before the customer chooses Merge or Replace All.
+    nonisolated static func summaryOfBackup(at url: URL) throws -> HistoryBackupSummary {
+        let items = try backupItems(at: url)
+        let pictures = items.filter { $0.imageData != nil || $0.text == "[Image]" }
+        return HistoryBackupSummary(
+            clips: items.count,
+            pictures: pictures.count,
+            pins: items.filter { $0.pinOrder != nil }.count,
+            picturesWithoutFile: pictures.filter { $0.imageData == nil }.count
+        )
+    }
+
+    /// Current backups first, then older public ones. A repeated ID is read once.
+    private nonisolated static func backupItems(at url: URL) throws -> [SavedClipboardItem] {
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else {
+            throw ImportError.readFailed
+        }
+        guard let items = decodeImportedHistoryItems(from: data) else {
+            throw ImportError.decodeFailed
+        }
+        var seen: Set<UUID> = []
+        return items.filter { seen.insert($0.id).inserted }
+    }
+
     /// Import history from a JSON file
     /// - Parameters:
     ///   - url: URL to the JSON file
     ///   - merge: If true, merge with existing history; if false, replace entirely
+    ///   - keepPins: With replace, keep the clips pinned now. The caller asks before passing false.
     /// - Returns: Number of items imported
     @discardableResult
-    func importHistory(from url: URL, merge: Bool) throws -> Int {
+    func importHistory(from url: URL, merge: Bool, keepPins: Bool = true) throws -> Int {
         guard !isIsolatedAIQAMode else {
             throw ImportError.readFailed
         }
-        // Read file
-        guard let data = try? Data(contentsOf: url) else {
-            throw ImportError.readFailed
+        let items = try Self.backupItems(at: url)
+
+        if unreadableHistory != nil {
+            // Replace All is a way out when a copy of the old file was kept. Merge is not.
+            guard !merge, unreadableHistory?.copy != nil else { throw ImportError.savedHistoryUnreadable }
+            unreadableHistory = nil
         }
 
-        // Try to decode as current exports first, then as legacy public exports.
-        guard let items = Self.decodeImportedHistoryItems(from: data) else {
-            throw ImportError.decodeFailed
-        }
-
-        // Convert to ClipboardItems
-        let importedItems = items.map { saved in
-            ClipboardItem(
+        let current = Dictionary(history.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        func clip(from saved: SavedClipboardItem) -> ClipboardItem {
+            var content = ClipboardContent.text(saved.text)
+            if saved.text == "[Image]", case let .image(picture)? = current[saved.id]?.content {
+                // This Mac still has the picture. Older backups left it out.
+                content = .image(picture)
+            } else if let data = saved.imageData, let picture = storeBackupPicture(data, id: saved.id) {
+                content = .image(picture)
+            }
+            return ClipboardItem(
                 id: saved.id,
-                content: .text(saved.text),
+                content: content,
                 timestamp: saved.timestamp,
                 sourceAppBundleID: saved.sourceAppBundleID,
                 sourceAppName: saved.sourceAppName,
@@ -2832,24 +3185,34 @@ class ClipboardManager {
             )
         }
 
+        // Skip items with existing IDs when merging
+        let wanted = merge ? items.filter { current[$0.id] == nil } : items
+        let imported = wanted.map { saved in autoreleasepool { clip(from: saved) } }
+        let importedByID = Dictionary(imported.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let importedPins = wanted
+            .filter { $0.pinOrder != nil }
+            .sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
+            .compactMap { importedByID[$0.id] }
+
         if merge {
-            // Skip items with existing IDs
-            let existingIDs = Set(history.map(\.id))
-            let newItems = importedItems.filter { !existingIDs.contains($0.id) }
-            history.append(contentsOf: newItems)
+            history.append(contentsOf: imported)
             // Sort by timestamp, newest first
             history.sort { $0.timestamp > $1.timestamp }
-            saveHistory()
-            logger.info("Merged \(newItems.count) new items from import")
-            return newItems.count
+            pinnedItems = Self.uniqued(pinnedItems + importedPins)
+            logger.info("Merged \(imported.count) new items from import")
         } else {
-            // Replace entire history
-            history = importedItems
-            pinnedItems = [] // Clear pins since items are new
-            saveHistory()
-            logger.info("Replaced history with \(importedItems.count) imported items")
-            return importedItems.count
+            let keptPins = keepPins ? pinnedItems : []
+            history = Self.uniqued(imported + keptPins)
+            pinnedItems = Self.uniqued(keptPins.map { importedByID[$0.id] ?? $0 } + importedPins)
+            logger.info("Replaced history with \(imported.count) imported items")
         }
+        // Without this the next copied clip would trim the backup to the old limit.
+        let limit = SettingsModel.shared.maxHistorySize
+        if !SettingsModel.isUnlimitedHistorySize(limit), history.count > limit {
+            SettingsModel.shared.maxHistorySize = SettingsModel.historySizeChoice(holding: history.count)
+        }
+        saveHistory()
+        return imported.count
     }
 
     // MARK: - Services Support

@@ -118,7 +118,9 @@
                 }
 
                 CompactSection("About Sync") {
-                    infoRow("End-to-end encrypted when history encryption is enabled", icon: "lock.shield", color: .green)
+                    infoRow("With history encryption on, clips are encrypted before they leave this Mac", icon: "lock.shield", color: .green)
+                    CompactDivider()
+                    infoRow("Encrypted clips cannot be opened on your other devices yet", icon: "exclamationmark.triangle", color: .orange)
                     CompactDivider()
                     infoRow("Uses your private iCloud storage — no third-party servers", icon: "icloud", color: Color.clipBlue)
                     CompactDivider()

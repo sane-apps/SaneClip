@@ -497,6 +497,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         let isolatedAIQA = isIsolatedAIQAMode
         clipboardManager = isolatedAIQA
             ? ClipboardManager(isolatedAIQAMode: true)
+            : Self.isRunningUnderTestHost()
+            // The test host must never read, trim or save the clips of the person at this Mac.
+            ? ClipboardManager(startMonitoring: false, loadPersistedState: false, persistenceEnabled: false)
             : ClipboardManager()
         clipboardManager.licenseService = appLicenseService
         ClipboardManager.shared = clipboardManager
@@ -550,6 +553,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             name: .showHistory,
             object: nil
         )
+        observeDataSafetyRequests()
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
             selector: #selector(handleWorkspaceDidActivateApplication(_:)),
@@ -742,7 +746,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func clearHistoryFromMenu() {
-        clipboardManager.clearHistory()
+        confirmAndClearHistory()
     }
 
     @objc func openSettings() {
@@ -798,7 +802,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func focusHistorySearch() {
-        if popover.isShown {
+        if isHistoryPopoverVisible {
             requestHistorySearchFocus()
             return
         }
@@ -877,7 +881,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        if popover.isShown {
+        if isHistoryPopoverVisible {
             popover.performClose(nil)
         } else if SettingsModel.shared.useFloatingHistoryWindow,
                   licenseService.isPro,

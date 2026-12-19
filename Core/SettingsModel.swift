@@ -116,6 +116,11 @@ class SettingsModel {
         normalizedMaxHistorySize(value) == unlimitedHistoryValue
     }
 
+    /// Smallest offered limit that holds `count` clips.
+    nonisolated static func historySizeChoice(holding count: Int) -> Int {
+        proHistorySizeChoices.first { $0 != unlimitedHistoryValue && $0 >= count } ?? unlimitedHistoryValue
+    }
+
     nonisolated static func historySizeLabel(_ value: Int) -> String {
         let normalized = normalizedMaxHistorySize(value)
         return normalized == unlimitedHistoryValue ? "Unlimited" : "\(normalized)"
@@ -129,6 +134,13 @@ class SettingsModel {
                 return
             }
             UserDefaults.standard.set(normalized, forKey: "maxHistorySize")
+            // Lowering the limit is the customer's own choice, so it trims now.
+            let previous = Self.normalizedMaxHistorySize(oldValue)
+            let lowered = normalized != Self.unlimitedHistoryValue &&
+                (previous == Self.unlimitedHistoryValue || normalized < previous)
+            if lowered {
+                ClipboardManager.shared?.customerLoweredHistoryLimit(to: normalized)
+            }
         }
     }
 
@@ -258,6 +270,10 @@ class SettingsModel {
             UserDefaults.standard.set(encryptHistory, forKey: "encryptHistory")
             // Re-save history to apply encryption/decryption change
             ClipboardManager.shared?.saveHistory()
+            if encryptHistory {
+                // Pictures saved before this moment are still plain files.
+                ClipboardManager.shared?.encryptStoredPicturesInBackground()
+            }
         }
     }
 

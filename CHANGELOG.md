@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ---
 
+## [2.3.30] - 2026-12-19
+
+This update protects your saved clips.
+
+- Your history stays when a trial ends, a license is removed, or your Mac cannot read the license. Older versions could cut it to 50 clips and delete the pictures.
+- If SaneClip cannot open your saved history or snippets, it keeps a copy and tells you. It no longer writes over the file.
+- A history backup now includes your pictures and pins. Replace All asks before it removes pinned clips.
+- Copying the same text again keeps its title, tags, collection, note and pin.
+- Copied tables keep blank cells and the text around them.
+- Turning on history encryption now also encrypts pictures you saved before.
+- Turning on iCloud sync no longer pushes out clips that have not been uploaded.
+- SaneClip no longer saves your history over and over when an old pinned clip sits past the limit.
+- Clear History in the menu now asks first.
+- The app no longer sends usage counts. The Setapp edition still tells Setapp that the app is being used.
+
 ## [2.3.29] - 2026-12-16
 
 This update strengthens security checks when SaneClip installs updates on your Mac. It applies to the direct download.

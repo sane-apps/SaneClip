@@ -18,6 +18,9 @@ extension Notification.Name {
     static let menuBarIconChanged = Notification.Name("menuBarIconChanged")
     static let menuBarVisibilityChanged = Notification.Name("menuBarVisibilityChanged")
     static let historySearchShortcutRequested = Notification.Name("historySearchShortcutRequested")
+    static let historySearchQueryRequested = Notification.Name("historySearchQueryRequested")
+    static let settingsHistoryExportRequested = Notification.Name("settingsHistoryExportRequested")
+    static let storedPicturesNotEncrypted = Notification.Name("storedPicturesNotEncrypted")
     static let settingsTabShortcutRequested = Notification.Name("settingsTabShortcutRequested")
     static let settingsAddExcludedAppRequested = Notification.Name("settingsAddExcludedAppRequested")
 }

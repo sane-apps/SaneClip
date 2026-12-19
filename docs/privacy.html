@@ -269,7 +269,7 @@
 
             <h2>1. What SaneClip Collects</h2>
             <p><strong>Short answer:</strong> SaneClip does not send your clipboard contents or other personal content to SaneApps servers.</p>
-            <p>SaneClip stores clipboard history locally by default. Clipboard contents are never sent to SaneApps servers. The app uses the network only for optional iCloud sync, update checks, and license checks. The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used. Setapp links this to your Setapp account and device, and may also receive technical details such as the app and macOS version. It never receives your clips. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none.</p>
+            <p>SaneClip stores clipboard history locally by default. Clipboard contents are never sent to SaneApps servers. The app uses the network only for optional iCloud sync, update checks, and license checks. In the Setapp edition, it tells Setapp that the app is being used. The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used. Setapp links this to your Setapp account and device, and may also receive technical details such as the app and macOS version. It never receives your clips. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none.</p>
 
             <h2>2. How Data Is Stored</h2>
             <p>Clipboard history is stored <strong>locally on your device</strong> in your Application Support directory by default. Optional iCloud sync and explicit export/share actions are the <span class="compound">user-controlled</span> paths that intentionally move clipboard content off-device.</p>
@@ -289,7 +289,7 @@
             <ul>
                 <li>Your clipboard history is synchronized across your Apple devices using <strong>iCloud CloudKit</strong>.</li>
                 <li>SaneClip does not run a <span class="compound">third-party</span> clipboard sync server. Your synced data stays in your personal iCloud account.</li>
-                <li>When History Encryption is enabled, synced clipboard content is encrypted before upload and decrypted only on your devices. In that mode, SaneApps cannot read your synced clipboard content, and Apple receives encrypted payloads rather than plaintext clipboard content.</li>
+                <li>When History Encryption is enabled, synced clipboard content is encrypted before upload. Encrypted clips cannot be opened on your other devices yet. In that mode, SaneApps cannot read your synced clipboard content, and Apple receives encrypted payloads rather than plaintext clipboard content.</li>
                 <li>Without History Encryption, iCloud still uses Apple's transport and at-rest protections, but SaneClip does not represent that as app-level end-to-end encryption.</li>
                 <li>Apple's privacy policy applies to iCloud infrastructure: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">apple.com/legal/privacy</a></li>
             </ul>

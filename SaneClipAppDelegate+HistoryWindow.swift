@@ -11,6 +11,9 @@ extension SaneClipAppDelegate {
             return
         }
         rememberCurrentPasteTargetApplication()
+        if popover.isShown, !isHistoryPopoverVisible {
+            popover.close()
+        }
 
         // When the user prefers a free-floating window, route every history
         // trigger to it instead of the menu-bar-anchored popover.
@@ -98,7 +101,7 @@ extension SaneClipAppDelegate {
             return
         }
 
-        if popover.isShown {
+        if isHistoryPopoverVisible {
             popover.performClose(nil)
             return
         }

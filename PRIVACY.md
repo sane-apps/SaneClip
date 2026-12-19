@@ -12,7 +12,7 @@ SaneClip is built so your clipboard stays yours. This page explains what stays l
 - Your clipboard history stays on your Mac by default
 - Clipboard contents are never sent to SaneApps servers
 - Optional iCloud sync uses your own iCloud account between your own devices, not a SaneApps sync server
-- When History Encryption is enabled, synced clipboard content is encrypted before upload and decrypted only on your devices
+- When History Encryption is enabled, synced clipboard content is encrypted before upload. Encrypted clips cannot be opened on your other devices yet.
 - Explicit export/share actions move clipboard data only when you initiate them
 - The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used. Setapp links this to your Setapp account and device, and may also receive technical details such as the app and macOS version. It never receives your clips. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none
 - No account is required
@@ -35,6 +35,7 @@ SaneClip uses the network only when:
 - You enable iCloud sync between your own Apple devices
 - It checks for app updates
 - It validates a direct-download license key with SaneApps’ license server (`license.saneapps.com`)
+- In the Setapp edition, it tells Setapp that the app is being used
 
 ## What SaneClip Does Not Collect
 
@@ -62,7 +63,7 @@ These website services apply to `saneclip.com` pages, not to your clipboard hist
 
 SaneClip does not run a clipboard sync server. If you enable sync, SaneClip uses Apple's CloudKit in your own iCloud account to move clipboard items between your devices.
 
-When History Encryption is enabled, clipboard content is encrypted with AES-GCM before it is uploaded to CloudKit and decrypted on-device when SaneClip reads it back. In that mode, SaneApps cannot read your synced clipboard content, and Apple receives encrypted payloads rather than plaintext clipboard content.
+When History Encryption is enabled, clipboard content is encrypted with AES-GCM before it is uploaded to CloudKit. The key stays on the device that made it, so encrypted clips cannot be opened on your other devices yet. In that mode, SaneApps cannot read your synced clipboard content, and Apple receives encrypted payloads rather than plaintext clipboard content.
 
 Without History Encryption, iCloud still uses Apple's transport and at-rest protections, but SaneClip does not represent that as app-level end-to-end encryption. The stronger "not readable by SaneApps or Apple" claim applies to History Encryption.
 
@@ -71,7 +72,7 @@ Without History Encryption, iCloud still uses Apple's transport and at-rest prot
 SaneClip includes optional protection for sensitive clipboard data:
 
 - Touch ID or password lock for history access
-- Sensitive-data detection to avoid saving likely passwords or payment details
+- Password detection, which skips text that looks like a password. It can miss some, and it does not skip card numbers or API keys.
 - Cleanup rules for copied content you do not want to keep
 
 ## Your Control

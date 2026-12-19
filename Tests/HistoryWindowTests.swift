@@ -295,7 +295,7 @@ struct HistoryWindowTests {
         )
         let functionSource = String(appSource[functionRange])
 
-        #expect(functionSource.contains("if popover.isShown"))
+        #expect(functionSource.contains("if isHistoryPopoverVisible"))
         #expect(functionSource.contains("withHistoryAuth { [weak self] in"))
         #expect(functionSource.contains("self.showHistoryPopover()"))
         #expect(functionSource.contains("self.requestHistorySearchFocus()"))

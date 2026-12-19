@@ -464,9 +464,13 @@ targets:
         Debug:
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
+          # Same as the app, so the sync tests compile.
+          OTHER_SWIFT_FLAGS: "-D ENABLE_SYNC"
         ProdDebug:
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
+          # Same as the app, so the sync tests compile.
+          OTHER_SWIFT_FLAGS: "-D ENABLE_SYNC"
         ProdDebug-Setapp:
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"

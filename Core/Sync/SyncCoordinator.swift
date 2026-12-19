@@ -115,12 +115,30 @@
                 UserDefaults.standard.set(isInitialLocalSeedPending, forKey: Self.initialLocalSeedPendingKey)
             }
         }
-        private var awaitingInitialZoneBootstrap = false
+        private var awaitingInitialZoneBootstrap = false {
+            didSet {
+                // Survives a quit between turning sync on and the first upload.
+                guard !isInitializing, !isIsolatedAIQAMode else { return }
+                UserDefaults.standard.set(awaitingInitialZoneBootstrap, forKey: Self.awaitingFirstZoneKey)
+            }
+        }
+
+        /// True from the moment sync starts for the first time until every local clip is uploaded.
+        var isFirstUploadPending: Bool {
+            syncEngine != nil && (awaitingInitialZoneBootstrap || isInitialLocalSeedPending)
+        }
+
+        /// Local clips not in iCloud yet.
+        var pendingUploadItemIDs: Set<UUID> {
+            guard syncEngine != nil else { return [] }
+            return Set(pendingRecordIDs.compactMap { UUID(uuidString: $0.recordName) })
+        }
         #if os(iOS)
             private var pendingIOSItemsByID: [UUID: SharedClipboardItem] = [:]
         #endif
         nonisolated private static let containerIdentifier = "iCloud.com.saneclip.app"
         nonisolated private static let initialLocalSeedPendingKey = "syncInitialLocalSeedPending"
+        nonisolated private static let awaitingFirstZoneKey = "syncAwaitingFirstZone"
         nonisolated private static let uploadedItemIDsKey = "syncUploadedItemIDs"
         nonisolated private static let lastRunAppVersionKey = "syncLastRunAppVersion"
         nonisolated private static let staleIOSBootstrapResetVersion = "2.2.6"
@@ -185,6 +203,7 @@
             }
             isSyncEnabled = savedEnabled
             isInitialLocalSeedPending = UserDefaults.standard.bool(forKey: Self.initialLocalSeedPendingKey)
+            awaitingInitialZoneBootstrap = UserDefaults.standard.bool(forKey: Self.awaitingFirstZoneKey)
             #if os(iOS)
                 let storedUploads = UserDefaults.standard.stringArray(forKey: Self.uploadedItemIDsKey) ?? []
                 uploadedItemIDs = Set(storedUploads.compactMap(UUID.init(uuidString:)))
@@ -264,7 +283,7 @@
             } else {
                 pendingRecordIDs.removeAll()
             }
-            awaitingInitialZoneBootstrap = Self.shouldQueueInitialLocalSeedAfterZoneBootstrap(
+            awaitingInitialZoneBootstrap = awaitingInitialZoneBootstrap || Self.shouldQueueInitialLocalSeedAfterZoneBootstrap(
                 previousStateExists: previousState != nil,
                 savedZoneCount: 1
             )
@@ -744,9 +763,16 @@
                                 .saveRecord(merged.recordID)
                             ])
                         }
-                        // If nil, server won — no action needed
+                        // If nil, the server's copy stands, so this clip is in iCloud.
+                        else {
+                            pendingRecordIDs.remove(failure.record.recordID)
+                        }
                     }
                 } else {
+                    if !Self.isRetriedBySyncEngine(error.code) {
+                        // It will not be sent again, so do not wait for it.
+                        pendingRecordIDs.remove(failure.record.recordID)
+                    }
                     applySyncFailure(for: error, message: "Failed to save record \(failure.record.recordID)")
                 }
             }
@@ -895,6 +921,18 @@
                 stopSync(setStatusToDisabled: false)
             @unknown default:
                 break
+            }
+        }
+
+        /// CKSyncEngine sends these again by itself. Every other failed save is final.
+        nonisolated static func isRetriedBySyncEngine(_ code: CKError.Code) -> Bool {
+            switch code {
+            case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
+                 .notAuthenticated, .operationCancelled, .requestRateLimited, .accountTemporarilyUnavailable,
+                 .quotaExceeded, .zoneNotFound, .batchRequestFailed:
+                true
+            default:
+                false
             }
         }
 

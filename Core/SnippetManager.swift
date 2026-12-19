@@ -22,9 +22,15 @@ class SnippetManager {
     private let logger = Logger(subsystem: "com.saneclip.app", category: "SnippetManager")
 
     private let isolated: Bool
+    /// Test-only folder. Production stays on Application Support.
+    private let storageDirectory: URL?
 
-    init(isolated: Bool = ClipboardManager.isIsolatedAIQAModeEnabled()) {
+    /// Set when snippets.json is there but cannot be read. Nothing is saved until it loads.
+    private(set) var unreadableSnippets: ClipboardManager.UnreadableFile?
+
+    init(isolated: Bool = ClipboardManager.isIsolatedAIQAModeEnabled(), storageDirectory: URL? = nil) {
         self.isolated = isolated
+        self.storageDirectory = storageDirectory
         if !isolated {
             loadSnippets()
         } else if let json = ProcessInfo.processInfo.environment["SANECLIP_QA_SNIPPETS"],
@@ -168,6 +174,7 @@ class SnippetManager {
     // MARK: - Persistence
 
     private var snippetsFileURL: URL {
+        if let storageDirectory { return storageDirectory.appendingPathComponent("snippets.json") }
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let appFolder = appSupport.appendingPathComponent("SaneClip", isDirectory: true)
         try? FileManager.default.createDirectory(at: appFolder, withIntermediateDirectories: true)
@@ -176,6 +183,8 @@ class SnippetManager {
 
     private func saveSnippets() {
         guard !isolated else { return }
+        // The file on disk still holds snippets this session could not read.
+        guard unreadableSnippets == nil else { return }
         do {
             let data = try JSONEncoder().encode(snippets)
             try data.write(to: snippetsFileURL, options: [.atomic])
@@ -194,11 +203,38 @@ class SnippetManager {
 
         do {
             let data = try Data(contentsOf: snippetsFileURL)
-            snippets = try JSONDecoder().decode([Snippet].self, from: data)
+            let loaded = try JSONDecoder().decode([Snippet].self, from: data)
+            // Snippets added while the file could not be read stay.
+            let loadedIDs = Set(loaded.map(\.id))
+            snippets = loaded + snippets.filter { !loadedIDs.contains($0.id) }
+            if unreadableSnippets != nil {
+                unreadableSnippets = nil
+                saveSnippets()
+            }
             logger.debug("Loaded \(self.snippets.count) snippets")
         } catch {
             logger.error("Failed to load snippets: \(error.localizedDescription)")
+            if unreadableSnippets == nil {
+                unreadableSnippets = ClipboardManager.UnreadableFile.setAside(snippetsFileURL)
+            }
         }
+    }
+
+    /// Tries the saved snippets again now. True when they opened.
+    @discardableResult
+    func retryLoadingSnippets() -> Bool {
+        guard unreadableSnippets != nil else { return true }
+        loadSnippets()
+        return unreadableSnippets == nil
+    }
+
+    /// The customer gave up on the old file. Allowed only when a copy of it was kept.
+    @discardableResult
+    func startNewSnippets() -> Bool {
+        guard let unreadableSnippets, unreadableSnippets.copy != nil else { return false }
+        self.unreadableSnippets = nil
+        saveSnippets()
+        return true
     }
 
     private func createSampleSnippets() {

@@ -152,23 +152,46 @@ struct HistorySettingsView: View {
                 StorageStatsView().padding(14)
             }
         }
+        .onAppear { handleDeferredExportRequest() }
+        .onReceive(NotificationCenter.default.publisher(for: .settingsHistoryExportRequested)) { _ in
+            handleDeferredExportRequest()
+        }
     }
 
     func exportHistory() {
+        guard let manager = ClipboardManager.shared else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "clipboard-history.json"
         panel.title = "Export Clipboard History"
 
         presentSavePanel(panel) { url in
-            if let data = ClipboardManager.exportHistoryFromDisk() {
-                do {
-                    try data.write(to: url)
-                } catch {
-                    print("Failed to export history: \(error)")
-                }
+            let alert = NSAlert()
+            do {
+                let summary = try manager.writeHistoryBackup(to: url)
+                alert.messageText = "History Exported"
+                alert.informativeText = SaneClipSettingsCopy.exportedHistoryMessage(
+                    summary, historyIsEncrypted: settings.encryptHistory
+                )
+                alert.alertStyle = .informational
+            } catch {
+                alert.messageText = "Export Failed"
+                alert.informativeText = error.localizedDescription
+                alert.alertStyle = .warning
             }
+            alert.runModal()
         }
+    }
+
+    private func handleDeferredExportRequest() {
+        guard SettingsWindowController.consumePendingAction(.historyExport) else { return }
+        guard isPro else {
+            if let licenseService {
+                ProUpsellWindow.show(feature: ProFeature.exportImport, licenseService: licenseService)
+            }
+            return
+        }
+        exportHistory()
     }
 
     func importHistory() {
@@ -181,10 +204,17 @@ struct HistorySettingsView: View {
         panel.message = "Select a previously exported clipboard history file"
 
         presentOpenPanel(panel) { url in
+            let summary: ClipboardManager.HistoryBackupSummary
+            do {
+                summary = try ClipboardManager.summaryOfBackup(at: url)
+            } catch {
+                showImportFailure(error)
+                return
+            }
             // Show merge/replace confirmation
             let alert = NSAlert()
             alert.messageText = "Import Clipboard History"
-            alert.informativeText = "How would you like to import the history?"
+            alert.informativeText = SaneClipSettingsCopy.importQuestion(summary)
             alert.addButton(withTitle: "Merge")
             alert.addButton(withTitle: "Replace All")
             alert.addButton(withTitle: "Cancel")
@@ -195,30 +225,57 @@ struct HistorySettingsView: View {
             case .alertFirstButtonReturn: // Merge
                 performImport(from: url, merge: true)
             case .alertSecondButtonReturn: // Replace
-                performImport(from: url, merge: false)
+                guard let keepPins = askToKeepPins() else { return }
+                performImport(from: url, merge: false, keepPins: keepPins)
             default:
                 break
             }
         }
     }
 
-    func performImport(from url: URL, merge: Bool) {
+    /// Replace All never drops a pin without asking. Nil means cancel.
+    private func askToKeepPins() -> Bool? {
+        let count = ClipboardManager.shared?.pinnedItems.count ?? 0
+        guard count > 0 else { return true }
+        let alert = NSAlert()
+        alert.messageText = count == 1 ? "Keep your pinned clip?" : "Keep your \(count) pinned clips?"
+        alert.informativeText = "Replace All deletes the clips you have now. Your pinned clips can stay."
+        alert.addButton(withTitle: "Keep Pinned")
+        alert.addButton(withTitle: "Delete Pinned").hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        alert.alertStyle = .warning
+        return switch alert.runModal() {
+        case .alertFirstButtonReturn: true
+        case .alertSecondButtonReturn: false
+        default: nil
+        }
+    }
+
+    private func showImportFailure(_ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = "Import Failed"
+        alert.informativeText = error.localizedDescription
+        alert.alertStyle = .warning
+        alert.runModal()
+    }
+
+    func performImport(from url: URL, merge: Bool, keepPins: Bool = true) {
         guard let manager = ClipboardManager.shared else { return }
+        let previousLimit = settings.maxHistorySize
         do {
-            let count = try manager.importHistory(from: url, merge: merge)
+            let count = try manager.importHistory(from: url, merge: merge, keepPins: keepPins)
             let alert = NSAlert()
             alert.messageText = "Import Successful"
             alert.informativeText = merge
                 ? "Imported \(count) new items."
                 : "Replaced history with \(count) items."
+            if settings.maxHistorySize != previousLimit {
+                alert.informativeText += " Maximum items is now \(SettingsModel.historySizeLabel(settings.maxHistorySize)), so every clip fits."
+            }
             alert.alertStyle = .informational
             alert.runModal()
         } catch {
-            let alert = NSAlert()
-            alert.messageText = "Import Failed"
-            alert.informativeText = error.localizedDescription
-            alert.alertStyle = .warning
-            alert.runModal()
+            showImportFailure(error)
         }
     }
 

@@ -510,6 +510,10 @@ struct ClipboardHistoryView: View {
         .onReceive(NotificationCenter.default.publisher(for: .historySearchShortcutRequested)) { _ in
             focusedTarget = .search
         }
+        .onReceive(NotificationCenter.default.publisher(for: .historySearchQueryRequested)) { note in
+            searchText = note.object as? String ?? ""
+            focusedTarget = .search
+        }
         .onChange(of: allCollections) { _, newCollections in
             if !newCollections.contains(selectedCollection) {
                 selectedCollection = "All Collections"

@@ -3,7 +3,7 @@
 > [README](README.md) · [ARCHITECTURE](ARCHITECTURE.md) · [DEVELOPMENT](DEVELOPMENT.md) · [PRIVACY](PRIVACY.md) · [SECURITY](SECURITY.md)
 
 **Effective Date:** March 26, 2026
-**Last Updated:** December 17, 2026
+**Last Updated:** December 19, 2026
 
 SaneClip is built so your clipboard stays yours. This page explains what stays local, when the app uses the network, and why.
 
@@ -14,7 +14,7 @@ SaneClip is built so your clipboard stays yours. This page explains what stays l
 - Optional iCloud sync uses your own iCloud account between your own devices, not a SaneApps sync server
 - When History Encryption is enabled, synced clipboard content is encrypted before upload and decrypted only on your devices
 - Explicit export/share actions move clipboard data only when you initiate them
-- The app sends no usage counts or analytics, in any edition: direct download, Mac App Store, iPhone and iPad App Store, or Setapp. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none
+- The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used, and nothing about what you do with it. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none
 - No account is required
 
 ## What Stays Local
@@ -42,7 +42,8 @@ SaneClip uses the network only when:
 - Personal files from your Mac
 - Screenshots
 - Keystrokes outside the clipboard items you choose to keep
-- Usage counts, analytics, names, email addresses, advertising identifiers, or cross-site tracking identifiers
+- Usage counts (except the Setapp edition, as explained above)
+- Names, email addresses, advertising identifiers, or cross-site tracking identifiers
 - Data for sale to advertisers or data brokers
 
 ## Third-Party Services

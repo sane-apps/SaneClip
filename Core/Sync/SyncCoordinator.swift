@@ -507,10 +507,11 @@
         private func localSeedItems() -> [SharedClipboardItem] {
             #if os(macOS)
                 guard let manager = ClipboardManager.shared else { return [] }
-                return manager.history.map { item in
-                    SharedClipboardItem(
+                return manager.history.compactMap { item in
+                    guard let content = manager.sharedContent(for: item) else { return nil }
+                    return SharedClipboardItem(
                         id: item.id,
-                        content: manager.sharedContent(for: item),
+                        content: content,
                         timestamp: item.timestamp,
                         sourceAppBundleID: item.sourceAppBundleID,
                         sourceAppName: item.sourceAppName,
@@ -801,14 +802,15 @@
             #if os(macOS)
                 guard let manager = ClipboardManager.shared,
                       let itemID = UUID(uuidString: recordID.recordName),
-                      let item = manager.history.first(where: { $0.id == itemID })
+                      let item = manager.history.first(where: { $0.id == itemID }),
+                      let content = manager.sharedContent(for: item)
                 else {
                     return nil
                 }
 
                 let shared = SharedClipboardItem(
                     id: item.id,
-                    content: manager.sharedContent(for: item),
+                    content: content,
                     timestamp: item.timestamp,
                     sourceAppBundleID: item.sourceAppBundleID,
                     sourceAppName: item.sourceAppName,

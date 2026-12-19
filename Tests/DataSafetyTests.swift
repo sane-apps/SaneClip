@@ -99,6 +99,52 @@ struct DataSafetyTests {
 
     // MARK: - C1
 
+    @Test("Basic keeps the newest picture when all 50 older clips are pinned")
+    func basicKeepsNewestPicture() throws {
+        try withFolder { folder in
+            SettingsModel.shared.maxHistorySize = 0
+            let manager = manager(in: folder)
+            manager.licenseService = try expiredTrial()
+            let pins = (0 ..< 50).map { ClipboardItem(content: .text("Pin \($0)")) }
+            manager.history = pins
+            manager.pinnedItems = pins
+            let image = try #require(NSImage(data: png(width: 40, height: 30)))
+            let copy = ClipboardItem(content: .image(image))
+            manager.addItemFromService(copy)
+            #expect(manager.history.count == 51)
+            #expect(manager.history.map(\.id) == [copy.id] + pins.map(\.id))
+            #expect(pictureFiles(in: folder).contains("\(copy.id).png"))
+        }
+    }
+
+    @Test("Resolved App Store Basic skips the oldest pin and replaces only one clip")
+    func resolvedStoreBasic() throws {
+        let store = LicenseService(appName: "SaneClip", purchaseBackend: .appStore(productID: "test"))
+        let key = "SANEAPPS_FORCE_FREE_MODE"
+        let previous = ProcessInfo.processInfo.environment[key]
+        do {
+            setenv(key, "1", 1)
+            defer {
+                if let previous { setenv(key, previous, 1) } else { unsetenv(key) }
+            }
+            store.checkCachedLicense()
+        }
+        try #require(store.usesAppStorePurchase && store.hasCompletedPurchaseStateRefresh && !store.isPro)
+        try withFolder { folder in
+            SettingsModel.shared.maxHistorySize = 0
+            let manager = manager(in: folder)
+            manager.licenseService = store
+            let old = (0 ..< 75).map { ClipboardItem(content: .text("Sample \($0)")) }
+            manager.history = old
+            manager.pinnedItems = [old[74]]
+            let copy = ClipboardItem(content: .text("New"))
+            manager.addItemFromService(copy)
+            let expected = [copy.id] + old.prefix(73).map(\.id) + [old[74].id]
+            #expect(manager.history.map(\.id) == expected)
+            #expect(manager.pinnedItems.map(\.id) == [old[74].id])
+        }
+    }
+
     @Test("C1: trial expiry keeps 75 clips, then replaces only the oldest unpinned clip")
     func expiredTrialLimitsGrowth() throws {
         try withFolder { folder in
@@ -124,7 +170,7 @@ struct DataSafetyTests {
             #expect(first.history.map(\.id) == ids)
             #expect(pictureFiles(in: folder) == pictures)
 
-            // The app opens again without a licence, the customer copies once, then buys.
+            // Exercise the manager independently of the trial-ended window at launch.
             let second = manager(in: folder)
             second.licenseService = try expiredTrial()
             second.checkClipboardForTesting()

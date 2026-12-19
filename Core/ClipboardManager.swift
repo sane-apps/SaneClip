@@ -1027,11 +1027,11 @@ class ClipboardManager {
         }
 
         #if ENABLE_SYNC
-            if persistenceEnabled, !usesIsolatedStorage {
+            if persistenceEnabled, !usesIsolatedStorage, let content = sharedContent(for: item) {
                 // Queue the new item for iCloud sync (full-res for images, not RAM thumbnails)
                 let shared = SharedClipboardItem(
                     id: item.id,
-                    content: sharedContent(for: item),
+                    content: content,
                     timestamp: item.timestamp,
                     sourceAppBundleID: item.sourceAppBundleID,
                     sourceAppName: item.sourceAppName,
@@ -1681,11 +1681,11 @@ class ClipboardManager {
 
     #if ENABLE_SYNC
         private func queueItemUpdateForSync(_ item: ClipboardItem) {
-            guard !isIsolatedAIQAMode else { return }
+            guard !isIsolatedAIQAMode, let content = sharedContent(for: item) else { return }
             SyncCoordinator.shared.queueItemForSync(
                 SharedClipboardItem(
                     id: item.id,
-                    content: sharedContent(for: item),
+                    content: content,
                     timestamp: item.timestamp,
                     sourceAppBundleID: item.sourceAppBundleID,
                     sourceAppName: item.sourceAppName,
@@ -2589,11 +2589,12 @@ class ClipboardManager {
     }
 
     /// Sync payload uses full-resolution image bytes when available on disk.
-    func sharedContent(for item: ClipboardItem) -> SharedClipboardContent {
+    func sharedContent(for item: ClipboardItem) -> SharedClipboardContent? {
         switch item.content {
         case let .text(string):
             return .text(string)
-        case .image:
+        case let .image(image):
+            guard image !== Self.unopenedPicture else { return nil }
             if !isIsolatedAIQAMode {
                 let filename = originalImageFilename(for: item.id)
                 let fileURL = imageDataDirectory.appendingPathComponent(filename)
@@ -3008,7 +3009,7 @@ class ClipboardManager {
 
     /// Internal (not private) so the paste-stack trim-protection can be tested.
     /// Runs when a clip is added, never on a timer and never on a licence change.
-    func enforceHistoryLimitIfNeeded(saveAfterTrim: Bool = true, countBefore: Int = 0) {
+    func enforceHistoryLimitIfNeeded(saveAfterTrim: Bool = true, countBefore: Int) {
         guard !isIsolatedAIQAMode else { return }
         guard let effectiveMax = effectiveHistoryLimit(countBefore: countBefore) else { return }
         trimHistory(to: effectiveMax.limit, saveAfterTrim: saveAfterTrim, replaceOldest: effectiveMax.isBasic)
@@ -3031,9 +3032,9 @@ class ClipboardManager {
             .union(pinnedItems.map(\.id))
             .union(pendingSyncUploadIDs())
 
-        // At the Basic cap, skip over old pins to replace the oldest disposable clip.
+        // Keep the new copy even if every older clip is protected.
         // Explicit limit changes and Pro still rescue protected items outside the prefix.
-        let candidates = replaceOldest ? history[...] : history.suffix(from: limit)
+        let candidates = replaceOldest ? history.dropFirst() : history.suffix(from: limit)
         let removedIDs = Set(candidates.reversed().lazy
             .filter { !protectedIDs.contains($0.id) }
             .prefix(history.count - limit)

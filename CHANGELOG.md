@@ -10,7 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 This update protects your saved clips.
 
-- Your history stays when a trial ends, a license is removed, or your Mac cannot read the license. After the direct trial ends, if you have 50 or more clips, each new clip replaces the oldest unpinned clip.
+- Your history stays when a trial ends, a license is removed, or your Mac cannot read the license. If the trial ends while SaneClip is open, it keeps saving clips until you quit. When you reopen SaneClip, you need Pro to save new clips. If you already have 50 or more clips, each new copy replaces the oldest unprotected clip. SaneClip keeps pinned clips, clips in the Paste Stack and clips waiting to upload. If all older clips are protected, it keeps the new copy too.
+- App Store Basic now follows the same 50-clip rule. If the oldest clip is pinned, SaneClip skips it and replaces the oldest unprotected clip.
 - If SaneClip cannot open your saved history or snippets, it keeps a copy and tells you. It no longer writes over the file.
 - A history backup now includes your pictures and pins. Replace All asks before it removes pinned clips.
 - Copying the same text again keeps its title, tags, collection, note and pin.

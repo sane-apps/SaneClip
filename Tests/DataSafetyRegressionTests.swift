@@ -175,6 +175,14 @@ struct DataSafetyRegressionTests {
             let reopened = self.manager(in: folder)
             #expect(reopened.history.contains { $0.id == id })
             #expect(reopened.history.contains { $0.id == other })
+            for pictureID in [id, other] {
+                let picture = try #require(reopened.history.first { $0.id == pictureID })
+                let payload: SharedClipboardContent? = reopened.sharedContent(for: picture)
+                #expect(payload == nil)
+            }
+            let text = ClipboardItem(content: .text("Still syncs"))
+            let payload: SharedClipboardContent? = reopened.sharedContent(for: text)
+            #expect(payload != nil)
         }
     }
 

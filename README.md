@@ -90,7 +90,9 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 
 ## 🧾 Full Pro for 14 Days + Pay Once
 
-The direct download starts with 14 days of Pro access. After the trial, Pro is required and remains a one-time $14.99 purchase. A valid direct [SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-pricing) license also unlocks SaneClip Pro. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+The direct download starts with 14 days of Pro access. Pro costs $14.99 once. A valid direct [SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-pricing) license also unlocks SaneClip Pro. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+
+If the trial ends while SaneClip is open, it keeps saving clips until you quit. When you reopen SaneClip, you need Pro to save new clips. If you already have 50 or more clips, each new copy replaces the oldest unprotected clip. SaneClip keeps pinned clips, clips in the Paste Stack and clips waiting to upload. If all older clips are protected, it keeps the new copy too. App Store Basic uses the same history rule.
 
 ### Pro includes
 - Unlimited history
@@ -251,7 +253,7 @@ See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 
 ## 📦 Installation
 
-**The direct download starts with a free 14-day Pro trial.** After the trial, Pro is required and remains a one-time $14.99 purchase. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+**The direct download starts with a free 14-day Pro trial.** Once the trial ends, you need Pro to capture clips on your next launch. Pro costs $14.99 once. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
 
 **[Buy Pro ($14.99 once)](https://go.saneapps.com/buy/saneclip?ref=github-readme)** for OCR capture, unlimited history, Touch ID lock, encryption-at-rest, smarter paste, snippets, and advanced rules.
 

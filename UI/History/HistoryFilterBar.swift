@@ -25,10 +25,10 @@ struct HistoryFilterBar: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                datePicker.frame(width: 110)
-                typePicker.frame(width: 80)
-                collectionPicker.frame(width: 130)
-                tagPicker.frame(width: 120)
+                datePicker.fillsMenuWidth().frame(width: 110)
+                typePicker.fillsMenuWidth().frame(width: 90)
+                collectionPicker.fillsMenuWidth().frame(width: 140)
+                tagPicker.fillsMenuWidth().frame(width: 120)
                 savedMenu
                 Spacer(minLength: 0)
                 actions
@@ -36,12 +36,12 @@ struct HistoryFilterBar: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    datePicker.frame(maxWidth: .infinity)
-                    typePicker.frame(maxWidth: .infinity)
+                    datePicker.fillsMenuWidth()
+                    typePicker.fillsMenuWidth()
                 }
                 HStack(spacing: 8) {
-                    collectionPicker.frame(maxWidth: .infinity)
-                    tagPicker.frame(maxWidth: .infinity)
+                    collectionPicker.fillsMenuWidth()
+                    tagPicker.fillsMenuWidth()
                 }
                 HStack(spacing: 12) {
                     savedMenu
@@ -129,5 +129,17 @@ struct HistoryFilterBar: View {
         .font(.caption)
         .foregroundStyle(Color.clipBlue)
         .fixedSize()
+    }
+}
+
+extension View {
+    /// Stretches a menu to the width it is given, so stacked menus share both edges.
+    /// Before macOS 26 a menu keeps its own width; there it lines up on one side.
+    @ViewBuilder func fillsMenuWidth(fallback alignment: Alignment = .leading) -> some View {
+        if #available(macOS 26.0, *) {
+            buttonSizing(.flexible).frame(maxWidth: .infinity)
+        } else {
+            frame(maxWidth: .infinity, alignment: alignment)
+        }
     }
 }

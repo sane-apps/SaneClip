@@ -532,6 +532,8 @@ struct HistoryWindowTests {
         // Filter menus stack in a narrow window; a sideways scroller cut the third one off.
         #expect(filterBar.contains("ViewThatFits(in: .horizontal)"))
         #expect(!filterBar.contains("ScrollView"))
+        // Every menu fills its cell, so the two rows share their edges.
+        #expect(filterBar.components(separatedBy: "Picker.fillsMenuWidth()").count == 9)
         // Rows already have borders, and an empty heading left a blank strip under the search bar.
         #expect(!historyView.contains("Section(filteredPinned.isEmpty"))
         #expect(historyView.components(separatedBy: ".listRowSeparator(.hidden)").count == 3)
@@ -542,6 +544,12 @@ struct HistoryWindowTests {
         // Drag-out affordance on hover for non-pinned rows.
         #expect(rowSource.contains("showsDragAffordance: isHovering && isPro && !isPinned"))
         #expect(metadataSource.contains("Drag to another app"))
+    }
+
+    @Test("Storage types with equal counts keep one order")
+    func storageTypesHaveStableOrder() {
+        let counts = ["Links": 1, "Text": 9, "Code": 1, "Images": 1]
+        #expect(StorageStatsView.ordered(counts).map(\.0) == ["Text", "Code", "Images", "Links"])
     }
 
     @Test("Clip rows drag out only when not pinned so pinned reorder survives")

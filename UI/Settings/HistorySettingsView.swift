@@ -42,6 +42,7 @@ struct HistorySettingsView: View {
                         .pickerStyle(.menu)
                         .tint(.white)
                         .labelsHidden()
+                        .fillsMenuWidth(fallback: .trailing)
                         .frame(width: 130)
                         .help("Pro keeps as much history as you configure, including unlimited.")
                     } else {
@@ -85,6 +86,7 @@ struct HistorySettingsView: View {
                     .pickerStyle(.menu)
                     .tint(.white)
                     .labelsHidden()
+                    .fillsMenuWidth(fallback: .trailing)
                     .frame(width: 130)
                     .help(SaneClipSettingsCopy.pinnedItemsHelp)
                 }

@@ -88,8 +88,13 @@ struct StorageStatsView: View {
                 }
             }
 
-            itemsByType = typeCounts.sorted { $0.value > $1.value }
+            itemsByType = Self.ordered(typeCounts)
         }
+    }
+
+    /// Largest first, then by name. Without the name, equal counts changed places on every visit.
+    static func ordered(_ counts: [String: Int]) -> [(String, Int)] {
+        counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map { ($0.key, $0.value) }
     }
 
     private func formatBytes(_ bytes: Int64) -> String {

@@ -127,7 +127,8 @@
                         }
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: 170)
+                    .labelsHidden()
+                    .fixedSize()
                 } else {
                     Text(checkFrequency.title(labels: labels))
                         .font(.system(size: 13, weight: .medium))

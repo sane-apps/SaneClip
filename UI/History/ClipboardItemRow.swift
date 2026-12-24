@@ -542,6 +542,7 @@ struct ClipboardItemRow: View {
                         showCollectionSheet = false
                     }
                     .keyboardShortcut(.defaultAction)
+                    .disabled(customCollection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .padding(16)
@@ -654,7 +655,7 @@ struct EditClipboardItemSheet: View {
                     "Clipboard Text",
                     text: $text,
                     font: .system(.body, design: .monospaced),
-                    minHeight: 220
+                    minHeight: 120
                 )
             }
             labeledTextField("Collection", placeholder: "Default", text: $collection)
@@ -698,7 +699,8 @@ struct EditClipboardItemSheet: View {
             TextEditor(text: text)
                 .font(font)
                 .frame(minHeight: minHeight)
-                .border(Color.white.opacity(0.28), width: 1)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

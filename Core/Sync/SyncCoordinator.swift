@@ -115,12 +115,30 @@
                 UserDefaults.standard.set(isInitialLocalSeedPending, forKey: Self.initialLocalSeedPendingKey)
             }
         }
-        private var awaitingInitialZoneBootstrap = false
+        private var awaitingInitialZoneBootstrap = false {
+            didSet {
+                // Survives a quit between turning sync on and the first upload.
+                guard !isInitializing, !isIsolatedAIQAMode else { return }
+                UserDefaults.standard.set(awaitingInitialZoneBootstrap, forKey: Self.awaitingFirstZoneKey)
+            }
+        }
+
+        /// True from the moment sync starts for the first time until every local clip is uploaded.
+        var isFirstUploadPending: Bool {
+            syncEngine != nil && (awaitingInitialZoneBootstrap || isInitialLocalSeedPending)
+        }
+
+        /// Local clips not in iCloud yet.
+        var pendingUploadItemIDs: Set<UUID> {
+            guard syncEngine != nil else { return [] }
+            return Set(pendingRecordIDs.compactMap { UUID(uuidString: $0.recordName) })
+        }
         #if os(iOS)
             private var pendingIOSItemsByID: [UUID: SharedClipboardItem] = [:]
         #endif
         nonisolated private static let containerIdentifier = "iCloud.com.saneclip.app"
         nonisolated private static let initialLocalSeedPendingKey = "syncInitialLocalSeedPending"
+        nonisolated private static let awaitingFirstZoneKey = "syncAwaitingFirstZone"
         nonisolated private static let uploadedItemIDsKey = "syncUploadedItemIDs"
         nonisolated private static let lastRunAppVersionKey = "syncLastRunAppVersion"
         nonisolated private static let staleIOSBootstrapResetVersion = "2.2.6"
@@ -185,6 +203,7 @@
             }
             isSyncEnabled = savedEnabled
             isInitialLocalSeedPending = UserDefaults.standard.bool(forKey: Self.initialLocalSeedPendingKey)
+            awaitingInitialZoneBootstrap = UserDefaults.standard.bool(forKey: Self.awaitingFirstZoneKey)
             #if os(iOS)
                 let storedUploads = UserDefaults.standard.stringArray(forKey: Self.uploadedItemIDsKey) ?? []
                 uploadedItemIDs = Set(storedUploads.compactMap(UUID.init(uuidString:)))
@@ -268,7 +287,7 @@
             } else {
                 pendingRecordIDs.removeAll()
             }
-            awaitingInitialZoneBootstrap = Self.shouldQueueInitialLocalSeedAfterZoneBootstrap(
+            awaitingInitialZoneBootstrap = awaitingInitialZoneBootstrap || Self.shouldQueueInitialLocalSeedAfterZoneBootstrap(
                 previousStateExists: previousState != nil,
                 savedZoneCount: 1
             )
@@ -492,10 +511,11 @@
         private func localSeedItems() -> [SharedClipboardItem] {
             #if os(macOS)
                 guard let manager = ClipboardManager.shared else { return [] }
-                return manager.history.map { item in
-                    SharedClipboardItem(
+                return manager.history.compactMap { item in
+                    guard let content = manager.sharedContent(for: item) else { return nil }
+                    return SharedClipboardItem(
                         id: item.id,
-                        content: manager.sharedContent(for: item),
+                        content: content,
                         timestamp: item.timestamp,
                         sourceAppBundleID: item.sourceAppBundleID,
                         sourceAppName: item.sourceAppName,
@@ -601,6 +621,38 @@
             }
         }
 
+        static func prepareUploads(
+            _ filtered: [CKSyncEngine.PendingRecordZoneChange],
+            waiting: inout Set<CKRecord.ID>,
+            seeding: inout Bool,
+            build: (CKRecord.ID) throws -> CKRecord?,
+            remove: ([CKSyncEngine.PendingRecordZoneChange]) -> Void
+        ) -> ([CKSyncEngine.PendingRecordZoneChange], [CKRecord.ID: CKRecord], [CKRecord.ID]) {
+            var records: [CKRecord.ID: CKRecord] = [:]
+            var missingRecordIDs: [CKRecord.ID] = []
+            for change in filtered {
+                if case let .saveRecord(recordID) = change {
+                    if let record = try? build(recordID) {
+                        records[recordID] = record
+                    } else {
+                        missingRecordIDs.append(recordID)
+                    }
+                }
+            }
+            guard !missingRecordIDs.isEmpty else { return (filtered, records, []) }
+
+            // A nil record won't produce a sent event. Retire its save in both queues now.
+            let skipped = missingRecordIDs.map { CKSyncEngine.PendingRecordZoneChange.saveRecord($0) }
+            remove(skipped)
+            waiting.subtract(missingRecordIDs)
+            if waiting.isEmpty { seeding = false }
+            let pending = filtered.filter { change in
+                guard case let .saveRecord(id) = change else { return true }
+                return records[id] != nil
+            }
+            return (pending, records, missingRecordIDs)
+        }
+
         nonisolated func nextRecordZoneChangeBatch(
             _ context: CKSyncEngine.SendChangesContext,
             syncEngine: CKSyncEngine
@@ -609,21 +661,16 @@
             let (pending, recordsByID, missingRecordIDs) = await MainActor.run {
                 let scope = context.options.scope
                 let filtered = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
-                var records: [CKRecord.ID: CKRecord] = [:]
-                var missingRecordIDs: [CKRecord.ID] = []
-                for change in filtered {
-                    if case let .saveRecord(recordID) = change {
-                        if let record = try? self.buildRecordForID(recordID) {
-                            records[recordID] = record
-                        } else {
-                            missingRecordIDs.append(recordID)
-                        }
-                    }
-                }
-                return (filtered, records, missingRecordIDs)
+                var seeding = self.isInitialLocalSeedPending
+                let batch = Self.prepareUploads(
+                    filtered, waiting: &self.pendingRecordIDs, seeding: &seeding,
+                    build: self.buildRecordForID,
+                    remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
+                )
+                if seeding != self.isInitialLocalSeedPending { self.isInitialLocalSeedPending = seeding }
+                return batch
             }
 
-            guard !pending.isEmpty else { return nil }
             logger.info(
                 "Preparing record batch: pendingChanges=\(pending.count) saveRecords=\(recordsByID.count) missingRecords=\(missingRecordIDs.count)"
             )
@@ -632,6 +679,7 @@
                 logger.error("Missing local records for sync batch: \(names, privacy: .public)")
             }
 
+            guard !pending.isEmpty else { return nil }
             return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
                 recordsByID[recordID]
             }
@@ -748,9 +796,16 @@
                                 .saveRecord(merged.recordID)
                             ])
                         }
-                        // If nil, server won — no action needed
+                        // If nil, the server's copy stands, so this clip is in iCloud.
+                        else {
+                            pendingRecordIDs.remove(failure.record.recordID)
+                        }
                     }
                 } else {
+                    if !Self.isRetriedBySyncEngine(error.code) {
+                        // It will not be sent again, so do not wait for it.
+                        pendingRecordIDs.remove(failure.record.recordID)
+                    }
                     applySyncFailure(for: error, message: "Failed to save record \(failure.record.recordID)")
                 }
             }
@@ -779,14 +834,15 @@
             #if os(macOS)
                 guard let manager = ClipboardManager.shared,
                       let itemID = UUID(uuidString: recordID.recordName),
-                      let item = manager.history.first(where: { $0.id == itemID })
+                      let item = manager.history.first(where: { $0.id == itemID }),
+                      let content = manager.sharedContent(for: item)
                 else {
                     return nil
                 }
 
                 let shared = SharedClipboardItem(
                     id: item.id,
-                    content: manager.sharedContent(for: item),
+                    content: content,
                     timestamp: item.timestamp,
                     sourceAppBundleID: item.sourceAppBundleID,
                     sourceAppName: item.sourceAppName,
@@ -899,6 +955,18 @@
                 stopSync(setStatusToDisabled: false)
             @unknown default:
                 break
+            }
+        }
+
+        /// CKSyncEngine sends these again by itself. Every other failed save is final.
+        nonisolated static func isRetriedBySyncEngine(_ code: CKError.Code) -> Bool {
+            switch code {
+            case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
+                 .notAuthenticated, .operationCancelled, .requestRateLimited, .accountTemporarilyUnavailable,
+                 .quotaExceeded, .zoneNotFound, .batchRequestFailed:
+                true
+            default:
+                false
             }
         }
 

@@ -8,6 +8,7 @@ import SwiftUI
 enum SettingsWindowController {
     enum PendingAction: Equatable {
         case excludedAppPicker
+        case historyExport
     }
 
     private static var window: NSWindow?

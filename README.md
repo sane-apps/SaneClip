@@ -53,9 +53,9 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 | **🚫 Automation Confirmation** | Destructive URL-scheme commands require user approval. No silent data loss. |
 | **⚠️ URL Scheme Confirmation** | Destructive commands (copy, paste, clear) require user approval. No silent data loss. |
 | **📵 App Exclusions** | Block 1Password, banking apps, or any sensitive app from clipboard capture entirely. |
-| **🕵️ Sensitive Data Detection** | Automatically flags credit cards, SSNs, API keys, passwords, private keys. |
+| **🕵️ Password Detection** | Skips text that looks like a password. |
 
-**On-device by default. Clipboard contents never go to SaneApps servers. Optional iCloud sync uses your own iCloud account, and encrypted sync payloads stay unreadable to SaneApps when History Encryption is enabled. A few simple non-content app counts help us improve the app.**
+**On-device by default. Clipboard contents never go to SaneApps servers. Optional iCloud sync uses your own iCloud account, and encrypted sync payloads stay unreadable to SaneApps when History Encryption is enabled. Encrypted clips cannot be opened on your other devices yet.**
 
 ---
 
@@ -90,7 +90,9 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 
 ## 🧾 Full Pro for 14 Days + Pay Once
 
-The direct download starts with 14 days of Pro access. After the trial, Pro is required and remains a one-time $14.99 purchase. A valid direct [SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-pricing) license also unlocks SaneClip Pro. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+The direct download starts with 14 days of Pro access. Pro costs $14.99 once. A valid direct [SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-pricing) license also unlocks SaneClip Pro. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+
+If the trial ends while SaneClip is open, it keeps saving clips until you quit. When you reopen SaneClip, you need Pro to save new clips. If you already have 50 or more clips, each new copy replaces the oldest unprotected clip. SaneClip keeps pinned clips, clips in the Paste Stack and clips waiting to upload. If all older clips are protected, it keeps the new copy too. App Store Basic uses the same history rule.
 
 ### Pro includes
 - Unlimited history
@@ -211,6 +213,7 @@ Control SaneClip programmatically via `saneclip://` URLs:
 | `saneclip://snippet?name=MySnippet` | Paste snippet by name |
 | `saneclip://copy?text=Hello` | Copy text to clipboard |
 | `saneclip://history` | Show history window |
+| `saneclip://export` | Export history to a file you choose |
 | `saneclip://clear` | Clear history (with confirmation) |
 
 ### Siri Shortcuts
@@ -242,14 +245,7 @@ SaneClip is **privacy-first**:
 - ✅ **100% Transparent Code** — Verify yourself at [github.com/sane-apps/SaneClip](https://github.com/sane-apps/SaneClip)
 - ✅ **PolyForm Shield License** — Community-auditable, source-available
 
-**Sensitive Data Detection:**
-- Credit cards (Luhn algorithm validation)
-- Social Security Numbers
-- API keys (OpenAI, AWS, GitHub, Slack, Stripe, Google, etc.)
-- Passwords and private keys (SSH, PGP/GPG)
-- Email addresses
-
-**Auto-Purge Rules:** Configure automatic deletion of sensitive items after 1 minute, 5 minutes, or 1 hour.
+**Password Detection:** Skips text that looks like a password.
 
 See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 
@@ -257,7 +253,7 @@ See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for full details.
 
 ## 📦 Installation
 
-**The direct download starts with a free 14-day Pro trial.** After the trial, Pro is required and remains a one-time $14.99 purchase. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
+**The direct download starts with a free 14-day Pro trial.** Once the trial ends, you need Pro to capture clips on your next launch. Pro costs $14.99 once. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
 
 **[Buy Pro ($14.99 once)](https://go.saneapps.com/buy/saneclip?ref=github-readme)** for OCR capture, unlimited history, Touch ID lock, encryption-at-rest, smarter paste, snippets, and advanced rules.
 
@@ -360,7 +356,7 @@ Before opening a PR:
 | ❌ Closed source | ✅ 100% Transparent Code (PolyForm Shield) |
 | ❌ Subscription pricing | ✅ $14.99 one-time, free updates |
 | ❌ No Touch ID protection | ✅ Biometric locks with grace period |
-| ❌ No sensitive data detection | ✅ Auto-flags credit cards, API keys, SSNs |
+| ❌ No password detection | ✅ Skips text that looks like a password |
 
 ---
 

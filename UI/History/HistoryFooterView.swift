@@ -12,7 +12,7 @@ import SwiftUI
 struct HistoryFooterView: View {
     var clipboardManager: ClipboardManager
     var licenseService: LicenseService?
-    var hasActiveFilters: Bool
+    var hasScopedView: Bool
     var shownCount: Int
     var smartClearRemovableCount: Int
     @Binding var mergeQueueIDs: Set<UUID>
@@ -74,7 +74,7 @@ struct HistoryFooterView: View {
                 .fixedSize()
                 .accessibilityLabel("\(clipboardManager.history.count) clipboard items")
 
-            if hasActiveFilters {
+            if hasScopedView {
                 Text("(\(shownCount) shown)")
                     .font(.caption)
                     .foregroundStyle(.secondary)

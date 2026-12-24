@@ -17,7 +17,9 @@ enum HistoryEncryption {
 
     /// Decrypts AES-GCM encrypted data (nonce + ciphertext + tag).
     static func decrypt(_ ciphertext: Data) throws -> Data {
-        let key = try getOrCreateKey()
+        // Never make a new key here. It could not open this data, and saving it
+        // would replace the real key if the Keychain only failed for a moment.
+        guard let key = try existingKey() else { throw EncryptionError.keyMissing }
         let sealedBox = try AES.GCM.SealedBox(combined: ciphertext)
         return try AES.GCM.open(sealedBox, using: key)
     }
@@ -46,17 +48,21 @@ enum HistoryEncryption {
 
     // MARK: - Key Management
 
-    private static func getOrCreateKey() throws -> SymmetricKey {
+    private static func existingKey() throws -> SymmetricKey? {
         switch KeychainHelper.loadResult(account: KeychainHelper.historyEncryptionKeyAccount) {
         case let .found(keyData):
-            return SymmetricKey(data: keyData)
+            SymmetricKey(data: keyData)
         case .missing:
-            break
+            nil
         case .interactionNotAllowed:
             throw EncryptionError.keyAccessRequiresUserApproval
         case .failed:
             throw EncryptionError.keyStoreFailed
         }
+    }
+
+    private static func getOrCreateKey() throws -> SymmetricKey {
+        if let key = try existingKey() { return key }
 
         // Generate new 256-bit key
         let key = SymmetricKey(size: .bits256)
@@ -75,12 +81,14 @@ enum HistoryEncryption {
         case sealFailed
         case keyAccessRequiresUserApproval
         case keyStoreFailed
+        case keyMissing
 
         var errorDescription: String? {
             switch self {
             case .sealFailed: "Failed to encrypt data"
             case .keyAccessRequiresUserApproval: "SaneClip needs permission to access the existing history encryption key"
             case .keyStoreFailed: "Failed to store encryption key in Keychain"
+            case .keyMissing: "The history encryption key is not in the Keychain"
             }
         }
     }

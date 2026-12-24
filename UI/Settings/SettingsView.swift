@@ -18,6 +18,9 @@ extension Notification.Name {
     static let menuBarIconChanged = Notification.Name("menuBarIconChanged")
     static let menuBarVisibilityChanged = Notification.Name("menuBarVisibilityChanged")
     static let historySearchShortcutRequested = Notification.Name("historySearchShortcutRequested")
+    static let historySearchQueryRequested = Notification.Name("historySearchQueryRequested")
+    static let settingsHistoryExportRequested = Notification.Name("settingsHistoryExportRequested")
+    static let storedPicturesNotEncrypted = Notification.Name("storedPicturesNotEncrypted")
     static let settingsTabShortcutRequested = Notification.Name("settingsTabShortcutRequested")
     static let settingsAddExcludedAppRequested = Notification.Name("settingsAddExcludedAppRequested")
 }
@@ -122,14 +125,8 @@ struct SettingsView: View {
             case .license:
                 Group {
                     if let licenseService {
-                        ScrollView(.vertical, showsIndicators: true) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                LicenseSettingsView(licenseService: licenseService, style: .panel)
-                                    .frame(maxWidth: 420, alignment: .leading)
-                                Spacer(minLength: 0)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                            .padding(20)
+                        SaneSettingsPage {
+                            LicenseSettingsView(licenseService: licenseService, style: .panel)
                         }
                     }
                 }

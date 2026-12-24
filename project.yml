@@ -27,7 +27,7 @@ packages:
     from: 2.9.6
   SaneUI:
     url: https://github.com/sane-apps/SaneUI.git
-    revision: 0ad8f600d1c704d79787a909027680659e6c6be1
+    revision: e5d476741efedbf86d76f7df65970692cc96ff88
 
 settings:
   DEAD_CODE_STRIPPING: YES
@@ -464,9 +464,13 @@ targets:
         Debug:
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
+          # Same as the app, so the sync tests compile.
+          OTHER_SWIFT_FLAGS: "-D ENABLE_SYNC"
         ProdDebug:
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"
+          # Same as the app, so the sync tests compile.
+          OTHER_SWIFT_FLAGS: "-D ENABLE_SYNC"
         ProdDebug-Setapp:
           DEVELOPMENT_TEAM: M78L6FXD48
           CODE_SIGN_IDENTITY: "Apple Development"

@@ -404,11 +404,12 @@ struct ClipboardHistoryView: View {
 
             Divider()
 
-            // History list — splits into list + preview on a wide window.
-            if showsPreviewPane {
-                HStack(spacing: 0) {
-                    historyList
-                        .frame(width: max(320, availableWidth * 0.45))
+            // History list — splits into list + preview on a wide window. One list for both
+            // widths: swapping it lost the keyboard focus and scroll position while resizing.
+            HStack(spacing: 0) {
+                historyList
+                    .frame(width: showsPreviewPane ? max(320, availableWidth * 0.45) : nil)
+                if showsPreviewPane {
                     Divider()
                     ClipPreviewPane(
                         item: selectedItem,
@@ -416,8 +417,6 @@ struct ClipboardHistoryView: View {
                         licenseService: licenseService
                     )
                 }
-            } else {
-                historyList
             }
 
             #if APP_STORE
@@ -480,7 +479,7 @@ struct ClipboardHistoryView: View {
             HistoryFooterView(
                 clipboardManager: clipboardManager,
                 licenseService: licenseService,
-                hasActiveFilters: hasActiveFilters,
+                hasScopedView: hasScopedView,
                 shownCount: allItems.count,
                 smartClearRemovableCount: smartClearPlan.removableCount,
                 mergeQueueIDs: mergeQueueBinding,
@@ -509,6 +508,10 @@ struct ClipboardHistoryView: View {
             if previewInitialShowPasteStackPanel { showPasteStackPanel = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: .historySearchShortcutRequested)) { _ in
+            focusedTarget = .search
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .historySearchQueryRequested)) { note in
+            searchText = note.object as? String ?? ""
             focusedTarget = .search
         }
         .onChange(of: allCollections) { _, newCollections in
@@ -597,6 +600,7 @@ struct ClipboardHistoryView: View {
                                     isQueuedForMerge: mergeQueueIDs.contains(item.id),
                                     onToggleMergeQueue: { toggleMergeQueue(id: item.id) }
                                 )
+                                .listRowSeparator(.hidden)
                             }
                             .onMove { source, destination in
                                 clipboardManager.movePinnedItems(from: source, to: destination)
@@ -604,28 +608,30 @@ struct ClipboardHistoryView: View {
                         }
                     }
 
-                    Section(filteredPinned.isEmpty ? "" : "Recent") {
-                        ForEach(Array(filteredHistory.enumerated()), id: \.element.id) { index, item in
-                            let globalIndex = filteredPinned.count + index
-                            ClipboardItemRow(
-                                item: item,
-                                isPinned: false,
-                                clipboardManager: clipboardManager,
-                                licenseService: licenseService,
-                                shortcutHint: quickPasteHint(for: index),
-                                isSelected: globalIndex == selectedIndex,
-                                isQueuedForMerge: mergeQueueIDs.contains(item.id),
-                                onToggleMergeQueue: { toggleMergeQueue(id: item.id) }
-                            )
-                        }
+                    // No heading without pinned clips: an empty one left a blank strip under the search bar.
+                    if filteredPinned.isEmpty {
+                        recentRows
+                    } else {
+                        Section("Recent") { recentRows }
                     }
                 }
                 .listStyle(.plain)
                 .focused($focusedTarget, equals: .list)
-                .onChange(of: selectedIndex) { _, newIndex in
+                .onChange(of: selectedIndex) { oldIndex, newIndex in
                     guard newIndex >= 0, newIndex < allItems.count else { return }
+                    let id = allItems[newIndex].id
                     withAnimation(.easeOut(duration: 0.12)) {
-                        proxy.scrollTo(allItems[newIndex].id, anchor: .center)
+                        proxy.scrollTo(id, anchor: .center)
+                    }
+                    guard abs(newIndex - oldIndex) > 1 else { return }
+                    // The list only guesses the height of rows it has not drawn yet, so a long
+                    // jump (End, Page Down) stops short of the clip. Aim again as rows appear.
+                    Task { @MainActor in
+                        for _ in 0 ..< 3 {
+                            try? await Task.sleep(for: .milliseconds(150))
+                            guard selectedIndex == newIndex else { return }
+                            proxy.scrollTo(id, anchor: .center)
+                        }
                     }
                 }
                 .modifier(HistoryListKeyboardShortcuts(
@@ -641,6 +647,23 @@ struct ClipboardHistoryView: View {
                     delete: deleteSelectedItem
                 ))
             }
+        }
+    }
+
+    private var recentRows: some View {
+        ForEach(Array(filteredHistory.enumerated()), id: \.element.id) { index, item in
+            let globalIndex = filteredPinned.count + index
+            ClipboardItemRow(
+                item: item,
+                isPinned: false,
+                clipboardManager: clipboardManager,
+                licenseService: licenseService,
+                shortcutHint: quickPasteHint(for: index),
+                isSelected: globalIndex == selectedIndex,
+                isQueuedForMerge: mergeQueueIDs.contains(item.id),
+                onToggleMergeQueue: { toggleMergeQueue(id: item.id) }
+            )
+            .listRowSeparator(.hidden)
         }
     }
 

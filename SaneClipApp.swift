@@ -151,15 +151,22 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
     private var hasSeenWelcome: Bool {
         get { UserDefaults.standard.bool(forKey: hasSeenWelcomeKey) }
-        set { UserDefaults.standard.set(newValue, forKey: hasSeenWelcomeKey) }
+        set {
+            guard !isIsolatedAIQAMode else { return }
+            UserDefaults.standard.set(newValue, forKey: hasSeenWelcomeKey)
+        }
     }
 
     private var welcomeResumePage: Int {
-        get { UserDefaults.standard.object(forKey: welcomeResumePageKey) as? Int ?? 0 }
-        set { UserDefaults.standard.set(newValue, forKey: welcomeResumePageKey) }
+        get { isIsolatedAIQAMode ? 0 : UserDefaults.standard.object(forKey: welcomeResumePageKey) as? Int ?? 0 }
+        set {
+            guard !isIsolatedAIQAMode else { return }
+            UserDefaults.standard.set(newValue, forKey: welcomeResumePageKey)
+        }
     }
 
     private func clearWelcomeResumePage() {
+        guard !isIsolatedAIQAMode else { return }
         UserDefaults.standard.removeObject(forKey: welcomeResumePageKey)
     }
 
@@ -167,6 +174,24 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.removeObserver(self, name: .menuBarIconChanged, object: nil)
         NotificationCenter.default.removeObserver(self, name: .menuBarVisibilityChanged, object: nil)
         NSWorkspace.shared.notificationCenter.removeObserver(self)
+    }
+
+    /// macOS refuses Quit while a sheet is open, so Cmd-Q, logout and update restarts were blocked.
+    private func allowQuitWhileSheetIsOpen() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(windowDidUpdate(_:)),
+            name: NSWindow.didUpdateNotification,
+            object: nil
+        )
+    }
+
+    /// Clearing this once as the sheet opens is not enough: macOS switches it back on
+    /// about two seconds later for a confirmation question.
+    @objc private func windowDidUpdate(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              window.isSheet, window.preventsApplicationTerminationWhenModal else { return }
+        window.preventsApplicationTerminationWhenModal = false
     }
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -178,6 +203,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             appLogger.info("SaneClip isolated AI QA mode enabled (in-memory synthetic fixture; persistence, monitoring, widgets, and sync disabled)")
         }
         NSApp.appearance = NSAppearance(named: .darkAqua)
+        allowQuitWhileSheetIsOpen()
 
         #if !DEBUG && !APP_STORE && !SETAPP
             if !isolatedAIQA, SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
@@ -225,6 +251,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         initializeSyncOnLaunch()
         if isolatedAIQA, ProcessInfo.processInfo.arguments.contains("--show-sample-tour") {
             ClipSampleTour.show()
+        }
+        if isolatedAIQA, ProcessInfo.processInfo.arguments.contains("--show-welcome") {
+            showWelcomeWindow()
         }
         if !isolatedAIQA {
             SetappIntegration.logPurchaseType()
@@ -472,6 +501,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         let isolatedAIQA = isIsolatedAIQAMode
         clipboardManager = isolatedAIQA
             ? ClipboardManager(isolatedAIQAMode: true)
+            : Self.isRunningUnderTestHost()
+            // The test host must never read, trim or save the clips of the person at this Mac.
+            ? ClipboardManager(startMonitoring: false, loadPersistedState: false, persistenceEnabled: false)
             : ClipboardManager()
         clipboardManager.licenseService = appLicenseService
         ClipboardManager.shared = clipboardManager
@@ -525,6 +557,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             name: .showHistory,
             object: nil
         )
+        observeDataSafetyRequests()
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
             selector: #selector(handleWorkspaceDidActivateApplication(_:)),
@@ -717,7 +750,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func clearHistoryFromMenu() {
-        clipboardManager.clearHistory()
+        confirmAndClearHistory()
     }
 
     @objc func openSettings() {
@@ -773,7 +806,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func focusHistorySearch() {
-        if popover.isShown {
+        if isHistoryPopoverVisible {
             requestHistorySearchFocus()
             return
         }
@@ -852,7 +885,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        if popover.isShown {
+        if isHistoryPopoverVisible {
             popover.performClose(nil)
         } else if SettingsModel.shared.useFloatingHistoryWindow,
                   licenseService.isPro,

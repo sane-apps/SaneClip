@@ -93,7 +93,7 @@ enum SaneClipSettingsCopy {
 
     static let pasteStackOrderLockedLabel = String(
         localized: "saneclip.settings.appearance.paste_stack_order_locked",
-        defaultValue: "Paste stack order (FIFO / LIFO)"
+        defaultValue: "Paste stack order"
     )
 
     static let defaultPasteModeLockedLabel = String(
@@ -180,6 +180,32 @@ enum SaneClipSettingsCopy {
         localized: "saneclip.settings.updates.check_now_help",
         defaultValue: "Check for updates right now"
     )
+
+    static func exportedHistoryMessage(
+        _ summary: ClipboardManager.HistoryBackupSummary,
+        historyIsEncrypted: Bool
+    ) -> String {
+        var text = "Saved \(count(summary.clips, "clip")), including \(count(summary.pictures, "picture"))."
+        if summary.picturesWithoutFile > 0 {
+            text += " \(count(summary.picturesWithoutFile, "picture")) could not be read at full size."
+        }
+        if historyIsEncrypted {
+            text += " This backup file is not encrypted, so keep it somewhere safe."
+        }
+        return text
+    }
+
+    static func importQuestion(_ summary: ClipboardManager.HistoryBackupSummary) -> String {
+        var text = "This backup holds \(count(summary.clips, "clip")), including \(count(summary.pictures, "picture"))."
+        if summary.picturesWithoutFile > 0 {
+            text += " Older versions left pictures out, so \(count(summary.picturesWithoutFile, "picture")) can come back only as the word [Image]."
+        }
+        return text + " Merge adds them to your history. Replace All deletes your history first."
+    }
+
+    private static func count(_ number: Int, _ word: String) -> String {
+        number == 1 ? "1 \(word)" : "\(number) \(word)s"
+    }
 
     static let historySectionTitle = String(
         localized: "saneclip.settings.section.history",

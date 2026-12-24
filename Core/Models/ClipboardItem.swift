@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import SwiftUI
 
 enum ClipboardContent {
@@ -58,8 +59,32 @@ struct ClipboardItem: Identifiable {
         case let .text(string):
             "text:\(string.hashValue)"
         case let .image(image):
-            "image:\(image.tiffRepresentation?.hashValue ?? 0)"
+            // `Data.hashValue` covers only the size and the first 80 bytes, so two
+            // same-size screenshots with a plain top corner looked identical.
+            if let data = image.tiffRepresentation {
+                "image:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            } else {
+                "image:\(id.uuidString)"
+            }
         }
+    }
+
+    /// The same content copied again: new ID, time and source, with the customer's
+    /// own title, tags, collection, note and counts carried over from the old clip.
+    func keepingDetails(of old: ClipboardItem) -> ClipboardItem {
+        ClipboardItem(
+            id: id,
+            content: content,
+            timestamp: timestamp,
+            sourceAppBundleID: sourceAppBundleID,
+            sourceAppName: sourceAppName,
+            pasteCount: max(pasteCount, old.pasteCount),
+            title: title ?? old.title,
+            tags: tags.isEmpty ? old.tags : Array(Set(tags).union(old.tags)).sorted(),
+            collection: collection == "Default" ? old.collection : collection,
+            note: note ?? old.note,
+            ocrText: ocrText ?? old.ocrText
+        )
     }
 
     var preview: String {
@@ -163,7 +188,11 @@ struct ClipboardItem: Identifiable {
 
     /// Strip tracking parameters from URL (utm_*, fbclid, gclid, etc.)
     static func stripTrackingParams(from urlString: String) -> String {
-        guard var components = URLComponents(string: urlString.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+        let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Only a bare link is cleaned. Text that starts with a link and goes on keeps every character.
+        guard trimmed.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+              var components = URLComponents(string: trimmed)
+        else {
             return urlString
         }
 
@@ -175,14 +204,15 @@ struct ClipboardItem: Identifiable {
             "at_medium", "at_campaign", "cmpid", "ncid", "scid", "trk_contact"
         ]
 
-        components.queryItems = components.queryItems?.filter { item in
-            !trackingPrefixes.contains(where: { item.name.lowercased().hasPrefix($0) || item.name.lowercased() == $0 })
+        // Percent-encoded items keep the link's own escapes, so a signed link such as
+        // `sig=a%2Bb` is not rewritten to `sig=a+b`.
+        let items = components.percentEncodedQueryItems ?? []
+        let kept = items.filter { item in
+            let name = (item.name.removingPercentEncoding ?? item.name).lowercased()
+            return !trackingPrefixes.contains(where: { name.hasPrefix($0) })
         }
-
-        // Remove empty query string
-        if components.queryItems?.isEmpty == true {
-            components.queryItems = nil
-        }
+        guard kept.count != items.count else { return trimmed }
+        components.percentEncodedQueryItems = kept.isEmpty ? nil : kept
 
         return components.string ?? urlString
     }

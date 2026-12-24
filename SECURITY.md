@@ -28,7 +28,7 @@ SaneClip includes several security features:
 ### Local-Only Storage
 - All clipboard data stored locally in `~/Library/Application Support/SaneClip/`
 - On-device by default, with optional iCloud sync between your own devices
-- Limited network use for updates and a few simple anonymous app counts
+- Limited network use for updates and license checks; the Setapp edition also tells Setapp that the app is being used
 
 ### Hardened Runtime
 - App is signed with hardened runtime

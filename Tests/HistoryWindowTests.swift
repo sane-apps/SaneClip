@@ -295,7 +295,7 @@ struct HistoryWindowTests {
         )
         let functionSource = String(appSource[functionRange])
 
-        #expect(functionSource.contains("if popover.isShown"))
+        #expect(functionSource.contains("if isHistoryPopoverVisible"))
         #expect(functionSource.contains("withHistoryAuth { [weak self] in"))
         #expect(functionSource.contains("self.showHistoryPopover()"))
         #expect(functionSource.contains("self.requestHistorySearchFocus()"))
@@ -517,7 +517,7 @@ struct HistoryWindowTests {
 
         // Auto-scroll selection into view.
         #expect(historyView.contains("ScrollViewReader { proxy in"))
-        #expect(historyView.contains("proxy.scrollTo(allItems[newIndex].id, anchor: .center)"))
+        #expect(historyView.contains("let id = allItems[newIndex].id") && historyView.contains("proxy.scrollTo(id, anchor: .center)"))
         // Extra keyboard navigation (bundled in the shortcuts modifier).
         #expect(keyboardSource.contains(".onKeyPress(.home)"))
         #expect(keyboardSource.contains(".onKeyPress(.end)"))
@@ -529,13 +529,40 @@ struct HistoryWindowTests {
         // Honest quick-paste hint (no lie when pinned/filtered).
         #expect(historyView.contains("func quickPasteHint(for index: Int) -> String?"))
         #expect(historyView.contains("shortcutHint: quickPasteHint(for: index)"))
-        // Filter row scrolls instead of clipping.
-        #expect(filterBar.contains("ScrollView(.horizontal, showsIndicators: false)"))
+        // Filter menus stack in a narrow window; a sideways scroller cut the third one off.
+        #expect(filterBar.contains("ViewThatFits(in: .horizontal)"))
+        #expect(!filterBar.contains("ScrollView"))
+        // Every menu fills its cell, so the two rows share their edges.
+        #expect(filterBar.components(separatedBy: "Picker.fillsMenuWidth()").count == 9)
+        // Rows already have borders, and an empty heading left a blank strip under the search bar.
+        #expect(!historyView.contains("Section(filteredPinned.isEmpty"))
+        #expect(historyView.components(separatedBy: ".listRowSeparator(.hidden)").count == 3)
+        // The footer also says how many are shown while searching, not only while filtering.
+        #expect(historyView.contains("hasScopedView: hasScopedView"))
         // Floating-window toggle is discoverable in Clipboard settings.
         #expect(generalSettings.contains("Open history as a resizable floating window"))
         // Drag-out affordance on hover for non-pinned rows.
         #expect(rowSource.contains("showsDragAffordance: isHovering && isPro && !isPinned"))
         #expect(metadataSource.contains("Drag to another app"))
+    }
+
+    @Test("Quit works while a question is open, and the licence is checked before the welcome opens")
+    func quitWorksAndWelcomeStays() throws {
+        let source = try String(contentsOf: projectRootURL().appendingPathComponent("SaneClipApp.swift"), encoding: .utf8)
+
+        // macOS turns the block back on about two seconds after a question opens.
+        #expect(source.contains("name: NSWindow.didUpdateNotification"))
+        #expect(source.contains("window.isSheet, window.preventsApplicationTerminationWhenModal"))
+        // The shared welcome closes itself when the licence turns on, so it must already be on.
+        let licenceCheck = try #require(source.range(of: "licenseService.checkCachedLicense()"))
+        let firstWelcome = try #require(source.range(of: "showWelcomeWindow()"))
+        #expect(licenceCheck.lowerBound < firstWelcome.lowerBound)
+    }
+
+    @Test("Storage types with equal counts keep one order")
+    func storageTypesHaveStableOrder() {
+        let counts = ["Links": 1, "Text": 9, "Code": 1, "Images": 1]
+        #expect(StorageStatsView.ordered(counts).map(\.0) == ["Text", "Code", "Images", "Links"])
     }
 
     @Test("Clip rows drag out only when not pinned so pinned reorder survives")
@@ -567,6 +594,8 @@ struct HistoryWindowTests {
         #expect(historySource.contains("availableWidth >= Self.previewPaneThreshold"))
         #expect(historySource.contains("isPro && availableWidth"))
         #expect(historySource.contains("if showsPreviewPane"))
+        // One list for both widths, or resizing drops the arrow keys.
+        #expect(historySource.components(separatedBy: "\n                historyList\n").count == 2)
         #expect(historySource.contains("ClipPreviewPane("))
         // The threshold sits above the popover width and below the window max,
         // so at least one real window size shows the pane and the popover never
@@ -649,5 +678,17 @@ struct HistoryWindowTests {
         #expect(!stackSource.contains("Button(\"Top\")"))
         #expect(!stackSource.contains("Button(editingStackTitleID"))
         #expect(!stackSource.contains("Button(editingStackNoteID"))
+    }
+
+    @Test("A long jump in the list aims again, so the selected clip is on screen")
+    func longJumpReachesTheSelectedClip() throws {
+        let source = try String(
+            contentsOf: projectRootURL().appendingPathComponent("UI/History/ClipboardHistoryView.swift"),
+            encoding: .utf8
+        )
+        // One scroll uses guessed row heights: End on 12 clips stopped three rows short.
+        #expect(source.components(separatedBy: "proxy.scrollTo(id, anchor: .center)").count == 3)
+        #expect(source.contains("guard abs(newIndex - oldIndex) > 1 else { return }"))
+        #expect(source.contains("guard selectedIndex == newIndex else { return }"))
     }
 }

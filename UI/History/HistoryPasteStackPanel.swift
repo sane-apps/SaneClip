@@ -37,13 +37,6 @@ struct HistoryPasteStackPanel: View {
                 .help("Automatically add every copy to the stack, in order")
 
                 Spacer()
-                Toggle("Pause", isOn: Binding(
-                    get: { SettingsModel.shared.pausePasteStackConsumption },
-                    set: { SettingsModel.shared.pausePasteStackConsumption = $0 }
-                ))
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .help("Pause consuming the stack")
                 Button("Undo") {
                     clipboardManager.undoLastPasteFromStack()
                 }
@@ -58,18 +51,25 @@ struct HistoryPasteStackPanel: View {
                 .foregroundStyle(.white.opacity(0.9))
             }
 
-            HStack(spacing: 10) {
+            // The two short ones share a row, so the long one is never cut at the 300 pt minimum width.
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 16) {
+                    Toggle("Pause", isOn: Binding(
+                        get: { SettingsModel.shared.pausePasteStackConsumption },
+                        set: { SettingsModel.shared.pausePasteStackConsumption = $0 }
+                    ))
+                    .help("Pause consuming the stack")
+                    Toggle("Auto-close when empty", isOn: Binding(
+                        get: { SettingsModel.shared.autoClosePasteStackWhenEmpty },
+                        set: { SettingsModel.shared.autoClosePasteStackWhenEmpty = $0 }
+                    ))
+                }
                 Toggle("Keep open while consuming", isOn: Binding(
                     get: { SettingsModel.shared.keepPasteStackOpenBetweenPastes },
                     set: { SettingsModel.shared.keepPasteStackOpenBetweenPastes = $0 }
                 ))
-                .toggleStyle(.checkbox)
-                Toggle("Auto-close when empty", isOn: Binding(
-                    get: { SettingsModel.shared.autoClosePasteStackWhenEmpty },
-                    set: { SettingsModel.shared.autoClosePasteStackWhenEmpty = $0 }
-                ))
-                .toggleStyle(.checkbox)
             }
+            .toggleStyle(.checkbox)
             .font(.caption)
             .foregroundStyle(.white.opacity(0.9))
 

@@ -17,6 +17,10 @@ struct SavedClipboardItem: Codable {
     let imageDataFilename: String?
     /// OCR text recognized from image items, stored locally for search and copy-text actions.
     let ocrText: String?
+    /// Picture bytes. Written only into a history backup, never into history.json.
+    let imageData: Data?
+    /// Place among the pinned clips. Written only into a history backup.
+    let pinOrder: Int?
 
     init(
         id: UUID,
@@ -31,7 +35,9 @@ struct SavedClipboardItem: Codable {
         note: String? = nil,
         imageThumbnailFilename: String? = nil,
         imageDataFilename: String? = nil,
-        ocrText: String? = nil
+        ocrText: String? = nil,
+        imageData: Data? = nil,
+        pinOrder: Int? = nil
     ) {
         self.id = id
         self.text = text
@@ -46,6 +52,8 @@ struct SavedClipboardItem: Codable {
         self.imageThumbnailFilename = imageThumbnailFilename
         self.imageDataFilename = imageDataFilename
         self.ocrText = ocrText
+        self.imageData = imageData
+        self.pinOrder = pinOrder
     }
 
     // Custom decoder for backward compatibility with old history files
@@ -64,5 +72,7 @@ struct SavedClipboardItem: Codable {
         imageThumbnailFilename = try container.decodeIfPresent(String.self, forKey: .imageThumbnailFilename)
         imageDataFilename = try container.decodeIfPresent(String.self, forKey: .imageDataFilename)
         ocrText = try container.decodeIfPresent(String.self, forKey: .ocrText)
+        imageData = try container.decodeIfPresent(Data.self, forKey: .imageData)
+        pinOrder = try container.decodeIfPresent(Int.self, forKey: .pinOrder)
     }
 }

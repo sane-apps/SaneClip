@@ -156,7 +156,7 @@ struct ProLockedRow: View {
 
     var body: some View {
         HStack {
-            Text(label)
+            Text(LocalizedStringKey(label)) // a plain String would always show English
                 .foregroundStyle(.white.opacity(0.9))
             Spacer()
             Button {
@@ -175,43 +175,19 @@ struct ProLockedRow: View {
             .buttonStyle(ClipActionButtonStyle())
             .controlSize(.small)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .contentShape(Rectangle())
     }
 }
 
-/// Banner shown at the top of a Pro-gated section to explain the requirement.
+/// Row at the top of a Pro-gated section that explains the requirement.
 struct ProLockedSectionBanner: View {
     let feature: ProFeature
     var licenseService: LicenseService?
 
     var body: some View {
-        Button {
-            if let ls = licenseService {
-                ProUpsellWindow.show(feature: feature, licenseService: ls)
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.proUnlock)
-                Text("These settings require SaneClip Pro")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.92))
-                Spacer()
-                HStack(spacing: 4) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text("Pro")
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundStyle(Color.proUnlock)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-        }
-        .buttonStyle(ClipActionButtonStyle())
-        .controlSize(.small)
+        ProLockedRow(label: "These settings require SaneClip Pro", feature: feature, licenseService: licenseService)
+        CompactDivider()
     }
 }

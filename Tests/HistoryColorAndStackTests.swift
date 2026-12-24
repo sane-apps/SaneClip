@@ -16,6 +16,19 @@ struct HistoryColorAndStackTests {
             .deletingLastPathComponent()
     }
 
+    @Test("History limits require the previous count and both guides describe protected clips")
+    func historyLimitContract() throws {
+        let root = projectRootURL()
+        let source = try String(contentsOf: root.appendingPathComponent("Core/ClipboardManager.swift"), encoding: .utf8)
+        #expect(!source.contains("countBefore: Int = 0"))
+        for file in ["README.md", "CHANGELOG.md"] {
+            let guide = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            #expect(guide.contains("If the trial ends while SaneClip is open"))
+            #expect(guide.contains("App Store Basic"))
+            #expect(guide.contains("Paste Stack") && guide.contains("waiting to upload"))
+        }
+    }
+
     @Test("History UI holds the one-meaning-per-hue color system (no raw functional colors)")
     func historyColorSemioticsAreEnforced() throws {
         // The functional palette must always come from the named BrandColors
@@ -160,7 +173,7 @@ struct HistoryColorAndStackTests {
         let store = LicenseService(appName: "SaneClip", purchaseBackend: .appStore(productID: "test"))
         #expect(!store.hasCompletedPurchaseStateRefresh)
         manager.licenseService = store
-        manager.enforceHistoryLimitIfNeeded()
+        manager.enforceHistoryLimitIfNeeded(countBefore: manager.history.count - 1)
         #expect(manager.history.count == 75)
         #if ENABLE_SYNC
             manager.insertSyncedItem(ClipboardItem(content: .text("Incoming sample")))
@@ -208,7 +221,7 @@ struct HistoryColorAndStackTests {
         manager.history = freshItems + [oldQueued, newerQueued]
         manager.mergeQueueIDs = [oldQueued.id, newerQueued.id]
 
-        manager.enforceHistoryLimitIfNeeded(saveAfterTrim: false)
+        manager.enforceHistoryLimitIfNeeded(saveAfterTrim: false, countBefore: manager.history.count - 1)
         #expect(manager.mergeQueueIDs.isEmpty)
 
         SettingsModel.shared.maxHistorySize = originalMax
@@ -434,7 +447,7 @@ struct HistoryColorAndStackTests {
         for index in 0 ..< 20 {
             manager.history.insert(ClipboardItem(content: .text("filler \(index)")), at: 0)
         }
-        manager.enforceHistoryLimitIfNeeded(saveAfterTrim: false)
+        manager.enforceHistoryLimitIfNeeded(saveAfterTrim: false, countBefore: manager.history.count - 1)
 
         // History was trimmed past the queued clips, but every queued item is
         // protected — still present so it survives rehydration on next launch.
@@ -463,7 +476,7 @@ struct HistoryColorAndStackTests {
         for index in 0 ..< 20 {
             manager.history.insert(ClipboardItem(content: .text("filler \(index)")), at: 0)
         }
-        manager.enforceHistoryLimitIfNeeded(saveAfterTrim: false)
+        manager.enforceHistoryLimitIfNeeded(saveAfterTrim: false, countBefore: manager.history.count - 1)
 
         // Every pinned item stays in history AND stays pinned — no silent unpin
         // and (for images) no asset deletion. Regression guard for the trim that
@@ -714,6 +727,22 @@ struct HistoryColorAndStackTests {
         manager.prepareForIsolatedAIQATermination()
         #expect(manager.history.isEmpty)
         #expect(try Data(contentsOf: historyURL) == originalDiskBytes)
+    }
+
+    @Test("Isolated QA mode takes invented clips from the launch environment and falls back to its one fixed clip")
+    @MainActor
+    func isolatedQAClipsComeFromEnvironment() throws {
+        let clip = SavedClipboardItem(id: UUID(), text: "Friday at 2 PM", timestamp: Date(), tags: ["venue"])
+        let image = SavedClipboardItem(id: UUID(), text: "[Image]", timestamp: Date())
+        let json = try #require(try String(data: JSONEncoder().encode([clip, image]), encoding: .utf8))
+        let items = ClipboardManager.isolatedAIQAItems(environment: [ClipboardManager.isolatedAIQAClipsKey: json])
+        #expect(items.map(\.id) == [clip.id, image.id])
+        #expect(items[0].tags == ["venue"])
+        guard case .image = items[1].content else { Issue.record("expected an image clip"); return }
+        for bad in [[:], [ClipboardManager.isolatedAIQAClipsKey: "not json"]] {
+            #expect(ClipboardManager.isolatedAIQAItems(environment: bad).map(\.id) == [ClipboardManager.isolatedAIQAFixtureID])
+        }
+        #expect(ClipboardManager.isolatedAIQAItems(environment: [ClipboardManager.isolatedAIQAClipsKey: "[]"]).isEmpty)
     }
 
     @Test("Isolated AI QA mode blocks SyncCoordinator startup, toggles, and defaults writes")

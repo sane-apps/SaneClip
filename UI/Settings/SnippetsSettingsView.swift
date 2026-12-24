@@ -21,6 +21,12 @@ struct SnippetsSettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Text("Snippets")
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 12)
+
             // Pro gate banner for snippets
             if !isPro {
                 HStack(spacing: 8) {
@@ -53,12 +59,6 @@ struct SnippetsSettingsView: View {
 
                 Divider()
             }
-
-            Text("Snippets")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 12)
 
             // Search and create stay together above the compact list.
             HStack(spacing: 12) {
@@ -377,7 +377,7 @@ struct SnippetEditorSheet: View {
             Form {
                 TextField("Name", text: $name)
 
-                TextField("Category for grouping (optional)", text: $category)
+                TextField("Category (optional)", text: $category)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Template")
@@ -387,7 +387,8 @@ struct SnippetEditorSheet: View {
                     TextEditor(text: $template)
                         .font(.system(.body, design: .monospaced))
                         .frame(height: 100)
-                        .border(Color.white.opacity(0.16), width: 1)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
                 }
 
                 // Placeholder help

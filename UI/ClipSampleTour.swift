@@ -84,6 +84,16 @@ final class ClipSampleTour: NSObject, NSWindowDelegate {
     }
 }
 
+/// Keeps every icon in the same column, so the words beside them line up.
+private struct TourRowLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 10) {
+            configuration.icon.frame(width: 20)
+            configuration.title
+        }
+    }
+}
+
 private struct ClipSampleTourView: View {
     let firstRun: Bool
     let finish: () -> Void
@@ -158,6 +168,7 @@ private struct ClipSampleTourView: View {
                 } label: {
                     HStack {
                         Label(entry.rawValue, systemImage: entry.icon)
+                            .labelStyle(TourRowLabelStyle())
                         Spacer()
                         if sample.recovered == entry {
                             Label("Recovered", systemImage: "checkmark.circle.fill")
@@ -236,6 +247,7 @@ private struct ClipSampleTourView: View {
             Label("Password detection can miss passwords. Exclude sensitive apps.", systemImage: "key")
             Label("Pro adds Touch ID and encryption for saved history.", systemImage: "lock.shield")
         }
+        .labelStyle(TourRowLabelStyle())
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))

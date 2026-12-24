@@ -351,6 +351,8 @@ class ClipboardManager {
         cleanupExpiredItems()
         refreshCapturePauseDisplayTick()
 
+        // Tests must never capture what is on the real clipboard.
+        guard !ClipPreferences.isTestHost else { return }
         let pasteboard = NSPasteboard.general
         guard pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount

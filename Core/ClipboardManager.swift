@@ -243,7 +243,8 @@ class ClipboardManager {
         isolatedAIQAMode: Bool = false
     ) {
         self.isIsolatedAIQAMode = isolatedAIQAMode
-        self.persistenceEnabled = isolatedAIQAMode ? false : persistenceEnabled
+        let allowStorage = !ClipPreferences.isTestHost || storageDirectory != nil
+        self.persistenceEnabled = !isolatedAIQAMode && allowStorage && persistenceEnabled
         self.storageDirectoryOverride = isolatedAIQAMode ? nil : storageDirectory
         if isolatedAIQAMode {
             lastChangeCount = 0
@@ -253,11 +254,11 @@ class ClipboardManager {
             mergeQueueIDs = []
             return
         }
-        lastChangeCount = NSPasteboard.general.changeCount
-        if startMonitoring {
+        lastChangeCount = ClipPreferences.isTestHost ? 0 : NSPasteboard.general.changeCount
+        if startMonitoring, !ClipPreferences.isTestHost {
             self.startMonitoring()
         }
-        if loadPersistedState {
+        if loadPersistedState, allowStorage {
             loadHistory()
             loadPasteStack()
         }
@@ -1694,6 +1695,7 @@ class ClipboardManager {
             guard pasteboard.name != .general else { return false }
             _ = pasteboard.prepareForNewContents(with: .currentHostOnly)
         } else {
+            if ClipPreferences.isTestHost, requestedBoard == nil || requestedBoard?.name == .general { return false }
             pasteboard = requestedBoard ?? .general
             pasteboard.clearContents()
         }

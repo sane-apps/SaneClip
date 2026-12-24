@@ -2,6 +2,40 @@ import Combine
 import SaneUI
 import SwiftUI
 
+/// Hosted tests and the explicit sample tour never share a preferences
+/// domain with a signed installation. An unavailable suite must fail closed.
+enum ClipPreferences {
+    static let isTestHost = SaneClipAppDelegate.isRunningUnderTestHost()
+        || ProcessInfo.processInfo.environment["XCTestBundlePath"] != nil
+        || NSClassFromString("XCTestCase") != nil || ProcessInfo.processInfo.processName == "xctest"
+
+    static let isIsolated = isTestHost || ClipboardManager.isIsolatedAIQAModeEnabled()
+
+    // UserDefaults is thread-safe. Keep a single immutable suite per process.
+    private final class Domain: @unchecked Sendable {
+        let name = "com.saneclip.testing." + UUID().uuidString
+        let defaults: UserDefaults
+
+        init() {
+            guard let defaults = UserDefaults(suiteName: name) else {
+                preconditionFailure("Private SaneClip preferences unavailable")
+            }
+            self.defaults = defaults
+        }
+
+        func discard() { defaults.removePersistentDomain(forName: name) }
+    }
+
+    private static let domain: Domain? = {
+        guard isIsolated else { return nil }
+        let domain = Domain()
+        atexit { ClipPreferences.domain?.discard() }
+        return domain
+    }()
+
+    static var current: UserDefaults { domain?.defaults ?? .standard }
+}
+
 /// Sound to play when pasting from clipboard history
 enum PasteSound: String, CaseIterable {
     case off = "Off"
@@ -128,14 +162,14 @@ class SettingsModel {
                 maxHistorySize = normalized
                 return
             }
-            UserDefaults.standard.set(normalized, forKey: "maxHistorySize")
+            ClipPreferences.current.set(normalized, forKey: "maxHistorySize")
         }
     }
 
     /// When enabled, opening history anchors near current mouse cursor instead of menu bar icon.
     var openHistoryAtCursor: Bool {
         didSet {
-            UserDefaults.standard.set(openHistoryAtCursor, forKey: "openHistoryAtCursor")
+            ClipPreferences.current.set(openHistoryAtCursor, forKey: "openHistoryAtCursor")
         }
     }
 
@@ -143,7 +177,7 @@ class SettingsModel {
     /// The window remembers its last size and screen position between launches.
     var useFloatingHistoryWindow: Bool {
         didSet {
-            UserDefaults.standard.set(useFloatingHistoryWindow, forKey: "useFloatingHistoryWindow")
+            ClipPreferences.current.set(useFloatingHistoryWindow, forKey: "useFloatingHistoryWindow")
         }
     }
 
@@ -152,32 +186,32 @@ class SettingsModel {
             if !showInDock, !showMenuBarIcon {
                 showMenuBarIcon = true
             }
-            UserDefaults.standard.set(showInDock, forKey: "showInDock")
+            ClipPreferences.current.set(showInDock, forKey: "showInDock")
             applyDockVisibility()
         }
     }
 
     var protectPasswords: Bool {
         didSet {
-            UserDefaults.standard.set(protectPasswords, forKey: "protectPasswords")
+            ClipPreferences.current.set(protectPasswords, forKey: "protectPasswords")
         }
     }
 
     var requireTouchID: Bool {
         didSet {
-            UserDefaults.standard.set(requireTouchID, forKey: "requireTouchID")
+            ClipPreferences.current.set(requireTouchID, forKey: "requireTouchID")
         }
     }
 
     var excludedApps: [String] {
         didSet {
-            UserDefaults.standard.set(excludedApps, forKey: "excludedApps")
+            ClipPreferences.current.set(excludedApps, forKey: "excludedApps")
         }
     }
 
     var pasteSound: PasteSound {
         didSet {
-            UserDefaults.standard.set(pasteSound.rawValue, forKey: "pasteSound")
+            ClipPreferences.current.set(pasteSound.rawValue, forKey: "pasteSound")
         }
     }
 
@@ -189,48 +223,48 @@ class SettingsModel {
     /// Paste stack order: false = FIFO (oldest first), true = LIFO (newest first)
     var pasteStackReversed: Bool {
         didSet {
-            UserDefaults.standard.set(pasteStackReversed, forKey: "pasteStackReversed")
+            ClipPreferences.current.set(pasteStackReversed, forKey: "pasteStackReversed")
         }
     }
 
     /// Keep the history panel visible after history or paste-stack pastes.
     var keepPasteStackOpenBetweenPastes: Bool {
         didSet {
-            UserDefaults.standard.set(keepPasteStackOpenBetweenPastes, forKey: "keepPasteStackOpenBetweenPastes")
+            ClipPreferences.current.set(keepPasteStackOpenBetweenPastes, forKey: "keepPasteStackOpenBetweenPastes")
         }
     }
 
     /// When enabled, close the history panel after the last stack item is consumed.
     var autoClosePasteStackWhenEmpty: Bool {
         didSet {
-            UserDefaults.standard.set(autoClosePasteStackWhenEmpty, forKey: "autoClosePasteStackWhenEmpty")
+            ClipPreferences.current.set(autoClosePasteStackWhenEmpty, forKey: "autoClosePasteStackWhenEmpty")
         }
     }
 
     /// Temporarily disable consuming items from the paste stack.
     var pausePasteStackConsumption: Bool {
         didSet {
-            UserDefaults.standard.set(pausePasteStackConsumption, forKey: "pausePasteStackConsumption")
+            ClipPreferences.current.set(pausePasteStackConsumption, forKey: "pausePasteStackConsumption")
         }
     }
 
     /// Collapse duplicate entries in the paste stack by content hash.
     var collapseDuplicatePasteStackItems: Bool {
         didSet {
-            UserDefaults.standard.set(collapseDuplicatePasteStackItems, forKey: "collapseDuplicatePasteStackItems")
+            ClipPreferences.current.set(collapseDuplicatePasteStackItems, forKey: "collapseDuplicatePasteStackItems")
         }
     }
 
     /// Optional per-app paste mode overrides keyed by source bundle ID.
     var perAppPasteModes: [String: String] {
         didSet {
-            UserDefaults.standard.set(perAppPasteModes, forKey: "perAppPasteModes")
+            ClipPreferences.current.set(perAppPasteModes, forKey: "perAppPasteModes")
         }
     }
 
     var menuBarIcon: String {
         didSet {
-            UserDefaults.standard.set(menuBarIcon, forKey: "menuBarIcon")
+            ClipPreferences.current.set(menuBarIcon, forKey: "menuBarIcon")
             NotificationCenter.default.post(name: .menuBarIconChanged, object: menuBarIcon)
         }
     }
@@ -240,7 +274,7 @@ class SettingsModel {
             if !showMenuBarIcon, !showInDock {
                 showInDock = true
             }
-            UserDefaults.standard.set(showMenuBarIcon, forKey: "showMenuBarIcon")
+            ClipPreferences.current.set(showMenuBarIcon, forKey: "showMenuBarIcon")
             NotificationCenter.default.post(name: .menuBarVisibilityChanged, object: showMenuBarIcon)
         }
     }
@@ -248,14 +282,14 @@ class SettingsModel {
     /// Auto-expire items after this many hours (0 = never expire)
     var autoExpireHours: Int {
         didSet {
-            UserDefaults.standard.set(autoExpireHours, forKey: "autoExpireHours")
+            ClipPreferences.current.set(autoExpireHours, forKey: "autoExpireHours")
         }
     }
 
     /// Encrypt clipboard history at rest using AES-GCM
     var encryptHistory: Bool {
         didSet {
-            UserDefaults.standard.set(encryptHistory, forKey: "encryptHistory")
+            ClipPreferences.current.set(encryptHistory, forKey: "encryptHistory")
             // Re-save history to apply encryption/decryption change
             ClipboardManager.shared?.saveHistory()
         }
@@ -264,35 +298,35 @@ class SettingsModel {
     /// Default paste mode for history items
     var defaultPasteMode: PasteMode {
         didSet {
-            UserDefaults.standard.set(defaultPasteMode.rawValue, forKey: "defaultPasteMode")
+            ClipPreferences.current.set(defaultPasteMode.rawValue, forKey: "defaultPasteMode")
         }
     }
 
     /// Maximum text size to capture from clipboard (bytes, UTF-8). 0 disables limit.
     var maxCaptureTextBytes: Int {
         didSet {
-            UserDefaults.standard.set(maxCaptureTextBytes, forKey: "maxCaptureTextBytes")
+            ClipPreferences.current.set(maxCaptureTextBytes, forKey: "maxCaptureTextBytes")
         }
     }
 
     /// Maximum image size to capture from clipboard/file (bytes). 0 disables limit.
     var maxCaptureImageBytes: Int {
         didSet {
-            UserDefaults.standard.set(maxCaptureImageBytes, forKey: "maxCaptureImageBytes")
+            ClipPreferences.current.set(maxCaptureImageBytes, forKey: "maxCaptureImageBytes")
         }
     }
 
     /// Run OCR automatically when a screenshot is captured as an image.
     var autoOCRCapturedScreenshots: Bool {
         didSet {
-            UserDefaults.standard.set(autoOCRCapturedScreenshots, forKey: "autoOCRCapturedScreenshots")
+            ClipPreferences.current.set(autoOCRCapturedScreenshots, forKey: "autoOCRCapturedScreenshots")
         }
     }
 
     /// Preferred OCR language for capture workflows.
     var captureOCRLanguage: CaptureOCRLanguage {
         didSet {
-            UserDefaults.standard.set(captureOCRLanguage.rawValue, forKey: "captureOCRLanguage")
+            ClipPreferences.current.set(captureOCRLanguage.rawValue, forKey: "captureOCRLanguage")
         }
     }
 
@@ -313,56 +347,56 @@ class SettingsModel {
 
     init() {
         maxHistorySize = Self.normalizedMaxHistorySize(
-            UserDefaults.standard.object(forKey: "maxHistorySize") as? Int ?? 50
+            ClipPreferences.current.object(forKey: "maxHistorySize") as? Int ?? 50
         )
-        openHistoryAtCursor = UserDefaults.standard.object(forKey: "openHistoryAtCursor") as? Bool ?? false
-        useFloatingHistoryWindow = UserDefaults.standard.object(forKey: "useFloatingHistoryWindow") as? Bool ?? false
-        showInDock = UserDefaults.standard.object(forKey: "showInDock") as? Bool ?? Self.defaultShowInDock
-        protectPasswords = UserDefaults.standard.object(forKey: "protectPasswords") as? Bool ?? true
-        requireTouchID = UserDefaults.standard.object(forKey: "requireTouchID") as? Bool ?? false
-        excludedApps = UserDefaults.standard.object(forKey: "excludedApps") as? [String] ?? []
+        openHistoryAtCursor = ClipPreferences.current.object(forKey: "openHistoryAtCursor") as? Bool ?? false
+        useFloatingHistoryWindow = ClipPreferences.current.object(forKey: "useFloatingHistoryWindow") as? Bool ?? false
+        showInDock = ClipPreferences.current.object(forKey: "showInDock") as? Bool ?? Self.defaultShowInDock
+        protectPasswords = ClipPreferences.current.object(forKey: "protectPasswords") as? Bool ?? true
+        requireTouchID = ClipPreferences.current.object(forKey: "requireTouchID") as? Bool ?? false
+        excludedApps = ClipPreferences.current.object(forKey: "excludedApps") as? [String] ?? []
         // Migrate from old playSounds bool → new pasteSound enum
-        if let raw = UserDefaults.standard.string(forKey: "pasteSound"),
+        if let raw = ClipPreferences.current.string(forKey: "pasteSound"),
            let sound = PasteSound(rawValue: raw) {
             pasteSound = sound
-        } else if let oldBool = UserDefaults.standard.object(forKey: "playSounds") as? Bool {
+        } else if let oldBool = ClipPreferences.current.object(forKey: "playSounds") as? Bool {
             pasteSound = oldBool ? .pop : .off
         } else {
             pasteSound = .off
         }
-        menuBarIcon = UserDefaults.standard.object(forKey: "menuBarIcon") as? String ?? "list.clipboard.fill"
-        showMenuBarIcon = UserDefaults.standard.object(forKey: "showMenuBarIcon") as? Bool ?? true
-        autoExpireHours = UserDefaults.standard.object(forKey: "autoExpireHours") as? Int ?? 0
+        menuBarIcon = ClipPreferences.current.object(forKey: "menuBarIcon") as? String ?? "list.clipboard.fill"
+        showMenuBarIcon = ClipPreferences.current.object(forKey: "showMenuBarIcon") as? Bool ?? true
+        autoExpireHours = ClipPreferences.current.object(forKey: "autoExpireHours") as? Int ?? 0
         // Basic default must be non-contradictory with Pro gating.
-        encryptHistory = UserDefaults.standard.object(forKey: "encryptHistory") as? Bool ?? false
-        pasteStackReversed = UserDefaults.standard.object(forKey: "pasteStackReversed") as? Bool ?? false
-        keepPasteStackOpenBetweenPastes = UserDefaults.standard.object(forKey: "keepPasteStackOpenBetweenPastes") as? Bool ?? true
-        autoClosePasteStackWhenEmpty = UserDefaults.standard.object(forKey: "autoClosePasteStackWhenEmpty") as? Bool ?? true
-        pausePasteStackConsumption = UserDefaults.standard.object(forKey: "pausePasteStackConsumption") as? Bool ?? false
-        collapseDuplicatePasteStackItems = UserDefaults.standard.object(forKey: "collapseDuplicatePasteStackItems") as? Bool ?? true
-        perAppPasteModes = UserDefaults.standard.object(forKey: "perAppPasteModes") as? [String: String] ?? [:]
-        defaultPasteMode = PasteMode(rawValue: UserDefaults.standard.string(forKey: "defaultPasteMode") ?? "") ?? .standard
-        let savedTextBytes = UserDefaults.standard.object(forKey: "maxCaptureTextBytes") as? Int ?? 262_144
+        encryptHistory = ClipPreferences.current.object(forKey: "encryptHistory") as? Bool ?? false
+        pasteStackReversed = ClipPreferences.current.object(forKey: "pasteStackReversed") as? Bool ?? false
+        keepPasteStackOpenBetweenPastes = ClipPreferences.current.object(forKey: "keepPasteStackOpenBetweenPastes") as? Bool ?? true
+        autoClosePasteStackWhenEmpty = ClipPreferences.current.object(forKey: "autoClosePasteStackWhenEmpty") as? Bool ?? true
+        pausePasteStackConsumption = ClipPreferences.current.object(forKey: "pausePasteStackConsumption") as? Bool ?? false
+        collapseDuplicatePasteStackItems = ClipPreferences.current.object(forKey: "collapseDuplicatePasteStackItems") as? Bool ?? true
+        perAppPasteModes = ClipPreferences.current.object(forKey: "perAppPasteModes") as? [String: String] ?? [:]
+        defaultPasteMode = PasteMode(rawValue: ClipPreferences.current.string(forKey: "defaultPasteMode") ?? "") ?? .standard
+        let savedTextBytes = ClipPreferences.current.object(forKey: "maxCaptureTextBytes") as? Int ?? 262_144
         let normalizedTextBytes = Self.normalizedCaptureTextBytes(savedTextBytes)
         maxCaptureTextBytes = normalizedTextBytes
 
-        let savedImageBytes = UserDefaults.standard.object(forKey: "maxCaptureImageBytes") as? Int ?? 5_000_000
+        let savedImageBytes = ClipPreferences.current.object(forKey: "maxCaptureImageBytes") as? Int ?? 5_000_000
         let normalizedImageBytes = Self.normalizedCaptureImageBytes(savedImageBytes)
         maxCaptureImageBytes = normalizedImageBytes
-        autoOCRCapturedScreenshots = UserDefaults.standard.object(forKey: "autoOCRCapturedScreenshots") as? Bool ?? true
+        autoOCRCapturedScreenshots = ClipPreferences.current.object(forKey: "autoOCRCapturedScreenshots") as? Bool ?? true
         captureOCRLanguage = CaptureOCRLanguage.persistedValue(
-            UserDefaults.standard.string(forKey: "captureOCRLanguage") ?? ""
+            ClipPreferences.current.string(forKey: "captureOCRLanguage") ?? ""
         ) ?? .automatic
 
         if normalizedTextBytes != savedTextBytes {
-            UserDefaults.standard.set(normalizedTextBytes, forKey: "maxCaptureTextBytes")
+            ClipPreferences.current.set(normalizedTextBytes, forKey: "maxCaptureTextBytes")
         }
         if normalizedImageBytes != savedImageBytes {
-            UserDefaults.standard.set(normalizedImageBytes, forKey: "maxCaptureImageBytes")
+            ClipPreferences.current.set(normalizedImageBytes, forKey: "maxCaptureImageBytes")
         }
         if !showInDock, !showMenuBarIcon {
             showInDock = true
-            UserDefaults.standard.set(true, forKey: "showInDock")
+            ClipPreferences.current.set(true, forKey: "showInDock")
         }
         applyDockVisibility()
     }

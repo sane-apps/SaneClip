@@ -48,7 +48,6 @@ private final class PreviewSyncCoordinator: SyncCoordinator {
 }
 
 struct SaneClipTests {
-    private let screenshotOutputHintFile = URL(fileURLWithPath: "/tmp/saneclip_screenshot_dir.txt")
     private let renderBackdrop = Color(red: 0.06, green: 0.10, blue: 0.18)
 
     private func projectRootURL() -> URL {
@@ -484,6 +483,7 @@ struct SaneClipTests {
             appSource.range(of: "setupApp()", range: launchStart.lowerBound ..< appSource.endIndex)
         )
         let launchPrefix = appSource[launchStart.lowerBound ..< setupStart.lowerBound]
+        #expect(launchPrefix.contains("guard !ClipPreferences.isTestHost else { return }"))
         #expect(launchPrefix.contains("guard !terminateDuplicateIfNeeded() else { return }"))
         #expect(guardSource.contains("func applicationWillFinishLaunching"))
         #expect(guardSource.contains("_ = terminateDuplicateIfNeeded()"))
@@ -708,23 +708,61 @@ struct SaneClipTests {
         #expect(resolvedPackages.contains("\"revision\" : \"\(saneUIRevision)\""))
     }
 
-    @Test("Privileged app mover passes filesystem paths as AppleScript arguments")
-    func privilegedAppMoverDoesNotInterpolateFilesystemPaths() {
-        let hostilePath = #"/tmp/SaneClip\"; do shell script \"id\".app"#
-        let destinationPath = "/Applications/SaneClip.app"
-        let arguments = SaneAppMover.privilegedMoveArguments(
-            sourcePath: hostilePath,
-            destinationPath: destinationPath
-        )
+    #if !APP_STORE && !SETAPP
+        @Test("A first install leaves existing copies and links alone")
+        func applicationMoverRequiresFreeDestinations() throws {
+            let files = FileManager.default
+            let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try files.createDirectory(at: root, withIntermediateDirectories: false)
+            defer { try? files.removeItem(at: root) }
+            let candidates = SaneApplicationMover.destinationCandidates(
+                appBundleName: "SaneClip.app", homeDirectory: root.path,
+                systemApplicationsDirectory: root.appendingPathComponent("System").path
+            )
+            #expect(candidates.count == 2)
+            #expect(SaneAppMover.destinationsAreFree(candidates))
+            for candidate in candidates {
+                try files.createDirectory(at: candidate.url, withIntermediateDirectories: true)
+                let sentinel = candidate.url.appendingPathComponent("keep")
+                try Data([4, 2]).write(to: sentinel, options: .withoutOverwriting)
+                #expect(!SaneAppMover.destinationsAreFree(candidates))
+                #expect(try Data(contentsOf: sentinel) == Data([4, 2]))
+                try files.removeItem(at: candidate.url)
+                try files.createSymbolicLink(at: candidate.url, withDestinationURL: root.appendingPathComponent("absent"))
+                #expect(!SaneAppMover.destinationsAreFree(candidates))
+                #expect(try files.destinationOfSymbolicLink(atPath: candidate.url.path).hasSuffix("absent"))
+                try files.removeItem(at: candidate.url)
+            }
+            let code = try String(contentsOf: projectRootURL().appendingPathComponent("DirectDistributionSupport.swift"), encoding: .utf8)
+            #expect(code.contains("SaneApplicationMover.moveToApplicationsFolderIfNeeded(prompt: prompt)"))
+            for forbidden in ["removeItem(", "administrator privileges", "osascript", "/bin/rm"] {
+                #expect(!code.contains(forbidden))
+            }
+        }
+    #endif
 
-        #expect(arguments[0] == "-e")
-        #expect(arguments[1] == SaneAppMover.privilegedMoveScript)
-        #expect(arguments[2] == "--")
-        #expect(arguments[3] == hostilePath)
-        #expect(arguments[4] == destinationPath)
-        #expect(!SaneAppMover.privilegedMoveScript.contains(hostilePath))
-        #expect(SaneAppMover.privilegedMoveScript.contains("quoted form of sourcePath"))
-        #expect(SaneAppMover.privilegedMoveScript.contains("quoted form of destinationPath"))
+    @Test("The hosted process has an independent preferences domain")
+    @MainActor
+    func settingsCannotChangeTheInstalledCopy() throws {
+        #expect(ClipPreferences.isTestHost)
+        #expect(ClipPreferences.isIsolated)
+        let preferences = ClipPreferences.current
+        try #require(preferences !== UserDefaults.standard)
+        let key = "saneclip-fixture-" + UUID().uuidString
+        defer { preferences.removeObject(forKey: key) }
+        preferences.set(true, forKey: key)
+        #expect(ClipPreferences.current.bool(forKey: key))
+        #expect(UserDefaults.standard.object(forKey: key) == nil)
+        let manager = ClipboardManager()
+        #expect(manager.history.isEmpty)
+        #expect(manager.pasteStack.isEmpty)
+        #expect(manager.pinnedItems.isEmpty)
+        #expect(!manager.copyTextWithoutPaste("test only"))
+        let keychain = NonBlockingKeychainService.appLicenseKeychain()
+        try keychain.set(true, forKey: key)
+        defer { try? keychain.delete(key) }
+        #expect(try keychain.bool(forKey: key) == true)
+        #expect(try NonBlockingKeychainService.appLicenseKeychain().bool(forKey: key) == nil)
     }
 
     @Test("Release documentation uses the guarded end-to-end pipeline")
@@ -1508,7 +1546,7 @@ struct SaneClipTests {
     @Test("SettingsModel launch recovery keeps Dock visible when menu icon is hidden")
     @MainActor
     func settingsModelLaunchRecoveryKeepsDockVisible() {
-        let defaults = UserDefaults.standard
+        let defaults = ClipPreferences.current
         let originalMenu = defaults.object(forKey: "showMenuBarIcon")
         let originalDock = defaults.object(forKey: "showInDock")
         defer {
@@ -3486,12 +3524,6 @@ struct SaneClipTests {
             .trimmingCharacters(in: .whitespacesAndNewlines),
             !rawOutputDir.isEmpty {
             return rawOutputDir
-        }
-
-        if let hintedOutputDir = try? String(contentsOf: screenshotOutputHintFile, encoding: .utf8)
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-            !hintedOutputDir.isEmpty {
-            return hintedOutputDir
         }
 
         return nil

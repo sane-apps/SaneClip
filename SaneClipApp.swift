@@ -108,20 +108,23 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         let licenseService = LicenseService(
             appName: "SaneClip",
             purchaseBackend: .appStore(productID: "com.saneclip.app.pro.unlock"),
-            keychain: NonBlockingKeychainService.appLicenseKeychain()
+            keychain: NonBlockingKeychainService.appLicenseKeychain(),
+            userDefaults: ClipPreferences.current
         )
     #elseif SETAPP
         let licenseService = LicenseService(
             appName: "SaneClip",
             purchaseBackend: .setapp,
-            keychain: NonBlockingKeychainService.appLicenseKeychain()
+            keychain: NonBlockingKeychainService.appLicenseKeychain(),
+            userDefaults: ClipPreferences.current
         )
     #else
         let licenseService = LicenseService(
             appName: "SaneClip",
             checkoutURL: LicenseService.directCheckoutURL(appSlug: "saneclip"),
             keychain: NonBlockingKeychainService.appLicenseKeychain(),
-            proTrial: .init(storageKeyPrefix: "saneclip.pro_trial")
+            proTrial: .init(storageKeyPrefix: "saneclip.pro_trial"),
+            userDefaults: ClipPreferences.current
         )
     #endif
 
@@ -167,6 +170,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_: Notification) {
+        guard !ClipPreferences.isTestHost else { return }
         guard !terminateDuplicateIfNeeded() else { return }
         let isolatedAIQA = isIsolatedAIQAMode
         appLogger.info("SaneClip starting...")
@@ -177,9 +181,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
         #if !DEBUG && !APP_STORE && !SETAPP
             if !isolatedAIQA, SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
-                messageText: "Move to Applications?",
-                informativeText: "{appName} works best from your Applications folder. Move it there now? You may be asked for your password.",
-                moveButtonTitle: "Move to Applications",
+                messageText: "Install in Applications?",
+                informativeText: "Copy {appName} into Applications and open the installed copy? The original will stay where it is.",
+                moveButtonTitle: "Install in Applications",
                 cancelButtonTitle: "Not Now"
             )) { return }
         #endif

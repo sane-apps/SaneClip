@@ -130,6 +130,9 @@ struct KeychainHelper: Sendable {
     }
 
     private static var isKeychainBypassed: Bool {
+        #if os(macOS)
+            if ClipPreferences.isIsolated { return true }
+        #endif
 #if DEBUG
         if ProcessInfo.processInfo.environment["SANEAPPS_ENABLE_KEYCHAIN_IN_DEBUG"] != "1" {
             return true
@@ -140,9 +143,11 @@ struct KeychainHelper: Sendable {
     }
 
     private static var fallbackDefaults: UserDefaults {
-        // Keep no-keychain fallback data in SaneClip's standard defaults domain.
-        // Sandboxed macOS builds do not reliably persist arbitrary suite names here.
-        .standard
+        #if os(macOS)
+            ClipPreferences.current
+        #else
+            .standard
+        #endif
     }
 
     private static func fallbackKey(_ account: String) -> String {

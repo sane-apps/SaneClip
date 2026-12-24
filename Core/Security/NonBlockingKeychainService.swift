@@ -1,5 +1,6 @@
 import Foundation
 import SaneUI
+import os
 
 /// Wraps the shared SaneUI keychain so a SecurityServer stall can never hang
 /// the main thread at launch.
@@ -32,10 +33,21 @@ final class NonBlockingKeychainService: KeychainServiceProtocol, Sendable {
         self.timeout = timeout
     }
 
+    /// Sample sessions must never read, refresh or overwrite a real license.
+    private final class SessionKeychain: KeychainServiceProtocol, Sendable {
+        private let values = OSAllocatedUnfairLock(initialState: [String: String]())
+        func bool(forKey key: String) throws -> Bool? { values.withLock { $0[key].flatMap(Bool.init) } }
+        func string(forKey key: String) throws -> String? { values.withLock { $0[key] } }
+        func set(_ value: Bool, forKey key: String) throws { try set(String(value), forKey: key) }
+        func set(_ value: String, forKey key: String) throws { values.withLock { $0[key] = value } }
+        func delete(_ key: String) throws { values.withLock { $0[key] = nil } }
+    }
+
     /// App-default license keychain: the same backing store SaneUI uses when
     /// no keychain is injected, but safe to call on the main thread at launch.
     static func appLicenseKeychain(timeout: TimeInterval = 2.0) -> KeychainServiceProtocol {
-        NonBlockingKeychainService(
+        if ClipPreferences.isIsolated { return SessionKeychain() }
+        return NonBlockingKeychainService(
             wrapping: KeychainService(
                 service: Bundle.main.bundleIdentifier ?? "com.saneapps.saneclip"
             ),

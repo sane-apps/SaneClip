@@ -326,11 +326,6 @@ struct HistoryRenderTests {
         {
             return env
         }
-        let hint = URL(fileURLWithPath: "/tmp/saneclip_screenshot_dir.txt")
-        if let raw = try? String(contentsOf: hint, encoding: .utf8) {
-            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { return trimmed }
-        }
         return nil
     }
 

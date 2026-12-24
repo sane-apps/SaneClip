@@ -11,48 +11,48 @@ class ClipboardRulesManager {
     /// Strip tracking parameters from URLs (utm_*, fbclid, etc.)
     /// Default: true (existing behavior from ClipboardItem)
     var stripTrackingParams: Bool {
-        get { UserDefaults.standard.bool(forKey: "rule.stripTrackingParams") }
-        set { UserDefaults.standard.set(newValue, forKey: "rule.stripTrackingParams") }
+        get { ClipPreferences.current.bool(forKey: "rule.stripTrackingParams") }
+        set { ClipPreferences.current.set(newValue, forKey: "rule.stripTrackingParams") }
     }
 
     /// Automatically trim leading/trailing whitespace
     var autoTrimWhitespace: Bool {
-        get { UserDefaults.standard.bool(forKey: "rule.autoTrimWhitespace") }
-        set { UserDefaults.standard.set(newValue, forKey: "rule.autoTrimWhitespace") }
+        get { ClipPreferences.current.bool(forKey: "rule.autoTrimWhitespace") }
+        set { ClipPreferences.current.set(newValue, forKey: "rule.autoTrimWhitespace") }
     }
 
     /// Convert URL hosts to lowercase
     var lowercaseURLs: Bool {
-        get { UserDefaults.standard.bool(forKey: "rule.lowercaseURLs") }
-        set { UserDefaults.standard.set(newValue, forKey: "rule.lowercaseURLs") }
+        get { ClipPreferences.current.bool(forKey: "rule.lowercaseURLs") }
+        set { ClipPreferences.current.set(newValue, forKey: "rule.lowercaseURLs") }
     }
 
     /// Normalize line endings to Unix-style (LF)
     var normalizeLineEndings: Bool {
-        get { UserDefaults.standard.bool(forKey: "rule.normalizeLineEndings") }
-        set { UserDefaults.standard.set(newValue, forKey: "rule.normalizeLineEndings") }
+        get { ClipPreferences.current.bool(forKey: "rule.normalizeLineEndings") }
+        set { ClipPreferences.current.set(newValue, forKey: "rule.normalizeLineEndings") }
     }
 
     /// Remove duplicate spaces
     var removeDuplicateSpaces: Bool {
-        get { UserDefaults.standard.bool(forKey: "rule.removeDuplicateSpaces") }
-        set { UserDefaults.standard.set(newValue, forKey: "rule.removeDuplicateSpaces") }
+        get { ClipPreferences.current.bool(forKey: "rule.removeDuplicateSpaces") }
+        set { ClipPreferences.current.set(newValue, forKey: "rule.removeDuplicateSpaces") }
     }
 
     /// Strip only trailing newline(s) so pasting into a terminal doesn't run the
     /// command. Unlike `autoTrimWhitespace` (which strips all leading/trailing
     /// whitespace) this preserves leading indentation and internal blank lines.
     var stripTrailingNewline: Bool {
-        get { UserDefaults.standard.bool(forKey: "rule.stripTrailingNewline") }
-        set { UserDefaults.standard.set(newValue, forKey: "rule.stripTrailingNewline") }
+        get { ClipPreferences.current.bool(forKey: "rule.stripTrailingNewline") }
+        set { ClipPreferences.current.set(newValue, forKey: "rule.stripTrailingNewline") }
     }
 
     // MARK: - Initialization
 
     private init() {
         // Keep first-launch defaults aligned with Basic (all Pro rules off).
-        if UserDefaults.standard.object(forKey: "rule.stripTrackingParams") == nil {
-            UserDefaults.standard.set(false, forKey: "rule.stripTrackingParams")
+        if ClipPreferences.current.object(forKey: "rule.stripTrackingParams") == nil {
+            ClipPreferences.current.set(false, forKey: "rule.stripTrackingParams")
         }
     }
 

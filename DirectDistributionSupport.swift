@@ -3,92 +3,41 @@ import AppKit
 import SaneUI
 
 enum SaneAppMover {
-    struct Prompt: Sendable {
-        let messageText: String
-        let informativeText: String
-        let moveButtonTitle: String
-        let cancelButtonTitle: String
-    }
+    typealias Prompt = SaneApplicationMover.Prompt
 
-    private static var osascriptExecutableURL: URL {
-        URL(fileURLWithPath: "/usr/bin/osascript")
-    }
-
-    static let privilegedMoveScript = """
-    on run argv
-        if (count of argv) is not 2 then error "Expected source and destination paths"
-        set sourcePath to item 1 of argv
-        set destinationPath to item 2 of argv
-        do shell script "/bin/rm -rf " & quoted form of destinationPath & " && /bin/mv " & quoted form of sourcePath & " " & quoted form of destinationPath with administrator privileges
-    end run
-    """
-
-    static func privilegedMoveArguments(sourcePath: String, destinationPath: String) -> [String] {
-        ["-e", privilegedMoveScript, "--", sourcePath, destinationPath]
+    // An existing copy may be a Store installation, a different app with
+    // the same name, or a link. Only Finder should offer to replace it.
+    static func destinationsAreFree(
+        _ candidates: [SaneApplicationMover.DestinationCandidate],
+        fileManager: FileManager = .default
+    ) -> Bool {
+        !candidates.isEmpty && candidates.allSatisfy { candidate in
+            do {
+                _ = try fileManager.attributesOfItem(atPath: candidate.url.path)
+                return false
+            } catch let error as CocoaError {
+                return error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile
+            } catch {
+                return false
+            }
+        }
     }
 
     @MainActor
     @discardableResult
     static func moveToApplicationsFolderIfNeeded(prompt: Prompt) -> Bool {
-        if ProcessInfo.processInfo.environment["SANEAPPS_SKIP_MOVE_TO_APPLICATIONS"] == "1" ||
-            ProcessInfo.processInfo.arguments.contains("--sane-skip-app-move") {
+        guard !SaneApplicationMover.shouldSkipMove(),
+              !SaneInstallLocation.isInApplicationsDirectory(Bundle.main.bundlePath) else { return false }
+        let candidates = SaneApplicationMover.destinationCandidates(appBundleName: Bundle.main.bundleURL.lastPathComponent)
+        guard destinationsAreFree(candidates) else {
+            let alert = NSAlert()
+            alert.messageText = "Check your Applications folder"
+            alert.informativeText = "SaneClip couldn’t find a free installation location. To update an existing copy, use Check for Updates in that app or choose Replace in Finder."
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
             return false
         }
-
-        let appPath = Bundle.main.bundlePath
-        let appBundleName = URL(fileURLWithPath: appPath).lastPathComponent
-        guard !SaneInstallLocation.isInApplicationsDirectory(appPath) else { return false }
-
-        NSApp.activate()
-
-        let alert = NSAlert()
-        alert.messageText = prompt.messageText
-        alert.informativeText = prompt.informativeText.replacingOccurrences(of: "{appName}", with: appBundleName)
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: prompt.moveButtonTitle)
-        alert.addButton(withTitle: prompt.cancelButtonTitle)
-        guard alert.runModal() == .alertFirstButtonReturn else { return false }
-
-        let destinationPath = "/Applications/\(appBundleName)"
-        let fileManager = FileManager.default
-        var moved = false
-
-        do {
-            if fileManager.fileExists(atPath: destinationPath) {
-                try fileManager.removeItem(atPath: destinationPath)
-            }
-            try fileManager.moveItem(atPath: appPath, toPath: destinationPath)
-            moved = true
-        } catch {
-            moved = false
-        }
-
-        if !moved {
-            let osa = Process()
-            osa.executableURL = osascriptExecutableURL
-            osa.arguments = privilegedMoveArguments(sourcePath: appPath, destinationPath: destinationPath)
-            do {
-                try osa.run()
-                osa.waitUntilExit()
-                guard osa.terminationStatus == 0 else { return false }
-            } catch {
-                return false
-            }
-        }
-
-        do {
-            let task = Process()
-            task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-            task.arguments = ["-n", destinationPath]
-            try task.run()
-            task.waitUntilExit()
-            guard task.terminationStatus == 0 else { return false }
-        } catch {
-            return false
-        }
-
-        NSApp.terminate(nil)
-        return true
+        return SaneApplicationMover.moveToApplicationsFolderIfNeeded(prompt: prompt)
     }
 }
 

@@ -200,7 +200,11 @@
         }
 
         convenience override init() {
-            self.init(isolatedAIQAMode: Self.isIsolatedAIQAModeEnabled())
+            #if os(macOS)
+                self.init(isolatedAIQAMode: ClipPreferences.isIsolated)
+            #else
+                self.init(isolatedAIQAMode: Self.isIsolatedAIQAModeEnabled())
+            #endif
         }
 
         func startSync() {

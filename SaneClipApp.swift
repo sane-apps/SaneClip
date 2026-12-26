@@ -206,12 +206,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         allowQuitWhileSheetIsOpen()
 
         #if !DEBUG && !APP_STORE && !SETAPP
-            if !isolatedAIQA, SaneAppMover.moveToApplicationsFolderIfNeeded(prompt: .init(
-                messageText: "Install in Applications?",
-                informativeText: "Copy {appName} into Applications and open the installed copy? The original will stay where it is.",
-                moveButtonTitle: "Install in Applications",
-                cancelButtonTitle: "Not Now"
-            )) { return }
+            SaneAppMover.showInstallGuidanceIfNeeded(isolated: isolatedAIQA)
         #endif
 
         #if !APP_STORE && !SETAPP

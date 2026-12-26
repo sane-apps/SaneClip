@@ -477,11 +477,37 @@
             seededRecordCount > 0 ? .waitForAutomaticSend : .none
         }
 
+        private static var historyReadable: Bool {
+            #if os(macOS)
+                guard let manager = ClipboardManager.shared else { return false }
+                return manager.unreadableHistory == nil
+            #else
+                return true
+            #endif
+        }
+
+        #if os(macOS)
+            func historyBecameReadable() {
+                guard isSyncEnabled, let syncEngine else { return }
+                if seedDeferredForHistory { queueInitialLocalSeedIfNeeded() }
+                if !syncEngine.state.pendingRecordZoneChanges.isEmpty {
+                    Task { await self.syncNow() }
+                }
+            }
+        #endif
+
+        private var seedDeferredForHistory = false
+
         @discardableResult
         private func queueInitialLocalSeedIfNeeded() -> Int {
             guard awaitingInitialZoneBootstrap,
                   let syncEngine else { return 0 }
 
+            guard Self.historyReadable else {
+                seedDeferredForHistory = true
+                return 0
+            }
+            seedDeferredForHistory = false
             let pendingRecordNames = Set(
                 Self.pendingSaveRecordIDs(from: syncEngine.state.pendingRecordZoneChanges).map(\.recordName)
             )
@@ -625,27 +651,33 @@
             _ filtered: [CKSyncEngine.PendingRecordZoneChange],
             waiting: inout Set<CKRecord.ID>,
             seeding: inout Bool,
+            historyReadable: Bool = true,
             build: (CKRecord.ID) throws -> CKRecord?,
             remove: ([CKSyncEngine.PendingRecordZoneChange]) -> Void
         ) -> ([CKSyncEngine.PendingRecordZoneChange], [CKRecord.ID: CKRecord], [CKRecord.ID]) {
+            guard historyReadable else { return ([], [:], []) }
             var records: [CKRecord.ID: CKRecord] = [:]
             var missingRecordIDs: [CKRecord.ID] = []
             for change in filtered {
                 if case let .saveRecord(recordID) = change {
-                    if let record = try? build(recordID) {
-                        records[recordID] = record
-                    } else {
-                        missingRecordIDs.append(recordID)
+                    do {
+                        if let record = try build(recordID) {
+                            records[recordID] = record
+                        } else {
+                            missingRecordIDs.append(recordID)
+                        }
+                    } catch {
+                        // A temporary encryption failure is not a missing clip. Leave it queued.
+                        continue
                     }
                 }
             }
-            guard !missingRecordIDs.isEmpty else { return (filtered, records, []) }
-
-            // A nil record won't produce a sent event. Retire its save in both queues now.
-            let skipped = missingRecordIDs.map { CKSyncEngine.PendingRecordZoneChange.saveRecord($0) }
-            remove(skipped)
-            waiting.subtract(missingRecordIDs)
-            if waiting.isEmpty { seeding = false }
+            if !missingRecordIDs.isEmpty {
+                // Only confirmed missing saves can leave both queues.
+                remove(missingRecordIDs.map { .saveRecord($0) })
+                waiting.subtract(missingRecordIDs)
+                if waiting.isEmpty { seeding = false }
+            }
             let pending = filtered.filter { change in
                 guard case let .saveRecord(id) = change else { return true }
                 return records[id] != nil
@@ -664,6 +696,7 @@
                 var seeding = self.isInitialLocalSeedPending
                 let batch = Self.prepareUploads(
                     filtered, waiting: &self.pendingRecordIDs, seeding: &seeding,
+                    historyReadable: Self.historyReadable,
                     build: self.buildRecordForID,
                     remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
                 )

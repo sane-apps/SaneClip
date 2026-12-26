@@ -2934,6 +2934,7 @@ class ClipboardManager {
                 pasteStack += newStack
                 savePasteStack()
                 saveHistory()
+                resumeSyncAfterHistoryRecovery()
                 logger.info("Saved history opened again")
             }
 
@@ -2977,7 +2978,15 @@ class ClipboardManager {
         self.unreadableHistory = nil
         saveHistory()
         savePasteStack()
+        resumeSyncAfterHistoryRecovery()
         return true
+    }
+
+    private func resumeSyncAfterHistoryRecovery() {
+        #if ENABLE_SYNC
+            guard !usesIsolatedStorage, Self.shared === self else { return }
+            SyncCoordinator.shared.historyBecameReadable()
+        #endif
     }
 
     /// Thumbnail for RAM when the JPEG is missing. Returns the original image

@@ -709,6 +709,26 @@ struct SaneClipTests {
     }
 
     #if !APP_STORE && !SETAPP
+        @Test("Both Finder guidance choices return to setup without copying or opening an installed app")
+        @MainActor
+        func finderGuidanceContinues() {
+            for free in [true, false] {
+                for choice: NSApplication.ModalResponse in [.alertFirstButtonReturn, .alertSecondButtonReturn, .abort] {
+                    var revealed = false
+                    var presented = false
+                    SaneAppMover.showGuidance(destinationFree: free, present: { alert in
+                        presented = true
+                        #expect(alert.buttons.map { $0.title } == ["Show in Finder", "Not Now"])
+                        #expect(alert.informativeText.contains("drag SaneClip into Applications"))
+                        #expect(alert.informativeText.contains("If SaneClip is already there") == !free)
+                        return choice
+                    }, reveal: { revealed = true })
+                    #expect(presented)
+                    #expect(revealed == (choice == .alertFirstButtonReturn))
+                }
+            }
+        }
+
         @Test("A first install leaves existing copies and links alone")
         func applicationMoverRequiresFreeDestinations() throws {
             let files = FileManager.default
@@ -734,7 +754,7 @@ struct SaneClipTests {
                 try files.removeItem(at: candidate.url)
             }
             let code = try String(contentsOf: projectRootURL().appendingPathComponent("DirectDistributionSupport.swift"), encoding: .utf8)
-            #expect(code.contains("SaneApplicationMover.moveToApplicationsFolderIfNeeded(prompt: prompt)"))
+            #expect(!code.contains("SaneApplicationMover.moveToApplicationsFolderIfNeeded"))
             for forbidden in ["removeItem(", "administrator privileges", "osascript", "/bin/rm"] {
                 #expect(!code.contains(forbidden))
             }

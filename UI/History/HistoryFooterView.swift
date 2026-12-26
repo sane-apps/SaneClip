@@ -65,14 +65,20 @@ struct HistoryFooterView: View {
         !isPro && licenseService != nil
     }
 
+    static func itemCountText(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 item") : String(localized: "\(count) items")
+    }
+
     private var itemCountLabel: some View {
         HStack(spacing: 6) {
-            Text("\(clipboardManager.history.count) items")
+            Text(Self.itemCountText(clipboardManager.history.count))
                 .font(.subheadline)
                 .foregroundStyle(.primary.opacity(0.85))
                 .lineLimit(1)
                 .fixedSize()
-                .accessibilityLabel("\(clipboardManager.history.count) clipboard items")
+                .accessibilityLabel(clipboardManager.history.count == 1
+                    ? Text("1 clipboard item")
+                    : Text("\(clipboardManager.history.count) clipboard items"))
 
             if hasScopedView {
                 Text("(\(shownCount) shown)")

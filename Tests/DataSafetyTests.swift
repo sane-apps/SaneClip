@@ -506,6 +506,56 @@ struct DataSafetyTests {
     // MARK: - H3
 
     #if ENABLE_SYNC
+        @Test("A failed build keeps both upload queues and the first seed. Launch prompts cannot stop setup.")
+        func directReleaseRegressions() throws {
+            let id = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            var queue: [CKSyncEngine.PendingRecordZoneChange] = [.saveRecord(id)]
+            var waiting: Set<CKRecord.ID> = [id]
+            var seeding = true
+            let batch = SyncCoordinator.prepareUploads(
+                queue, waiting: &waiting, seeding: &seeding,
+                build: { _ in throw CocoaError(.fileReadNoPermission) },
+                remove: { changes in queue.removeAll { changes.contains($0) } }
+            )
+            #expect(batch.0.isEmpty && batch.2.isEmpty)
+            #expect(queue == [.saveRecord(id)])
+            #expect(waiting == [id])
+            #expect(seeding)
+
+            let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            func source(_ path: String) throws -> String {
+                try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            }
+            let launch = try source("SaneClipApp.swift")
+            #expect(!launch.contains("SaneAppMover.moveToApplicationsFolderIfNeeded"))
+            let install = try source("DirectDistributionSupport.swift")
+            #expect(install.contains("Show in Finder"))
+            #expect(!install.contains("SaneApplicationMover.moveToApplicationsFolderIfNeeded"))
+            let sync = try source("Core/Sync/SyncCoordinator.swift")
+            #expect(sync.contains("guard historyReadable"))
+            #expect(sync.contains("guard Self.historyReadable"))
+            #expect(HistoryFooterView.itemCountText(1) == "1 item")
+            #expect(HistoryFooterView.itemCountText(2) == "2 items")
+            #expect(HistoryFooterView.itemCountText(0) == "0 items")
+        }
+
+        @Test("Unreadable history pauses saves and deletes without retiring the first upload")
+        func unreadableUploadWaits() {
+            let id = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let deleted = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let queue: [CKSyncEngine.PendingRecordZoneChange] = [.saveRecord(id), .deleteRecord(deleted)]
+            var waiting: Set<CKRecord.ID> = [id]
+            var seeding = true
+            let batch = SyncCoordinator.prepareUploads(
+                queue, waiting: &waiting, seeding: &seeding, historyReadable: false,
+                build: { _ in Issue.record("Tried to read unavailable history"); return nil },
+                remove: { _ in Issue.record("Removed pending changes") }
+            )
+            #expect(batch.0.isEmpty && batch.1.isEmpty && batch.2.isEmpty)
+            #expect(waiting == [id])
+            #expect(seeding)
+        }
+
         @Test("A missing upload leaves both queues without dropping valid saves or deletes")
         func missingUploadLeavesBothQueues() {
             let missing = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)

@@ -3,8 +3,6 @@ import AppKit
 import SaneUI
 
 enum SaneAppMover {
-    typealias Prompt = SaneApplicationMover.Prompt
-
     // An existing copy may be a Store installation, a different app with
     // the same name, or a link. Only Finder should offer to replace it.
     static func destinationsAreFree(
@@ -23,21 +21,36 @@ enum SaneAppMover {
         }
     }
 
+    // The sandbox cannot install to /Applications. Finder handles conflicts and permissions.
     @MainActor
-    @discardableResult
-    static func moveToApplicationsFolderIfNeeded(prompt: Prompt) -> Bool {
-        guard !SaneApplicationMover.shouldSkipMove(),
-              !SaneInstallLocation.isInApplicationsDirectory(Bundle.main.bundlePath) else { return false }
-        let candidates = SaneApplicationMover.destinationCandidates(appBundleName: Bundle.main.bundleURL.lastPathComponent)
-        guard destinationsAreFree(candidates) else {
-            let alert = NSAlert()
-            alert.messageText = "Check your Applications folder"
-            alert.informativeText = "SaneClip couldn’t find a free installation location. To update an existing copy, use Check for Updates in that app or choose Replace in Finder."
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
-            return false
-        }
-        return SaneApplicationMover.moveToApplicationsFolderIfNeeded(prompt: prompt)
+    static func showInstallGuidanceIfNeeded(isolated: Bool) {
+        let app = Bundle.main.bundleURL
+        let preview = isolated && ProcessInfo.processInfo.arguments.contains("--preview-install-guidance")
+        guard preview || (!isolated && !SaneApplicationMover.shouldSkipMove() &&
+            !SaneInstallLocation.isInApplicationsDirectory(app.path)) else { return }
+
+        let candidates = SaneApplicationMover.destinationCandidates(appBundleName: app.lastPathComponent)
+        showGuidance(
+            destinationFree: preview || destinationsAreFree(candidates),
+            present: { $0.runModal() },
+            reveal: { NSWorkspace.shared.activateFileViewerSelecting([app]) }
+        )
+    }
+
+    @MainActor
+    static func showGuidance(
+        destinationFree: Bool,
+        present: (NSAlert) -> NSApplication.ModalResponse,
+        reveal: () -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = "Move SaneClip to Applications"
+        alert.informativeText = destinationFree
+            ? "In Finder, drag SaneClip into Applications. Then open it from there to get updates."
+            : "Check Applications in Finder first. If SaneClip is already there, open that copy and choose Check for Updates. Otherwise, drag SaneClip into Applications."
+        alert.addButton(withTitle: "Show in Finder")
+        alert.addButton(withTitle: "Not Now").keyEquivalent = "\u{1b}"
+        if present(alert) == .alertFirstButtonReturn { reveal() }
     }
 }
 

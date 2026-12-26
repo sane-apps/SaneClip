@@ -253,6 +253,7 @@ class ClipboardManager {
     private let persistenceEnabled: Bool
     /// Test-only root. Production stays on Application Support.
     private let storageDirectoryOverride: URL?
+    private let pinDefaults: UserDefaults?
     private var usesIsolatedStorage: Bool { storageDirectoryOverride != nil || isIsolatedAIQAMode }
     private let logger = Logger(subsystem: "com.saneclip.app", category: "ClipboardManager")
 
@@ -294,13 +295,27 @@ class ClipboardManager {
     // Security: Bundle IDs to ignore (password managers)
     private let ignoredBundleIDs = ClipboardManager.knownPasswordManagerBundleIDs
 
+    // Only normal installs use the customer's pins. Never resolve them in QA.
+    static func pinPreferences(
+        testHost: Bool, scratch: Bool, isolated: Bool, injected: UserDefaults?
+    ) -> UserDefaults? {
+        guard !isolated else { return nil }
+        if testHost { return scratch && injected !== UserDefaults.standard ? injected : nil }
+        return scratch ? nil : .standard
+    }
+
     init(
         startMonitoring: Bool = true,
         loadPersistedState: Bool = true,
         persistenceEnabled: Bool = true,
         storageDirectory: URL? = nil,
-        isolatedAIQAMode: Bool = false
+        isolatedAIQAMode: Bool = false,
+        testPinDefaults: UserDefaults? = nil
     ) {
+        pinDefaults = Self.pinPreferences(
+            testHost: ClipPreferences.isTestHost, scratch: storageDirectory != nil,
+            isolated: isolatedAIQAMode, injected: testPinDefaults
+        )
         self.isIsolatedAIQAMode = isolatedAIQAMode
         let allowStorage = !ClipPreferences.isTestHost || storageDirectory != nil
         self.persistenceEnabled = !isolatedAIQAMode && allowStorage && persistenceEnabled
@@ -2711,9 +2726,9 @@ class ClipboardManager {
             historySaveCount += 1
 
             // Isolated test storage must not rewrite the customer's pin list.
-            if !usesIsolatedStorage {
+            if let pinDefaults {
                 let pinnedIDs = pinnedItems.map(\.id.uuidString)
-                UserDefaults.standard.set(pinnedIDs, forKey: "pinnedItemIDs")
+                pinDefaults.set(pinnedIDs, forKey: "pinnedItemIDs")
             }
 
             // Drop full-res bitmaps from RAM now that disk assets are durable.
@@ -2907,7 +2922,7 @@ class ClipboardManager {
             history = Self.uniqued(newClips + loaded)
 
             // Restore pinned items from saved IDs, in the customer's order. Isolated tests keep their own pins.
-            if !usesIsolatedStorage, let pinnedIDs = UserDefaults.standard.stringArray(forKey: "pinnedItemIDs") {
+            if let pinnedIDs = pinDefaults?.stringArray(forKey: "pinnedItemIDs") {
                 pinnedItems = Self.uniqued(newPins + Self.items(withSavedIDs: pinnedIDs, in: history))
             }
 

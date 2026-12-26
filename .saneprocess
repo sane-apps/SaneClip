@@ -15,8 +15,8 @@ tests:
 release:
   upgrade_path_test:
     scheme: SaneClip
-    test_selector: SaneClipTests/NonBlockingKeychainServiceTests/paidCacheSurvivesUpgradeAndUnavailableKeychain()
-    from_version: "2.3.24"
+    test_selector: SaneClipTests/DataSafetyTests/upgradeFrom2329()
+    from_version: "2.3.29"
     timeout_seconds: 180
     unsigned_tests: true
   team_id: M78L6FXD48

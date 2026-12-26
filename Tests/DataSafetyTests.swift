@@ -100,6 +100,125 @@ struct DataSafetyTests {
         Set((try? FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("images").path)) ?? [])
     }
 
+    @Test("Only production uses standard pins and scratch tests require private defaults")
+    func pinPreferencesStaySeparated() throws {
+        let suite = "tests.pin-domain." + UUID().uuidString
+        let privateStore = try #require(UserDefaults(suiteName: suite))
+        defer { privateStore.removePersistentDomain(forName: suite) }
+        for hosted in [false, true] {
+            for scratch in [false, true] {
+                for isolated in [false, true] {
+                    for injected: UserDefaults? in [nil, privateStore, UserDefaults.standard] {
+                        let selected = ClipboardManager.pinPreferences(
+                            testHost: hosted, scratch: scratch, isolated: isolated, injected: injected
+                        )
+                        if !hosted && !scratch && !isolated {
+                            #expect(selected === UserDefaults.standard)
+                        } else if hosted && scratch && !isolated && injected === privateStore {
+                            #expect(selected === privateStore)
+                        } else {
+                            #expect(selected == nil)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("2.3.29 plain and encrypted customer data survives expiry, save and reopen")
+    func upgradeFrom2329() throws {
+        try #require(ClipPreferences.isTestHost && ClipPreferences.isIsolated)
+        let account = KeychainHelper.historyEncryptionKeyAccount
+        let saved = KeychainHelper.load(account: account)
+        let defaults = ClipPreferences.current
+        let keys = ["openHistoryAtCursor", "rule.autoTrimWhitespace", "encryptHistory"]
+        let prior = keys.map { defaults.object(forKey: $0) }
+        defer {
+            KeychainHelper.delete(account: account)
+            if let saved { KeychainHelper.save(data: saved, account: account) }
+            for (key, value) in zip(keys, prior) { defaults.set(value, forKey: key) }
+        }
+        let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("scripts/fixtures/upgrade2329")
+        for variant in ["plain", "sealed"] {
+            try withFolder { scratch in
+                let folder = scratch.appendingPathComponent(variant)
+                try FileManager.default.copyItem(at: base.appendingPathComponent(variant), to: folder)
+                func bytes(_ path: String) throws -> Data { try Data(contentsOf: folder.appendingPathComponent(path)) }
+                let prefs = try #require(try JSONSerialization.jsonObject(with: bytes("prefs.json")) as? [String: Any])
+                let name = "tests.pins." + UUID().uuidString
+                let pins = try #require(UserDefaults(suiteName: name))
+                defer { pins.removePersistentDomain(forName: name) }
+                pins.setPersistentDomain(prefs, forName: name)
+                for key in keys { defaults.set(prefs[key], forKey: key) }
+                let encrypted = variant == "sealed"
+                let original = try bytes("history.json")
+                @MainActor func openHistory() -> ClipboardManager {
+                    ClipboardManager(startMonitoring: false, storageDirectory: folder, testPinDefaults: pins)
+                }
+                SettingsModel.shared.encryptHistory = encrypted
+                if encrypted {
+                    KeychainHelper.delete(account: account)
+                    let locked = openHistory()
+                    try #require(locked.unreadableHistory != nil)
+                    locked.history.append(ClipboardItem(content: .text("temporary")))
+                    locked.saveHistory()
+                    #expect(locked.historySaveCount == 0)
+                    #expect(try bytes("history.json") == original)
+                    #expect(!KeychainHelper.exists(account: account))
+                    try #require(KeychainHelper.save(data: Data(0..<32), account: account))
+                }
+                let json = encrypted ? try HistoryEncryption.decrypt(original) : original
+                let rows = try JSONDecoder().decode([SavedClipboardItem].self, from: json)
+                try #require(rows.count == 75)
+                let expectedPins = [71, 6, 0].map { rows[$0].id }
+                let snippets = try JSONDecoder().decode([Snippet].self, from: bytes("snippets.json"))
+                try #require(snippets.count == 1 && snippets[0].template == "Hello {{name}}")
+                let files = try ["images", "thumbnails"].flatMap { part in
+                    try FileManager.default.contentsOfDirectory(at: folder.appendingPathComponent(part), includingPropertiesForKeys: nil)
+                }.map { ($0, try Data(contentsOf: $0)) }
+                try #require(files.count == 4)
+                for pass in 0...1 {
+                    let settings = SettingsModel()
+                    #expect(settings.openHistoryAtCursor && settings.encryptHistory == encrypted)
+                    #expect(ClipboardRulesManager.shared.autoTrimWhitespace)
+                    let manager = openHistory()
+                    manager.licenseService = try expiredTrial()
+                    try #require(manager.history.count == 75)
+                    #expect(manager.pinnedItems.map(\.id) == expectedPins)
+                    for (i, item) in manager.history.enumerated() {
+                        #expect(item.id == rows[i].id && item.title == "Title \(i)")
+                        #expect(item.timestamp == Date(timeIntervalSince1970: 1780000000 - Double(i)))
+                        #expect(item.sourceAppName == "Fixture" && item.sourceAppBundleID == "example.fixture")
+                        #expect(item.pasteCount == 3 && item.tags == ["One", "Two"])
+                        #expect(item.note == "Saved note" && item.collection == "Archive")
+                        if i == 5 || i == 71 {
+                            let image = try #require(manager.fullResolutionImage(for: item))
+                            #expect(image.size.width > 200 && item.ocrText == "Picture")
+                        } else {
+                            guard case let .text(text) = item.content else {
+                                Issue.record("Missing text at \(i)")
+                                continue
+                            }
+                            #expect(text == "Item \(i)")
+                        }
+                    }
+                    for (path, data) in files { #expect(try Data(contentsOf: path) == data) }
+                    let store = SnippetManager(isolated: false, storageDirectory: folder)
+                    #expect(store.snippets == snippets)
+                    if pass == 0 {
+                        store.update(snippets[0])
+                        let saves = manager.historySaveCount
+                        manager.saveHistory()
+                        #expect(manager.historySaveCount == saves + 1)
+                        #expect(try HistoryEncryption.isEncrypted(bytes("history.json")) == encrypted)
+                    }
+                }
+            }
+        }
+        try NonBlockingKeychainServiceTests().paidCacheSurvivesUpgradeAndUnavailableKeychain()
+    }
+
     // MARK: - C1
 
     @Test("Basic keeps the newest picture when all 50 older clips are pinned")

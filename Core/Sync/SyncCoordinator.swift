@@ -884,27 +884,23 @@
                     deviceName: deviceName
                 )
 
-                let canUseHistoryEncryption = Self.shouldEncryptSyncedContent(
-                    isProEligible: manager.licenseService?.isPro == true
-                )
-                return try SyncDataModel.encode(shared, encrypt: canUseHistoryEncryption)
+                return try SyncDataModel.encode(shared, encrypt: Self.shouldEncryptSyncedContent())
             #else
                 guard let itemID = UUID(uuidString: recordID.recordName),
                       let item = pendingIOSItemsByID[itemID]
                 else {
                     return nil
                 }
-                return try SyncDataModel.encode(item, encrypt: Self.shouldEncryptSyncedContent(isProEligible: true))
+                return try SyncDataModel.encode(item, encrypt: Self.shouldEncryptSyncedContent())
             #endif
         }
 
         nonisolated static let encryptHistoryKey = "encryptHistory"
 
         nonisolated static func shouldEncryptSyncedContent(
-            isProEligible: Bool,
             defaults: UserDefaults = .standard
         ) -> Bool {
-            isProEligible && (defaults.object(forKey: encryptHistoryKey) as? Bool ?? false)
+            defaults.bool(forKey: encryptHistoryKey)
         }
 
         // MARK: - Handle Database Changes

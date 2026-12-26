@@ -62,7 +62,7 @@ enum PasteMode: String, CaseIterable {
 
     var description: String {
         switch self {
-        case .standard: "Paste with original formatting"
+        case .standard: "Paste the saved clip"
         case .plain: "Always strip formatting"
         case .smart: "Auto-detect: code→plain, URL→cleaned, else→standard"
         }

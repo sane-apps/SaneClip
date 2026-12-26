@@ -718,6 +718,63 @@ struct DataSafetyTests {
         }
     }
 
+    @Test("Expiry and unavailable licensing cannot turn off saved privacy choices")
+    func licenseIndependentPrivacy() async throws {
+        let previous = ClipboardManager.shared
+        let locked = SettingsModel.shared.requireTouchID
+        let manager = ClipboardManager(startMonitoring: false, loadPersistedState: false, persistenceEnabled: false)
+        ClipboardManager.shared = manager
+        defer {
+            SettingsModel.shared.requireTouchID = locked
+            ClipboardManager.shared = previous
+        }
+        let suite = "tests.privacy.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "encryptHistory")
+        SettingsModel.shared.requireTouchID = true
+        for license in [nil, try expiredTrial(), try pro()] {
+            manager.licenseService = license
+            #if ENABLE_SYNC
+                #expect(SyncCoordinator.shouldEncryptSyncedContent(defaults: defaults))
+            #endif
+            var requested = false
+            do {
+                try await IntentSecurityGate.verifyHistoryAccess {
+                    requested = true
+                    throw CancellationError()
+                }
+                Issue.record("Shortcut ignored the saved lock")
+            } catch is CancellationError {}
+            #expect(requested)
+            let commands: [URLSchemeCommand] = [.copy(text: "Sample"), .paste(index: 0), .clear, .snippet(name: "Test", values: [:])]
+            for command in commands {
+                var attempts = 0
+                let allowed = URLSchemeHandler.authorize(command) {
+                    attempts += 1
+                    return false
+                }
+                #expect(!allowed)
+                #expect(attempts == 1)
+            }
+        }
+    }
+
+    @Test("Privacy checks precede history access and invalid URLs stay out of logs")
+    func privacyPaths() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        let intents = try source("Core/Intents/SaneClipIntents.swift")
+        let urls = try source("Core/URLScheme/URLSchemeHandler.swift")
+        #expect(intents.components(separatedBy: "try await IntentSecurityGate.verifyHistoryAccess()").count == 7)
+        #expect(intents.components(separatedBy: "enum IntentSecurityGate").last?.contains(".isPro") == false)
+        #expect(!urls.contains(#"unrecognized URL: \(url)"#))
+        #expect(!urls.contains("ClipboardManager.shared?.licenseService?.isPro"))
+        #expect(!PasteMode.standard.description.contains("original formatting"))
+    }
+
     // MARK: - H8
 
     @Test("H8: a backup carries pictures and pins to a new Mac at full size")

@@ -12360,55 +12360,55 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste with original formatting"
+            "value": "Paste the saved clip"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit ursprünglicher Formatierung einfügen"
+            "value": "Gespeicherten Eintrag einfügen"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coller avec la mise en forme d'origine"
+            "value": "Coller l’élément enregistré"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pegar con el formato original"
+            "value": "Pegar el elemento guardado"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incolla con la formattazione originale"
+            "value": "Incolla l’elemento salvato"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Colar com a formatação original"
+            "value": "Colar o item salvo"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "元の書式のままペースト"
+            "value": "保存したクリップをペースト"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "保留原始格式粘贴"
+            "value": "粘贴已保存的剪贴项"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "원본 서식으로 붙여넣기"
+            "value": "저장된 클립 붙여넣기"
           }
         }
       }

@@ -1258,14 +1258,13 @@ struct SaneClipTests {
                 defaults.removePersistentDomain(forName: suiteName)
             }
 
-            #expect(!SyncCoordinator.shouldEncryptSyncedContent(isProEligible: true, defaults: defaults))
+            #expect(!SyncCoordinator.shouldEncryptSyncedContent(defaults: defaults))
 
             defaults.set(true, forKey: SyncCoordinator.encryptHistoryKey)
-            #expect(SyncCoordinator.shouldEncryptSyncedContent(isProEligible: true, defaults: defaults))
-            #expect(!SyncCoordinator.shouldEncryptSyncedContent(isProEligible: false, defaults: defaults))
+            #expect(SyncCoordinator.shouldEncryptSyncedContent(defaults: defaults))
 
             defaults.set(false, forKey: SyncCoordinator.encryptHistoryKey)
-            #expect(!SyncCoordinator.shouldEncryptSyncedContent(isProEligible: true, defaults: defaults))
+            #expect(!SyncCoordinator.shouldEncryptSyncedContent(defaults: defaults))
         }
     #endif
 

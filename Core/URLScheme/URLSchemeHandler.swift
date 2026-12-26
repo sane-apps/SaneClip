@@ -158,20 +158,11 @@ final class URLSchemeHandler {
     @discardableResult
     func handle(_ url: URL) -> Bool {
         guard let command = Self.parseCommand(url) else {
-            print("URLSchemeHandler: Invalid or unrecognized URL: \(url)")
+            print("URLSchemeHandler: Invalid or unrecognized URL")
             return false
         }
 
-        // Destructive commands require Touch ID or the device password for Pro
-        // users who enabled history protection.
-        if command.requiresConfirmation,
-           ClipboardManager.shared?.licenseService?.isPro == true,
-           SettingsModel.shared.requireTouchID {
-            guard authenticateSync() else {
-                print("URLSchemeHandler: Touch ID authentication failed")
-                return false
-            }
-        }
+        guard Self.authorize(command, authenticate: authenticateSync) else { return false }
 
         switch command {
         case let .paste(index):
@@ -189,6 +180,11 @@ final class URLSchemeHandler {
         case let .copy(text):
             return handleCopy(text: text)
         }
+    }
+
+    // Search, export and history use the app delegate's gate before presenting content.
+    static func authorize(_ command: URLSchemeCommand, authenticate: () -> Bool) -> Bool {
+        !command.requiresConfirmation || !SettingsModel.shared.requireTouchID || authenticate()
     }
 
     // MARK: - Biometric Authentication
@@ -298,7 +294,7 @@ final class URLSchemeHandler {
         guard let snippet = snippetManager.snippets.first(where: {
             $0.name.lowercased() == name.lowercased()
         }) else {
-            print("URLSchemeHandler: Snippet '\(name)' not found")
+            print("URLSchemeHandler: Snippet not found")
             return false
         }
 

@@ -255,15 +255,15 @@ enum IntentError: Error, CustomLocalizedStringResourceConvertible {
     }
 }
 
-private enum IntentSecurityGate {
+enum IntentSecurityGate {
     @MainActor
-    static func verifyHistoryAccess() async throws {
-        guard ClipboardManager.shared?.licenseService?.isPro == true,
-              SettingsModel.shared.requireTouchID
-        else {
-            return
-        }
+    static func verifyHistoryAccess(authenticate: @MainActor () async throws -> Void = authenticateOwner) async throws {
+        guard SettingsModel.shared.requireTouchID else { return }
+        try await authenticate()
+    }
 
+    @MainActor
+    private static func authenticateOwner() async throws {
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {

@@ -579,7 +579,7 @@ enum SaneClipSettingsCopy {
     static func pasteModeDescription(_ mode: PasteMode) -> String {
         switch mode {
         case .standard:
-            return String(localized: "saneclip.settings.appearance.paste_mode.standard_description", defaultValue: "Paste with original formatting")
+            return String(localized: "saneclip.settings.appearance.paste_mode.standard_description", defaultValue: "Paste the saved clip")
         case .plain:
             return String(localized: "saneclip.settings.appearance.paste_mode.plain_description", defaultValue: "Always strip formatting")
         case .smart:

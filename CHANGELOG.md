@@ -11,10 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Ending your trial or losing access to your license no longer cuts your history down to 50 clips.
 - If the trial ends while SaneClip is open, it keeps saving clips until you quit. You need Pro when you reopen it. At 50 clips or more, each new distinct clip can replace the oldest unprotected one. Pinned clips, clips in the Paste Stack and clips waiting to upload stay put. If all older clips are protected, the new clip stays too. App Store Basic uses the same replacement rule.
 - History encryption and the Touch ID lock stay on after your trial if you enabled them. This includes encryption before iCloud uploads and the history lock in Shortcuts and URL commands. Turning on either protection clears saved widget previews.
+- With the Touch ID lock on, exporting your history from Settings now asks first. So does importing a settings file that would turn off the lock, history encryption or password detection.
 - SaneClip keeps iCloud uploads queued while your Keychain is temporarily unavailable. It protects clips waiting for their first upload when you turn on sync. With History Encryption on, your other devices can’t open clips synced from this Mac yet.
 - If SaneClip still can’t open your history or snippets file after retrying, it leaves the file in place and warns you. New items may be lost when you quit.
 - SaneClip tells you if it can't save the change when you turn on history encryption or restore a backup.
 - New history backups include available pictures and pins. Replace All asks whether to keep your current pins. Older backups lack picture data and pin order.
+- If a backup contains a damaged picture, SaneClip restores everything else and tells you.
 - Copying the same text again keeps its title, tags, collection, note and pin. Copied tables keep blank cells and the text around them.
 - Turning on history encryption now also encrypts previously saved pictures. SaneClip warns you if any still need encryption.
 - An old pin past the history limit no longer causes repeated saves. Clear History in the menu asks first.

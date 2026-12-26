@@ -65,7 +65,7 @@ Checkout and website analytics are separate from the app’s update and license 
 
 SaneClip does not run a clipboard sync server. If you enable sync, SaneClip uses Apple's CloudKit in your own iCloud account to move clipboard items between your devices.
 
-With History Encryption on, your other devices can’t open clips synced from this Mac yet. SaneClip encrypts clip contents before uploading them to iCloud. Clips uploaded before you turned on History Encryption are not encrypted again. The key stays on this Mac. Details such as the time, source app and device name are separate from the encrypted content.
+With History Encryption on, your other devices can’t open clips synced from this Mac yet. SaneClip encrypts clip contents before uploading them to iCloud. Clips uploaded before you turned on History Encryption stay unencrypted by SaneClip unless you edit them. The key stays on this Mac. Details such as the time, source app and device name are separate from the encrypted content.
 
 Without History Encryption, iCloud still protects data in transit and at rest. SaneClip adds no further encryption to those uploads.
 

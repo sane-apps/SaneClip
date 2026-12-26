@@ -22,7 +22,7 @@ SaneClip includes several security features:
 
 ### Storage and Network Access
 - History and snippets are separate files in the app’s Application Support folder. History encryption covers saved history and pictures. It does not cover snippets or exported JSON files.
-- History stays on your Mac by default. You can turn on iCloud sync in Settings.
+- History stays on your Mac by default. You can turn on iCloud sync in Settings. With History Encryption on, your other devices can’t open clips synced from this Mac yet.
 - The direct Mac app checks for updates and validates licenses. The Setapp edition reports use to Setapp.
 
 ### Hardened Runtime

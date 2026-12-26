@@ -55,7 +55,7 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 | **📵 App Exclusions** | Block 1Password, banking apps, or any sensitive app from clipboard capture entirely. |
 | **🕵️ Password Detection** | Skips text that looks like a password. |
 
-**On-device by default. Clipboard contents never go to SaneApps servers. Optional iCloud sync uses your own iCloud account, and encrypted sync payloads stay unreadable to SaneApps when History Encryption is enabled. Encrypted clips cannot be opened on your other devices yet.**
+**On-device by default. Clipboard contents never go to SaneApps servers. Optional iCloud sync uses your own account. With History Encryption on, your other devices can’t open clips synced from this Mac yet.**
 
 ---
 

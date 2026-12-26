@@ -10,7 +10,7 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 
 ## Non-goals
 
-- SaneApps does not operate a clipboard sync server. Optional sync uses the customer’s iCloud account. Starting with 2.3.30, the direct Mac app sends no usage counts. The Setapp edition reports use to Setapp without sharing clips.
+- SaneApps does not operate a clipboard sync server. Optional sync uses the customer’s iCloud account. With History Encryption on, your other devices can’t open clips synced from this Mac yet. Starting with 2.3.30, the direct Mac app sends no usage counts. The Setapp edition reports use to Setapp without sharing clips.
 - Concealed and auto-generated types are ignored. A transient flag alone does not prevent capture.
 - No network dependency for core clipboard functionality.
 

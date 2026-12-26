@@ -12,7 +12,7 @@ SaneClip is built so your clipboard stays yours. This page explains what stays l
 - Your clipboard history stays on your Mac by default
 - Clipboard contents are never sent to SaneApps servers
 - Optional iCloud sync uses your own iCloud account between your own devices, not a SaneApps sync server
-- When History Encryption is enabled, synced clipboard content is encrypted before upload. Encrypted clips cannot be opened on your other devices yet.
+- With History Encryption on, your other devices can’t open clips synced from this Mac yet.
 - Explicit export/share actions move clipboard data only when you initiate them
 - The direct Mac app stopped sending usage counts to SaneApps in 2.3.30. Earlier versions sent anonymous counts such as launches and update status.
 - The Setapp edition tells Setapp that the app is being used. Setapp links this to your account and device and may receive the app and macOS versions. It never receives your clips.
@@ -55,7 +55,7 @@ SaneClip uses:
 
 - **Sparkle** for update checks on the direct-download version
 - **CloudKit / iCloud** if you turn on sync between your devices
-- **Direct checkout** processes payment and tax for purchases. It does not receive your clipboard history.
+- **Stripe (Stripe Managed Payments)** is the Merchant of Record for direct purchases and handles payment and tax. Checkout does not receive your clipboard history.
 - **SaneApps license server (`license.saneapps.com`)** to issue and validate direct license keys
 - **Cloudflare Web Analytics** on public website pages for cookie-free aggregate traffic stats, such as page views and referrers
 
@@ -65,7 +65,7 @@ Checkout and website analytics are separate from the app’s update and license 
 
 SaneClip does not run a clipboard sync server. If you enable sync, SaneClip uses Apple's CloudKit in your own iCloud account to move clipboard items between your devices.
 
-With History Encryption on, SaneClip encrypts clip contents on this Mac before uploading them to iCloud. The key stays on this Mac. Other devices can’t open those encrypted clips yet. Details such as the time, source app and device name are separate from the encrypted content.
+With History Encryption on, your other devices can’t open clips synced from this Mac yet. SaneClip encrypts clip contents before uploading them to iCloud. The key stays on this Mac. Details such as the time, source app and device name are separate from the encrypted content.
 
 Without History Encryption, iCloud still protects data in transit and at rest. SaneClip adds no further encryption to those uploads.
 

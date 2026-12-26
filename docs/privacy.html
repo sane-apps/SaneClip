@@ -291,7 +291,7 @@
             <ul>
                 <li>Your clipboard history is synchronized across your Apple devices using <strong>iCloud CloudKit</strong>.</li>
                 <li>SaneClip does not run a <span class="compound">third-party</span> clipboard sync server. Your synced data stays in your personal iCloud account.</li>
-                <li>With History Encryption on, SaneClip encrypts clip contents on this Mac before uploading them to iCloud. The key stays on this Mac. Other devices can’t open those encrypted clips yet. Details such as the time, source app and device name are separate from the encrypted content.</li>
+                <li>With History Encryption on, your other devices can’t open clips synced from this Mac yet. SaneClip encrypts clip contents before uploading them to iCloud. The key stays on this Mac. Details such as the time, source app and device name are separate from the encrypted content.</li>
                 <li>Without History Encryption, iCloud still uses Apple's transport and at-rest protections, but SaneClip does not represent that as app-level end-to-end encryption.</li>
                 <li>Apple's privacy policy applies to iCloud infrastructure: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">apple.com/legal/privacy</a></li>
             </ul>
@@ -307,7 +307,7 @@
             <h3>Services SaneClip uses</h3>
             <ul>
                 <li><strong>Apple iCloud (if you enable sync)</strong> — governed by Apple's privacy policy.</li>
-                <li><strong>Direct checkout</strong> processes payment and tax. It does not receive your clipboard history.</li>
+                <li><strong>Stripe (Stripe Managed Payments)</strong> is the Merchant of Record for direct purchases and handles payment and tax. Checkout does not receive your clipboard history.</li>
                 <li><strong>SaneApps license server (<code>license.saneapps.com</code>)</strong> — Issues and validates direct license keys over HTTPS. Only the license key is sent for validation, never your clipboard contents.</li>
                 <li><strong>Cloudflare Web Analytics (website only)</strong> — The saneclip.com website may use <span class="compound">cookie-free</span> aggregate traffic stats, such as page views and referrers. This applies only to the website, not the app's clipboard data.</li>
             </ul>

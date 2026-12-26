@@ -47,7 +47,7 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 
 | Security Feature | What It Does |
 |------------------|--------------|
-| **🔒 AES-256-GCM Encryption (Pro)** | Encrypts your clipboard history at rest. Even if malware accesses your disk, it can't read your clips. |
+| **🔒 AES-256-GCM Encryption (Pro)** | Encrypts saved history on this Mac. Separate snippets and exported JSON files are outside that protection. |
 | **🔐 Touch ID History Lock (Pro)** | Locks history behind biometrics. 30-second grace period means no repeated prompts. |
 | **🛡️ Keychain Integration** | Local protection keys are stored in macOS Keychain — never in plain JSON files. |
 | **🚫 Automation Confirmation** | Destructive URL-scheme commands require user approval. No silent data loss. |
@@ -55,9 +55,11 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 | **📵 App Exclusions** | Block 1Password, banking apps, or any sensitive app from clipboard capture entirely. |
 | **🕵️ Password Detection** | Skips text that looks like a password. |
 
-**On-device by default. Clipboard contents never go to SaneApps servers. Optional iCloud sync uses your own iCloud account, and encrypted sync payloads stay unreadable to SaneApps when History Encryption is enabled. Encrypted clips cannot be opened on your other devices yet.**
+**On-device by default. Clipboard contents never go to SaneApps servers. Optional iCloud sync uses your own account. With History Encryption on, your other devices can’t open clips synced from this Mac yet.**
 
 ---
+
+<a id="whats-new"></a>
 
 ## 🆕 Current macOS Direct Download: v2.3.29
 
@@ -92,7 +94,7 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 
 The direct download starts with 14 days of Pro access. Pro costs $14.99 once. A valid direct [SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-pricing) license also unlocks SaneClip Pro. The iPhone/iPad companion remains a separate free App Store download that uses your iCloud account for sync.
 
-If the trial ends while SaneClip is open, it keeps saving clips until you quit. When you reopen SaneClip, you need Pro to save new clips. If you already have 50 or more clips, each new copy replaces the oldest unprotected clip. SaneClip keeps pinned clips, clips in the Paste Stack and clips waiting to upload. If all older clips are protected, it keeps the new copy too. App Store Basic uses the same history rule.
+If the trial ends while SaneClip is open, it keeps saving clips until you quit. When you reopen SaneClip, you need Pro to save new clips. At 50 clips or more, each new distinct clip can replace the oldest unprotected clip. SaneClip keeps pinned clips, clips in the Paste Stack and clips waiting to upload. If all older clips are protected, it keeps the new copy too. App Store Basic uses the same history rule.
 
 ### Pro includes
 - Unlimited history
@@ -113,6 +115,8 @@ If the trial ends while SaneClip is open, it keeps saving clips until you quit. 
 - Free iPhone/iPad companion app with optional private iCloud sync
 
 ---
+
+<a id="features"></a>
 
 ## ⚡️ Features
 
@@ -161,7 +165,7 @@ Right-click any text item and choose "Paste As..." to transform before pasting:
 
 ### Clipboard Rules
 
-Automatic processing applied to every copy:
+In Settings → Clipboard, choose which rules to apply when you copy. URL cleanup is off by default.
 
 - **Strip URL Tracking** — Removes utm_*, fbclid, gclid, etc.
 - **Auto-Trim Whitespace** — Remove leading/trailing whitespace
@@ -177,7 +181,7 @@ Automatic processing applied to every copy:
 - **📱 App Source Attribution** — See which app each clip came from
 - **🔄 Duplicate Detection** — Identical clips automatically consolidate
 - **📊 Paste Count Badges** — Track how many times you've used each item
-- **⏱️ Auto-Expire** — Delete old items after 1h, 24h, 7d, or 30d
+- **⏱️ Auto-Expire** — Off by default. Choose 1 hour, 24 hours, 7 days or 30 days for unpinned clips.
 - **🖼️ Image Capture** — Copies images too, not just text
 
 ### macOS Widgets
@@ -193,12 +197,14 @@ Add SaneClip widgets to your desktop or Notification Center:
 
 Open **Settings → History** for limits, backups and storage usage. Password protection, encryption and excluded apps are in **Settings → Privacy**.
 
-- **📤 Export History** — Export to JSON with timestamps and metadata
-- **📥 Import History** — Import previously exported history
-- **⚙️ Settings Sync** — Backup or transfer settings to another Mac
+- **📤 Export History** — Save clips, available pictures and pins as unencrypted JSON. Keep the file private.
+- **📥 Import History** — Merge skips matching IDs. Replace All asks whether to keep your pins. Backups made before 2.3.30 lack picture data and pin order.
+- **⚙️ Settings Backup** — Export your settings and import them on another Mac
 - **📊 Storage Stats** — View detailed statistics about your clipboard
 
 ---
+
+<a id="automation"></a>
 
 ## 🤖 Automation
 
@@ -225,7 +231,7 @@ SaneClip integrates with Shortcuts.app via App Intents:
 - **Search Clipboard** — Search history and return matches
 - **Copy to SaneClip** — Copy text to clipboard
 - **Clear Clipboard History** — Clear all non-pinned items
-- **Paste Snippet** — Paste a saved snippet by name
+- **Paste Snippet** — Copies a snippet by name to the clipboard. Use SaneClip for snippets that ask you to fill in fields.
 - **List Snippets** — Returns all snippet names
 
 ### Automation Status
@@ -233,6 +239,8 @@ SaneClip integrates with Shortcuts.app via App Intents:
 SaneClip currently exposes URL schemes, App Intents, and Shortcuts actions. Webhook delivery code is not exposed in the current settings UI, so it is not advertised as an end-user automation path for this release.
 
 ---
+
+<a id="security"></a>
 
 ## 🔒 Security
 
@@ -388,7 +396,7 @@ SaneClip is available in two versions with different capabilities:
 | **Automatic Updates** | ✅ Built-in auto-updater | ✅ Via App Store |
 | **iCloud Sync** | ✅ | ✅ |
 
-> **Why the difference?** The Mac App Store version runs in Apple's sandbox, which blocks simulated keyboard events (used for auto-paste). Instead, the App Store version copies items to your clipboard and shows a notification — just press Cmd+V to paste.
+> **Why the difference?** The direct download uses Accessibility for one-click paste. The Mac App Store version copies the item to your clipboard and shows a notification. Press Cmd+V to paste.
 
 **Direct download:** [Start the free 14-day Pro trial at saneclip.com/download](https://saneclip.com/download) · [Buy Pro for $14.99 once](https://go.saneapps.com/buy/saneclip?ref=github-readme) · [Get the SaneApps Everything Bundle for $34.99 once](https://go.saneapps.com/buy/bundle?ref=saneclip-readme-direct) — includes Sparkle auto-updates.
 

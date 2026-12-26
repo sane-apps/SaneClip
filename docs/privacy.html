@@ -7,12 +7,12 @@
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy Policy — SaneClip</title>
-    <meta name="description" content="SaneClip keeps your clipboard history on your device. The direct download sends no usage counts or analytics.">
+    <meta name="description" content="SaneClip keeps history on your Mac by default. The direct Mac app sends no usage counts to SaneApps starting with version 2.3.30.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://saneclip.com/privacy">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Privacy Policy — SaneClip">
-  <meta property="og:description" content="SaneClip keeps your clipboard history on your device. The direct download sends no usage counts or analytics.">
+  <meta property="og:description" content="SaneClip keeps history on your Mac by default. The direct Mac app sends no usage counts to SaneApps starting with version 2.3.30.">
   <meta property="og:url" content="https://saneclip.com/privacy">
   <meta property="og:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta property="og:image:secure_url" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
@@ -23,7 +23,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://saneclip.com/privacy">
   <meta name="twitter:title" content="Privacy Policy — SaneClip">
-  <meta name="twitter:description" content="SaneClip keeps your clipboard history on your device. The direct download sends no usage counts or analytics.">
+  <meta name="twitter:description" content="SaneClip keeps history on your Mac by default. The direct Mac app sends no usage counts to SaneApps starting with version 2.3.30.">
   <meta name="twitter:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta name="twitter:image:alt" content="SaneClip preview card for private Mac clipboard history">
     <meta name="theme-color" content="#0099ff">
@@ -37,7 +37,7 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Privacy Policy — SaneClip",
-    "description": "SaneClip keeps your clipboard history on your device. The direct download sends no usage counts or analytics.",
+    "description": "SaneClip keeps history on your Mac by default. The direct Mac app sends no usage counts to SaneApps starting with version 2.3.30.",
     "url": "https://saneclip.com/privacy",
     "isPartOf": {
       "@type": "WebSite",
@@ -261,7 +261,7 @@
     <section class="content">
         <div class="container">
             <h1>Privacy Policy</h1>
-            <p class="updated"><strong>Effective Date:</strong> December 19, 2026<br><strong>Developer:</strong> Mr. Sane / SaneApps</p>
+            <p class="updated"><strong>Effective Date:</strong> December 26, 2026<br><strong>Developer:</strong> Mr. Sane / SaneApps</p>
 
             <p class="intro">
                 SaneClip is built on a simple principle: <strong>your clipboard data belongs to you, and only you.</strong> This policy explains what stays local, when the app uses the network, and why.
@@ -269,18 +269,20 @@
 
             <h2>1. What SaneClip Collects</h2>
             <p><strong>Short answer:</strong> SaneClip does not send your clipboard contents or other personal content to SaneApps servers.</p>
-            <p>SaneClip stores clipboard history locally by default. Clipboard contents are never sent to SaneApps servers. The app uses the network only for optional iCloud sync, update checks, and license checks. In the Setapp edition, it tells Setapp that the app is being used. The direct download and App Store editions send no usage counts or analytics. Setapp links this to your Setapp account and device, and may also receive technical details such as the app and macOS version. It never receives your clips. Earlier versions sent a few anonymous counts, such as Basic or Pro launches and update status; current versions send none.</p>
+            <p>The direct Mac app uses the network for update checks, license checks and optional iCloud sync. Starting with 2.3.30, it sends no usage counts to SaneApps. Earlier versions sent anonymous counts such as launches and update status.</p>
+            <h3>Mac editions of SaneClip 2.3.30</h3>
+            <p>The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used. Setapp links this to your account and device and may receive the app and macOS versions. It never receives your clips.</p>
 
             <h2>2. How Data Is Stored</h2>
             <p>Clipboard history is stored <strong>locally on your device</strong> in your Application Support directory by default. Optional iCloud sync and explicit export/share actions are the <span class="compound">user-controlled</span> paths that intentionally move clipboard content off-device.</p>
 
             <ul>
-                <li><strong>Location:</strong> Your clipboard history is stored in <code>~/Library/<wbr>Application Support/<wbr>SaneClip/</code> (direct download) or <code>~/Library/<wbr>Containers/<wbr>com.saneclip.app/<wbr>Data/</code> (Mac App Store version, sandboxed).</li>
-                <li><strong>Encryption:</strong> SaneClip offers <strong>AES-GCM encryption at rest</strong> as an optional Pro setting. When enabled, your clipboard data is encrypted on disk and only decrypted when you access it.</li>
+                <li><strong>Location:</strong> SaneClip saves history and snippets in separate files in its Application Support folder. Settings are stored separately.</li>
+                <li><strong>Encryption:</strong> SaneClip offers <strong>AES-GCM encryption at rest</strong> as an optional Pro setting. It covers saved history and pictures. It does not cover snippets or exported JSON files.</li>
                 <li><strong>Widget and companion caches:</strong> Widgets and companion views use a small App Group cache for previews. When History Encryption or Touch ID lock is enabled, SaneClip clears that cache instead of keeping plaintext mirrored clips.</li>
-                <li><strong>Touch ID / Password Protection:</strong> When enabled, your clipboard history is locked behind biometric or password authentication. Even if someone gains physical access to your Mac, they cannot access your clipboard without authentication.</li>
-                <li><strong>Password Detection:</strong> By default, SaneClip skips copies from known password managers, copies that apps mark as concealed, and text that looks like a password. Skipped items are not saved to history.</li>
-                <li><strong>URL Tracking Parameter Stripping:</strong> When you copy URLs, SaneClip automatically removes common tracking parameters (e.g., <code>utm_*</code>, <code>fbclid</code>, <code>gclid</code>) to protect your privacy.</li>
+                <li><strong>History lock:</strong> You can require Touch ID or your Mac password to open history. After you unlock it, you can reopen it for 30 seconds without another prompt.</li>
+                <li><strong>Password detection:</strong> SaneClip skips copies marked as concealed. By default, it also skips known password managers and text it recognizes as a password. Detection can miss passwords, card numbers and API keys.</li>
+                <li><strong>Link cleanup:</strong> In Pro, you can turn on Strip URL tracking parameters to remove common tracking tags when you copy a link. This rule is off by default. Smart Paste also cleans links when you paste.</li>
             </ul>
 
             <h2>3. iCloud Sync (Optional)</h2>
@@ -289,7 +291,7 @@
             <ul>
                 <li>Your clipboard history is synchronized across your Apple devices using <strong>iCloud CloudKit</strong>.</li>
                 <li>SaneClip does not run a <span class="compound">third-party</span> clipboard sync server. Your synced data stays in your personal iCloud account.</li>
-                <li>When History Encryption is enabled, synced clipboard content is encrypted before upload. Encrypted clips cannot be opened on your other devices yet. In that mode, SaneApps cannot read your synced clipboard content, and Apple receives encrypted payloads rather than plaintext clipboard content.</li>
+                <li>With History Encryption on, your other devices can’t open clips synced from this Mac yet. SaneClip encrypts clip contents before uploading them to iCloud. Clips uploaded before you turned on History Encryption stay unencrypted by SaneClip in iCloud. The key stays on this Mac. Details such as the time, source app and device name are separate from the encrypted content.</li>
                 <li>Without History Encryption, iCloud still uses Apple's transport and at-rest protections, but SaneClip does not represent that as app-level end-to-end encryption.</li>
                 <li>Apple's privacy policy applies to iCloud infrastructure: <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener noreferrer">apple.com/legal/privacy</a></li>
             </ul>
@@ -297,15 +299,15 @@
             <p><strong>iCloud sync is disabled by default.</strong> You must explicitly enable it in SaneClip settings.</p>
 
             <h2>4. Explicit Export And Share Actions</h2>
-            <p>SaneClip can copy, paste, export, or share clipboard items when you choose those actions. Those actions are initiated by you and are separate from background app analytics.</p>
+            <p>You choose when to export or share clips. History backups are unencrypted JSON files, even when History Encryption is on. Keep them private.</p>
 
             <h2>5. Third Parties</h2>
             <p>SaneClip does not share, sell, or transmit your clipboard history to SaneApps servers. Clipboard content leaves your device only when you explicitly enable or initiate a feature meant to do that, such as iCloud sync, export, share, or paste. There are no advertising SDKs or behavioral ad networks embedded in the app.</p>
 
-            <p>The only exceptions are:</p>
+            <h3>Services SaneClip uses</h3>
             <ul>
                 <li><strong>Apple iCloud (if you enable sync)</strong> — governed by Apple's privacy policy.</li>
-                <li><strong>Stripe (Stripe Managed Payments)</strong> — Acts as Merchant of Record to process direct purchases and tax. Applies to checkout only, never your clipboard contents.</li>
+                <li><strong>Stripe (Stripe Managed Payments)</strong> is the Merchant of Record for direct purchases and handles payment and tax. Checkout does not receive your clipboard history.</li>
                 <li><strong>SaneApps license server (<code>license.saneapps.com</code>)</strong> — Issues and validates direct license keys over HTTPS. Only the license key is sent for validation, never your clipboard contents.</li>
                 <li><strong>Cloudflare Web Analytics (website only)</strong> — The saneclip.com website may use <span class="compound">cookie-free</span> aggregate traffic stats, such as page views and referrers. This applies only to the website, not the app's clipboard data.</li>
             </ul>
@@ -319,7 +321,7 @@
             <p>If you find a privacy concern, please open an issue or contact me at <a href="mailto:hi@saneapps.com">hi@saneapps.com</a>.</p>
 
             <h2>7. Children's Privacy</h2>
-            <p>SaneClip does not require an account or registration. The direct download and App Store editions send no analytics, and the website analytics described above are not used to identify children or anyone else.</p>
+            <p>You can try the direct Mac app without an account. We do not use website analytics to identify children or other visitors.</p>
 
             <h2>8. Changes to This Policy</h2>
             <p>This privacy policy may be updated from time to time. When it changes, the "Effective Date" at the top of this page will be updated and users will be notified via the app's release notes.</p>
@@ -336,7 +338,7 @@
             </p>
 
             <div class="highlight" style="margin-top: 48px;">
-                <p><strong>TL;DR:</strong> SaneClip keeps your clipboard history on your device by default. Optional sync uses your own iCloud account, and update checks plus license checks are the only other network paths. The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp that the app is being used. Setapp links this to your Setapp account and device, and may also receive technical details such as the app and macOS version. It never receives your clips. Your clipboard contents are not sent to SaneApps servers.</p>
+                <p><strong>In brief:</strong> History stays on your Mac by default. You can turn on iCloud sync. The direct Mac app sends no usage counts to SaneApps as of 2.3.30. The Setapp edition reports use to Setapp. Neither receives your clips.</p>
             </div>
         </div>
     </section>

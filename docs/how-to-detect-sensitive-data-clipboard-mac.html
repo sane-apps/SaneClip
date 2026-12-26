@@ -7,11 +7,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>How to Keep Sensitive Data Out of Mac Clipboard History</title>
-    <meta name="description" content="Passwords, card numbers and API keys end up in clipboard history. SaneClip skips password managers and password-like text, and auto-deletes the rest.">
+    <meta name="description" content="SaneClip skips known password managers and password-like text by default. Detection can miss sensitive data. You can turn on auto-delete for unpinned clips.">
     <link rel="canonical" href="https://saneclip.com/how-to-detect-sensitive-data-clipboard-mac">
   <meta property="og:type" content="website">
   <meta property="og:title" content="How to Keep Sensitive Data Out of Mac Clipboard History">
-  <meta property="og:description" content="Passwords, card numbers and API keys end up in clipboard history. SaneClip skips password managers and password-like text, and auto-deletes the rest.">
+  <meta property="og:description" content="SaneClip skips known password managers and password-like text by default. Detection can miss sensitive data. You can turn on auto-delete for unpinned clips.">
   <meta property="og:url" content="https://saneclip.com/how-to-detect-sensitive-data-clipboard-mac">
   <meta property="og:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta property="og:image:secure_url" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://saneclip.com/how-to-detect-sensitive-data-clipboard-mac">
   <meta name="twitter:title" content="How to Keep Sensitive Data Out of Mac Clipboard History">
-  <meta name="twitter:description" content="Passwords, card numbers and API keys end up in clipboard history. SaneClip skips password managers and password-like text, and auto-deletes the rest.">
+  <meta name="twitter:description" content="SaneClip skips known password managers and password-like text by default. Detection can miss sensitive data. You can turn on auto-delete for unpinned clips.">
   <meta name="twitter:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta name="twitter:image:alt" content="SaneClip preview card for private Mac clipboard history">
     <meta name="theme-color" content="#0099ff">
@@ -36,10 +36,10 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "How to Keep Sensitive Data Out of Mac Clipboard History",
-    "description": "Passwords, card numbers and API keys end up in clipboard history. SaneClip skips password managers and password-like text, and auto-deletes the rest.",
+    "description": "SaneClip skips known password managers and password-like text by default. Detection can miss sensitive data. You can turn on auto-delete for unpinned clips.",
     "url": "https://saneclip.com/how-to-detect-sensitive-data-clipboard-mac",
     "image": "https://saneclip.com/images/og-image-20260827.png?v=20260827-card",
-    "dateModified": "2026-11-12",
+    "dateModified": "2026-12-26",
     "author": {
       "@type": "Person",
       "name": "Mr. Sane"
@@ -62,7 +62,7 @@
       "name": "Does SaneClip detect card numbers and API keys on the Mac?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Not reliably. On the Mac it skips password-manager copies and text that looks like a password. A card number or API key copied from somewhere else can still be saved, so use auto-delete, the Touch ID lock and encryption, or press Control-Shift-Command-I before you copy, and SaneClip ignores the next copy."
+        "text": "Not reliably. A card number or API key can still be saved. Press Control-Shift-Command-I before you copy to skip that copy. You can also exclude an app or turn on auto-delete for unpinned clips."
       }
     },
     {
@@ -283,7 +283,7 @@
     <nav><div class="container"><a href="index.html" class="logo"><img src="images/icon.png" alt="SaneClip app icon"> SaneClip</a><a href="guides.html" style="color: var(--text-secondary); text-decoration: none;">&larr; All Guides</a></div></nav>
     <article class="container">
         <h1>How to Keep Sensitive Data Out of Your Clipboard History</h1>
-        <p>You copy credit card numbers to fill out forms. You paste API keys between terminals. You copy SSH private keys from password managers. All of it ends up in your clipboard history, and stays there until you remember to delete it.</p>
+        <p>A card number or API key can stay in your history after you paste it. Here’s how to skip a copy, exclude an app or set a time limit for unpinned clips.</p>
         <div class="option-card">
             <h2>Option 1: The Hard Way (Manual)</h2>
             <ul class="step-list">
@@ -295,9 +295,9 @@
         <div class="option-card winner-card">
             <h2>Option 2: The Sane Way (SaneClip)</h2>
             <ul class="step-list">
-                <li><span class="icon icon-check">&#10003;</span> <div><strong>Skips password managers:</strong> Copies from 1Password, Bitwarden, LastPass, Dashlane and KeePassXC never enter history, and neither do copies an app marks as concealed.</div></li>
-                <li><span class="icon icon-check">&#10003;</span> <div><strong>Catches <span class="compound">password-like</span> text:</strong> With <em>Detect &amp; skip passwords</em> on (it is by default), text that looks like a password, such as one a browser extension generates, isn't saved.</div></li>
-                <li><span class="icon icon-check">&#10003;</span> <div><strong>Clears the rest on a schedule:</strong> <span class="compound">Auto-delete</span> clips after 1 hour, 24 hours, 7 days or 30 days, lock history with Touch ID, and encrypt it at rest (Pro).</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong>Password managers.</strong> By default, SaneClip skips copies from known password managers. It also skips copies marked as concealed.</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong>Password detection.</strong> Detect &amp; skip passwords is on by default. It can miss passwords. Exclude sensitive apps in Settings &gt; Privacy.</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong>Optional auto-delete.</strong> In Settings &gt; History, change Auto-delete After from Never to 1 hour, 24 hours, 7 days or 30 days. Pinned clips stay.</div></li>
             </ul>
             <div class="cta-box">
                 <a href="https://go.saneapps.com/buy/saneclip?ref=website" class="btn-large">Protect Your Data - $14.99</a>
@@ -308,7 +308,7 @@
         <section class="faq">
         <h2>Questions</h2>
         <h3>Does SaneClip detect card numbers and API keys on the Mac?</h3>
-        <p>Not reliably. On the Mac it skips <span class="compound">password-manager</span> copies and text that looks like a password. A card number or API key copied from somewhere else can still be saved, so use <span class="compound">auto-delete</span>, the Touch ID lock and encryption, or press <span class="compound">Control-Shift-Command-I</span> before you copy, and SaneClip ignores the next copy.</p>
+        <p>Not reliably. A card number or API key can still be saved. Press Control-Shift-Command-I before you copy to skip that copy. You can also exclude an app or turn on auto-delete for unpinned clips.</p>
         <h3>How do I skip one copy without changing settings?</h3>
         <p>Press <span class="compound">Control-Shift-Command-I</span> before you copy. SaneClip ignores the next copy.</p>
         <h3>Does the iPhone app save sensitive data?</h3>

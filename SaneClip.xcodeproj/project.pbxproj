@@ -2912,7 +2912,7 @@
 			repositoryURL = "https://github.com/sane-apps/SaneUI.git";
 			requirement = {
 				kind = revision;
-				revision = e5d476741efedbf86d76f7df65970692cc96ff88;
+				revision = 93ee1580062494d5b222092016b6011f1ddda34c;
 			};
 		};
 		9B9B0D09FDAE079B73A7A0CB /* XCRemoteSwiftPackageReference "Sparkle" */ = {

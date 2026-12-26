@@ -880,7 +880,7 @@ struct SaneClipTests {
         ))
         let branchBody = projectSource[setappBranch.upperBound...].prefix(600)
         #expect(branchBody.contains(#"PlistBuddy -c "Set :SaneDistributionChannel setapp""#))
-        #expect(projectSource.contains("revision: e5d476741efedbf86d76f7df65970692cc96ff88"))
+        #expect(projectSource.contains("revision: 93ee1580062494d5b222092016b6011f1ddda34c"))
     }
 
     @Test("No channel sends usage pings or stores ping markers (owner, 17 Dec 2026)")

@@ -2467,7 +2467,7 @@ class ClipboardManager {
     }
 
     /// Save a downsized thumbnail for an image item, returns the filename
-    private func saveThumbnail(image: NSImage, id: UUID) -> String? {
+    private func saveThumbnail(image: NSImage, id: UUID, exclusive: Bool = false) -> String? {
         guard !isIsolatedAIQAMode else { return nil }
         let maxDimension: CGFloat = 200
         let size = image.size
@@ -2502,7 +2502,7 @@ class ClipboardManager {
         let fileURL = thumbnailsDirectory.appendingPathComponent(filename)
         do {
             let data = try assetDataForWriting(jpegData)
-            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+            try data.write(to: fileURL, options: [exclusive ? .withoutOverwriting : .atomic, .completeFileProtection])
             return filename
         } catch {
             logger.warning("Failed to write thumbnail: \(error.localizedDescription)")
@@ -2560,20 +2560,18 @@ class ClipboardManager {
     }
 
     /// Puts a picture from a backup on disk and returns the small copy history keeps in memory.
-    private func storeBackupPicture(_ data: Data, id: UUID) -> NSImage? {
-        guard let image = NSImage(data: data) else { return nil }
-        guard persistenceEnabled else { return image }
+    private func storeBackupPicture(_ data: Data, id: UUID, created: inout [URL]) throws -> NSImage {
+        guard let image = NSImage(data: data), persistenceEnabled else { throw ImportError.saveFailed }
+        let original = imageDataDirectory.appendingPathComponent(originalImageFilename(for: id))
         do {
-            try assetDataForWriting(data).write(
-                to: imageDataDirectory.appendingPathComponent(originalImageFilename(for: id)),
-                options: [.atomic, .completeFileProtection]
-            )
+            try assetDataForWriting(data).write(to: original, options: [.withoutOverwriting, .completeFileProtection])
         } catch {
-            logger.warning("Failed to write picture from backup: \(error.localizedDescription)")
-            return image
+            throw ImportError.saveFailed
         }
-        deleteThumbnail(id: id)
-        return residentThumbnail(from: image, id: id)
+        created.append(original)
+        guard let name = saveThumbnail(image: image, id: id, exclusive: true) else { throw ImportError.saveFailed }
+        created.append(thumbnailsDirectory.appendingPathComponent(name))
+        return loadThumbnail(filename: name) ?? image
     }
 
     private func originalImageFilename(for id: UUID) -> String {
@@ -2660,10 +2658,11 @@ class ClipboardManager {
         pasteStack = pasteStack.map(demoted)
     }
 
-    func saveHistory() {
-        guard persistenceEnabled, !isIsolatedAIQAMode else { return }
+    @discardableResult
+    func saveHistory(encrypt: (Data) throws -> Data = HistoryEncryption.encrypt) -> Bool {
+        guard persistenceEnabled, !isIsolatedAIQAMode else { return false }
         // The file on disk still holds clips this session could not read. Never write over it.
-        guard unreadableHistory == nil else { return }
+        guard unreadableHistory == nil else { return false }
         ensurePinnedItemsPersistedInHistory()
 
         // Save text items directly. For images: reuse on-disk originals/thumbnails when present
@@ -2714,12 +2713,13 @@ class ClipboardManager {
             }
         }
 
+        guard savedItems.count == history.count else { return false }
         do {
             var data = try JSONEncoder().encode(savedItems)
 
             // Encrypt local clipboard history whenever the user has encryption enabled.
             if SettingsModel.shared.encryptHistory {
-                data = try HistoryEncryption.encrypt(data)
+                data = try encrypt(data)
             }
 
             try data.write(to: historyFileURL, options: [.atomic, .completeFileProtection])
@@ -2737,8 +2737,10 @@ class ClipboardManager {
             if !usesIsolatedStorage {
                 updateWidgetData()
             }
+            return true
         } catch {
             logger.error("Failed to save history: \(error.localizedDescription)")
+            return false
         }
     }
 
@@ -2752,17 +2754,26 @@ class ClipboardManager {
 
     // MARK: - Widget Support
 
+    func clearWidgetPreviews() {
+        guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode, !ClipPreferences.isTestHost else { return }
+        clearWidgetPreviews(clear: { try SharedClipboardCachePrivacy.clearPlaintextCaches() },
+                                 reload: { WidgetCenter.shared.reloadAllTimelines() })
+    }
+
+    func clearWidgetPreviews(clear: () throws -> Void, reload: () -> Void) {
+        defer { reload() }
+        do {
+            try clear()
+        } catch {
+            logger.warning("Failed to clear private shared clipboard caches")
+        }
+    }
+
     /// Updates widget data in the shared App Group container
     private func updateWidgetData() {
         guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode else { return }
         if SettingsModel.shared.requireTouchID || SharedClipboardCachePrivacy.shouldWithholdPlaintextCaches() {
-            do {
-                try SharedClipboardCachePrivacy.clearPlaintextCaches()
-                WidgetCenter.shared.reloadAllTimelines()
-                logger.debug("Cleared shared clipboard previews while history privacy protection is enabled")
-            } catch {
-                logger.warning("Failed to clear private shared clipboard caches: \(error.localizedDescription)")
-            }
+            clearWidgetPreviews()
             return
         }
 
@@ -3096,12 +3107,14 @@ class ClipboardManager {
         case readFailed
         case decodeFailed
         case savedHistoryUnreadable
+        case saveFailed
 
         var errorDescription: String? {
             switch self {
             case .invalidFormat: "Invalid file format"
             case .readFailed: "Could not read file"
             case .decodeFailed: "Could not decode history data"
+            case .saveFailed: "Could not save the imported clips. Your previous history is unchanged. Check free space and Keychain access, then try again."
             case .savedHistoryUnreadable: "Your saved clip history cannot be opened right now. Unlock your Keychain and try again."
             }
         }
@@ -3192,6 +3205,16 @@ class ClipboardManager {
         }
         let items = try Self.backupItems(at: url)
 
+        let previous = (history, pinnedItems, unreadableHistory)
+        var created: [URL] = []
+        var committed = false
+        defer {
+            if !committed {
+                (history, pinnedItems, unreadableHistory) = previous
+                // Only files this import created with exclusive writes belong to us.
+                for url in created { try? FileManager.default.removeItem(at: url) }
+            }
+        }
         if unreadableHistory != nil {
             // Replace All is a way out when a copy of the old file was kept. Merge is not.
             guard !merge, unreadableHistory?.copy != nil else { throw ImportError.savedHistoryUnreadable }
@@ -3199,16 +3222,18 @@ class ClipboardManager {
         }
 
         let current = Dictionary(history.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        func clip(from saved: SavedClipboardItem) -> ClipboardItem {
+        func clip(from saved: SavedClipboardItem) throws -> ClipboardItem {
+            var id = saved.id
             var content = ClipboardContent.text(saved.text)
             if saved.text == "[Image]", case let .image(picture)? = current[saved.id]?.content {
                 // This Mac still has the picture. Older backups left it out.
                 content = .image(picture)
-            } else if let data = saved.imageData, let picture = storeBackupPicture(data, id: saved.id) {
-                content = .image(picture)
+            } else if let data = saved.imageData {
+                if originalImageExists(for: id) || thumbnailExists(for: id) { id = UUID() }
+                content = try .image(storeBackupPicture(data, id: id, created: &created))
             }
             return ClipboardItem(
-                id: saved.id,
+                id: id,
                 content: content,
                 timestamp: saved.timestamp,
                 sourceAppBundleID: saved.sourceAppBundleID,
@@ -3224,8 +3249,8 @@ class ClipboardManager {
 
         // Skip items with existing IDs when merging
         let wanted = merge ? items.filter { current[$0.id] == nil } : items
-        let imported = wanted.map { saved in autoreleasepool { clip(from: saved) } }
-        let importedByID = Dictionary(imported.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let imported = try wanted.map { saved in try autoreleasepool { try clip(from: saved) } }
+        let importedByID = Dictionary(zip(wanted.map(\.id), imported), uniquingKeysWith: { first, _ in first })
         let importedPins = wanted
             .filter { $0.pinOrder != nil }
             .sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
@@ -3236,19 +3261,18 @@ class ClipboardManager {
             // Sort by timestamp, newest first
             history.sort { $0.timestamp > $1.timestamp }
             pinnedItems = Self.uniqued(pinnedItems + importedPins)
-            logger.info("Merged \(imported.count) new items from import")
         } else {
             let keptPins = keepPins ? pinnedItems : []
             history = Self.uniqued(imported + keptPins)
             pinnedItems = Self.uniqued(keptPins.map { importedByID[$0.id] ?? $0 } + importedPins)
-            logger.info("Replaced history with \(imported.count) imported items")
         }
+        guard saveHistory() else { throw ImportError.saveFailed }
+        committed = true
         // Without this the next copied clip would trim the backup to the old limit.
         let limit = SettingsModel.shared.maxHistorySize
         if !SettingsModel.isUnlimitedHistorySize(limit), history.count > limit {
             SettingsModel.shared.maxHistorySize = SettingsModel.historySizeChoice(holding: history.count)
         }
-        saveHistory()
         return imported.count
     }
 

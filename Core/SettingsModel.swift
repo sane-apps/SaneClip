@@ -209,9 +209,12 @@ class SettingsModel {
         }
     }
 
+    @ObservationIgnored var clearWidgetPreviews: () -> Void = { ClipboardManager.shared?.clearWidgetPreviews() }
+
     var requireTouchID: Bool {
         didSet {
             ClipPreferences.current.set(requireTouchID, forKey: "requireTouchID")
+            if requireTouchID, !oldValue { clearWidgetPreviews() }
         }
     }
 
@@ -302,13 +305,19 @@ class SettingsModel {
     var encryptHistory: Bool {
         didSet {
             ClipPreferences.current.set(encryptHistory, forKey: "encryptHistory")
-            // Re-save history to apply encryption/decryption change
-            ClipboardManager.shared?.saveHistory()
-            if encryptHistory {
-                // Pictures saved before this moment are still plain files.
-                ClipboardManager.shared?.encryptStoredPicturesInBackground()
-            }
+            if encryptHistory, !oldValue { clearWidgetPreviews() }
         }
+    }
+
+    func changeHistoryEncryption(_ enabled: Bool, encrypt: (Data) throws -> Data = HistoryEncryption.encrypt) throws {
+        let previous = encryptHistory
+        guard enabled != previous else { return }
+        encryptHistory = enabled
+        guard let manager = ClipboardManager.shared, manager.saveHistory(encrypt: encrypt) else {
+            encryptHistory = previous
+            throw SettingsError.historySaveFailed
+        }
+        if enabled { manager.encryptStoredPicturesInBackground() }
     }
 
     /// Default paste mode for history items
@@ -428,11 +437,13 @@ class SettingsModel {
 
     enum SettingsError: Error, LocalizedError {
         case encodingFailed
+        case historySaveFailed
         case decodingFailed
         case invalidFormat
 
         var errorDescription: String? {
             switch self {
+            case .historySaveFailed: "Could not save your history. Encryption is unchanged. Check free space and Keychain access, then try again."
             case .encodingFailed: "Could not encode settings"
             case .decodingFailed: "Could not decode settings"
             case .invalidFormat: "Invalid settings file format"
@@ -527,7 +538,7 @@ class SettingsModel {
             autoExpireHours = value
         }
         if let value = settings["encryptHistory"] as? Bool {
-            encryptHistory = value
+            try changeHistoryEncryption(value)
         }
         if let value = settings["pasteStackReversed"] as? Bool {
             pasteStackReversed = value

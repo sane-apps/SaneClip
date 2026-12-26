@@ -10,6 +10,7 @@ struct PrivacySettingsView: View {
         licenseService?.isPro == true
     }
 
+    @State private var encryptionSaveFailed = false
     @State var isAuthenticating = false
 
     var body: some View {
@@ -65,12 +66,12 @@ struct PrivacySettingsView: View {
                         set: { newValue in
                             if newValue {
                                 // Turning ON encryption - no auth needed
-                                settings.encryptHistory = true
+                                changeEncryption(true)
                             } else {
                                 // Turning OFF encryption - requires auth
                                 Task { @MainActor in
                                     if await authenticateForSecurityChange(reason: String(localized: "saneclip.settings.security.authenticate_disable_history_encryption", defaultValue: "Authenticate to disable history encryption")) {
-                                        settings.encryptHistory = false
+                                        changeEncryption(false)
                                     }
                                 }
                             }
@@ -100,6 +101,19 @@ struct PrivacySettingsView: View {
                     }
                 )
             }
+        }
+        .alert("Could not change encryption", isPresented: $encryptionSaveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(SettingsModel.SettingsError.historySaveFailed.localizedDescription)
+        }
+    }
+
+    private func changeEncryption(_ enabled: Bool) {
+        do {
+            try settings.changeHistoryEncryption(enabled)
+        } catch {
+            encryptionSaveFailed = true
         }
     }
 

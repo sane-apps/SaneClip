@@ -718,6 +718,156 @@ struct DataSafetyTests {
         }
     }
 
+    @Test("An import that cannot be written preserves the previous clips, pins and limit")
+    func importWriteFailure() throws {
+        try withFolder { folder in
+            SettingsModel.shared.maxHistorySize = 50
+            SettingsModel.shared.encryptHistory = false
+            let file = folder.appendingPathComponent("backup.json")
+            let source = manager(in: folder.appendingPathComponent("source"), load: false)
+            source.history = (0 ..< 51).map { ClipboardItem(content: .text("Sample \($0)")) }
+            _ = try source.writeHistoryBackup(to: file)
+            let target = folder.appendingPathComponent("target")
+            let store = manager(in: target, load: false)
+            let old = ClipboardItem(content: .text("Keep"))
+            store.history = [old]
+            store.pinnedItems = [old]
+            store.saveHistory()
+            let disk = target.appendingPathComponent("history.json")
+            let before = try Data(contentsOf: disk)
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: target.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: target.path) }
+            #expect(throws: ClipboardManager.ImportError.self) {
+                try store.importHistory(from: file, merge: false, keepPins: false)
+            }
+            #expect(store.history.map(\.id) == [old.id])
+            #expect(store.pinnedItems.map(\.id) == [old.id])
+            #expect(SettingsModel.shared.maxHistorySize == 50)
+            #expect(try Data(contentsOf: disk) == before)
+            #expect(manager(in: target).history.map(\.id) == [old.id])
+        }
+    }
+
+    @Test("Refusing key access restores the setting and preserves the readable file")
+    func encryptionSaveFailure() throws {
+        try withFolder { folder in
+            let previous = ClipboardManager.shared
+            defer { ClipboardManager.shared = previous }
+            let settings = SettingsModel.shared
+            settings.encryptHistory = false
+            let store = manager(in: folder, load: false)
+            ClipboardManager.shared = store
+            let old = ClipboardItem(content: .text("Saved"))
+            store.history = [old]
+            try #require(store.saveHistory())
+            let disk = folder.appendingPathComponent("history.json")
+            let before = try Data(contentsOf: disk)
+            #expect(throws: SettingsModel.SettingsError.self) {
+                try settings.changeHistoryEncryption(true) { _ in
+                    throw HistoryEncryption.EncryptionError.keyAccessRequiresUserApproval
+                }
+            }
+            #expect(!settings.encryptHistory)
+            #expect(!ClipPreferences.current.bool(forKey: "encryptHistory"))
+            #expect(try Data(contentsOf: disk) == before)
+            #expect(manager(in: folder).history.map(\.id) == [old.id])
+        }
+    }
+
+    @Test("Failed decryption save keeps the lock on and the previous encrypted file readable")
+    func failedEncryptionDisable() throws {
+        try withFolder { folder in
+            try #require(ClipPreferences.isTestHost)
+            let previous = ClipboardManager.shared
+            defer { ClipboardManager.shared = previous }
+            let settings = SettingsModel.shared
+            settings.encryptHistory = true
+            let store = manager(in: folder, load: false)
+            ClipboardManager.shared = store
+            let old = ClipboardItem(content: .text("Encrypted fixture"))
+            store.history = [old]
+            try #require(store.saveHistory())
+            let disk = folder.appendingPathComponent("history.json")
+            let before = try Data(contentsOf: disk)
+            try #require(HistoryEncryption.isEncrypted(before))
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+            #expect(throws: SettingsModel.SettingsError.self) {
+                try settings.changeHistoryEncryption(false)
+            }
+            #expect(settings.encryptHistory)
+            #expect(ClipPreferences.current.bool(forKey: "encryptHistory"))
+            #expect(try Data(contentsOf: disk) == before)
+            #expect(manager(in: folder).history.map(\.id) == [old.id])
+            store.history.append(ClipboardItem(content: .text("Only in memory")))
+            #expect(!store.saveHistory())
+            #expect(store.history.count == 2)
+            #expect(try Data(contentsOf: disk) == before)
+        }
+    }
+
+    @Test("Privacy switches empty seeded previews immediately, even if the history cannot be saved")
+    func privacyClearsPreviews() throws {
+        try withFolder { folder in
+            let settings = SettingsModel.shared
+            let original = settings.clearWidgetPreviews
+            let locked = settings.requireTouchID
+            defer {
+                settings.requireTouchID = locked
+                settings.clearWidgetPreviews = original
+            }
+            let store = manager(in: folder, load: false)
+            var previews = ["test preview"]
+            var reloads = 0
+            settings.clearWidgetPreviews = {
+                store.clearWidgetPreviews(clear: { previews.removeAll() }, reload: { reloads += 1 })
+            }
+            settings.requireTouchID = false
+            settings.requireTouchID = true
+            #expect(previews.isEmpty && reloads == 1)
+            settings.requireTouchID = false
+            previews = ["second preview"]
+            settings.encryptHistory = false
+            settings.encryptHistory = true
+            #expect(previews.isEmpty && reloads == 2)
+            #expect(store.historySaveCount == 0)
+        }
+    }
+
+    @Test("Failed Replace All restores the unreadable state and preserves existing picture files")
+    func failedPictureImport() throws {
+        try withFolder { folder in
+            SettingsModel.shared.encryptHistory = false
+            let target = folder.appendingPathComponent("target")
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            let disk = target.appendingPathComponent("history.json")
+            let damaged = Data("invalid".utf8)
+            try damaged.write(to: disk)
+            let store = manager(in: target)
+            let recovery = try #require(store.unreadableHistory?.copy)
+            let source = manager(in: folder.appendingPathComponent("source"), load: false)
+            let item = try ClipboardItem(content: .image(#require(NSImage(data: png(width: 50, height: 60)))))
+            source.history = [item]
+            source.saveHistory()
+            let file = folder.appendingPathComponent("backup.json")
+            _ = try source.writeHistoryBackup(to: file)
+            _ = store.storedPictureFiles()
+            let existing = target.appendingPathComponent("images/\(item.id.uuidString).png")
+            let prior = Data("preexisting".utf8)
+            try prior.write(to: existing)
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: target.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: target.path) }
+            #expect(throws: ClipboardManager.ImportError.self) {
+                try store.importHistory(from: file, merge: false, keepPins: false)
+            }
+            #expect(store.unreadableHistory?.copy == recovery)
+            #expect(try Data(contentsOf: disk) == damaged)
+            #expect(try Data(contentsOf: existing) == prior)
+            #expect(store.storedPictureFiles().count == 1)
+            #expect(manager(in: target).unreadableHistory != nil)
+        }
+    }
+
     @Test("Expiry and unavailable licensing cannot turn off saved privacy choices")
     func licenseIndependentPrivacy() async throws {
         let previous = ClipboardManager.shared

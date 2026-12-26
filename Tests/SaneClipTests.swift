@@ -1686,7 +1686,9 @@ struct SaneClipTests {
         try data.write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
 
-        let target = ClipboardManager(startMonitoring: false, loadPersistedState: false, persistenceEnabled: false)
+        let storage = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: storage) }
+        let target = ClipboardManager(startMonitoring: false, loadPersistedState: false, persistenceEnabled: true, storageDirectory: storage)
         let importedCount = try target.importHistory(from: url, merge: false)
 
         #expect(importedCount == 1)

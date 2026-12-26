@@ -7,11 +7,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>How to Strip URL Tracking Parameters Automatically on Mac</title>
-    <meta name="description" content="Remove utm_source, fbclid, gclid, and other tracking junk from URLs automatically when you copy them. Clean links, zero effort.">
+    <meta name="description" content="Turn on a SaneClip Pro rule to remove common tracking tags like utm_source and fbclid from copied links. Smart Paste can also clean links as you paste.">
     <link rel="canonical" href="https://saneclip.com/how-to-strip-url-tracking-mac">
   <meta property="og:type" content="website">
   <meta property="og:title" content="How to Strip URL Tracking Parameters Automatically on Mac">
-  <meta property="og:description" content="Remove utm_source, fbclid, gclid, and other tracking junk from URLs automatically when you copy them. Clean links, zero effort.">
+  <meta property="og:description" content="Turn on a SaneClip Pro rule to remove common tracking tags like utm_source and fbclid from copied links. Smart Paste can also clean links as you paste.">
   <meta property="og:url" content="https://saneclip.com/how-to-strip-url-tracking-mac">
   <meta property="og:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta property="og:image:secure_url" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://saneclip.com/how-to-strip-url-tracking-mac">
   <meta name="twitter:title" content="How to Strip URL Tracking Parameters Automatically on Mac">
-  <meta name="twitter:description" content="Remove utm_source, fbclid, gclid, and other tracking junk from URLs automatically when you copy them. Clean links, zero effort.">
+  <meta name="twitter:description" content="Turn on a SaneClip Pro rule to remove common tracking tags like utm_source and fbclid from copied links. Smart Paste can also clean links as you paste.">
   <meta name="twitter:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta name="twitter:image:alt" content="SaneClip preview card for private Mac clipboard history">
     <meta name="theme-color" content="#0099ff">
@@ -36,10 +36,10 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "How to Strip URL Tracking Parameters Automatically on Mac",
-    "description": "Remove utm_source, fbclid, gclid, and other tracking junk from URLs automatically when you copy them. Clean links, zero effort.",
+    "description": "Turn on a SaneClip Pro rule to remove common tracking tags like utm_source and fbclid from copied links. Smart Paste can also clean links as you paste.",
     "url": "https://saneclip.com/how-to-strip-url-tracking-mac",
     "image": "https://saneclip.com/images/og-image-20260827.png?v=20260827-card",
-    "dateModified": "2026-11-12",
+    "dateModified": "2026-12-26",
     "author": {
       "@type": "Person",
       "name": "Mr. Sane"
@@ -70,7 +70,7 @@
       "name": "Is it on by default?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. It's a Pro clipboard rule. Turn it on once and it applies to every link you copy."
+        "text": "No. Turn on Strip URL tracking parameters in Clipboard settings to clean copied links. This rule requires Pro."
       }
     },
     {
@@ -78,7 +78,7 @@
       "name": "Can Smart paste clean links too?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Smart paste removes tracking parameters from links as you paste them."
+        "text": "Yes. Smart Paste removes common tracking tags as you paste a link."
       }
     }
   ]
@@ -283,7 +283,7 @@
     <nav><div class="container"><a href="index.html" class="logo"><img src="images/icon.png" alt="SaneClip app icon"> SaneClip</a><a href="guides.html" style="color: var(--text-secondary); text-decoration: none;">&larr; All Guides</a></div></nav>
     <article class="container">
         <h1>How to Strip URL Tracking Parameters Automatically</h1>
-        <p>Every link you copy from social media, newsletters, or ads is stuffed with tracking parameters. <code>utm_source</code>, <code>fbclid</code>, <code>gclid</code>, <code>mc_eid</code>. They let companies track where you go and what you click. When you paste those links, you're spreading their surveillance.</p>
+        <p>Links in emails and ads often include tags like <code>utm_source</code>, <code>fbclid</code> and <code>gclid</code>. You can remove common tags before you share a link.</p>
         <div class="option-card">
             <h2>Option 1: The Hard Way (Manual)</h2>
             <ul class="step-list">
@@ -295,7 +295,7 @@
         <div class="option-card winner-card">
             <h2>Option 2: The Sane Way (SaneClip)</h2>
             <ul class="step-list">
-                <li><span class="icon icon-check">&#10003;</span> <div><strong><span class="compound">Auto-Strip</span> on Copy:</strong> Turn on Strip URL tracking parameters in Settings &gt; Clipboard. Every URL you copy loses utm_*, fbclid, gclid, mc_* and about 30 other tracker names.</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong><span class="compound">Auto-Strip</span> on Copy:</strong> In Settings &gt; Clipboard, turn on Strip URL tracking parameters. This optional Pro rule removes common tags such as utm_source, fbclid and gclid.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>Smart Parsing:</strong> Only tracking parameters are removed. Legitimate query params (like search queries or page numbers) are preserved.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>Plus More Rules:</strong> Trim whitespace, normalize line endings, collapse double spaces, lowercase URLs, or drop a trailing newline so a pasted command doesn't run on its own.</div></li>
             </ul>
@@ -310,9 +310,9 @@
         <h3>Will it break my links?</h3>
         <p>It removes only known tracking parameters. Search terms, page numbers and other parameters stay.</p>
         <h3>Is it on by default?</h3>
-        <p>No. It's a Pro clipboard rule. Turn it on once and it applies to every link you copy.</p>
+        <p>No. Turn on Strip URL tracking parameters in Clipboard settings to clean copied links. This rule requires Pro.</p>
         <h3>Can Smart paste clean links too?</h3>
-        <p>Yes. Smart paste removes tracking parameters from links as you paste them.</p>
+        <p>Yes. Smart Paste removes common tracking tags as you paste a link.</p>
         </section>
 
         <h2>Related guides</h2>

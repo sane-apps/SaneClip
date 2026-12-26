@@ -2,7 +2,7 @@
 
 > [README](README.md) · [ARCHITECTURE](ARCHITECTURE.md) · [DEVELOPMENT](DEVELOPMENT.md) · [PRIVACY](PRIVACY.md) · [SECURITY](SECURITY.md)
 
-Last updated: 2026-06-16
+Last updated: 2026-12-26
 
 ## Purpose
 
@@ -10,7 +10,7 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 
 ## Non-goals
 
-- No SaneApps clipboard sync server and no ad-tech analytics. Optional iCloud sync uses the customer's iCloud account. The direct download and App Store editions send no usage counts; the Setapp edition tells Setapp that the app is being used, never clipboard content.
+- SaneApps does not operate a clipboard sync server. Optional sync uses the customer’s iCloud account. Starting with 2.3.30, the direct Mac app sends no usage counts. The Setapp edition reports use to Setapp without sharing clips.
 - Concealed and auto-generated types are ignored. A transient flag alone does not prevent capture.
 - No network dependency for core clipboard functionality.
 
@@ -21,7 +21,7 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 - **Touch ID** via LocalAuthentication for protected access.
 - **Widgets** via App Group shared data.
 - **Sparkle** for update checks (direct download builds).
-- **No GitHub DMG**: DMGs are hosted on Cloudflare R2, not in GitHub.
+- **Direct distribution** uses a signed ZIP at `dist.saneclip.com`.
 
 ## Architecture Principles
 
@@ -42,12 +42,12 @@ SaneClip is a macOS clipboard manager that captures clipboard history, applies r
 | AutoPurgeService | Time-based auto deletion | `Core/Security/AutoPurgeService.swift` |
 | HistoryEncryption | Optional AES-GCM history encryption | `Core/Security/HistoryEncryption.swift` |
 | URLSchemeHandler | `saneclip://` command entrypoints | `Core/URLScheme/*` |
-| WebhookService | Optional outbound webhook posting | `Core/Webhooks/WebhookService.swift` |
+| WebhookService | No active callers or settings in this release | `Core/Webhooks/WebhookService.swift` |
 
 ## Data and Persistence
 
-- **History**: `~/Library/Application Support/SaneClip/history.json` (encrypted if enabled).
-- **Snippets**: `~/Library/Application Support/SaneClip/snippets.json`.
+- **History**: `SaneClip/history.json` in the app’s Application Support directory. History encryption also covers picture files.
+- **Snippets**: `SaneClip/snippets.json` in the same directory. History encryption does not cover this file.
 - **Pinned IDs**: `UserDefaults` key `pinnedItemIDs`.
 - **Settings**: `UserDefaults` via `SettingsModel`.
 - **Widget data**: App Group `group.com.saneclip.app` file `widget-data.json`.
@@ -138,7 +138,7 @@ stateDiagram-v2
 
 - Uses LocalAuthentication for Touch ID gating.
 - With password protection on, excludes known password manager bundle IDs.
-- Network requests are optional (webhooks, Sparkle updates).
+- The direct Mac app uses Sparkle for updates, the SaneApps license server for validation and CloudKit for optional sync.
 - Foundation Models text actions run through Apple's on-device system model with no tools, network request, downloaded model, or background analysis. They add no TCC permission, Info.plist usage description, privacy-manifest collected-data type, or required-reason API category. Existing onboarding and permission screens therefore remain unchanged; model availability is explained in the transient preview.
 
 ## Build and Release Truth
@@ -149,10 +149,10 @@ stateDiagram-v2
   `./scripts/SaneMaster.rb appstore_preflight` for App Store lanes, then the
   guarded SaneProcess `release.sh --full --version --notes --deploy` pipeline.
 - **Direct channel**:
-  - DMGs uploaded to Cloudflare R2 (not committed to GitHub)
-  - Sparkle feed configured in `SaneClip/Info.plist`
-  - Lemon Squeezy handles direct checkout; license keys are checked by the SaneApps license server (`license.saneapps.com`, from 2.3.27)
-  - Direct download + Sparkle is canonical; Homebrew is optional only when intentionally published and the Basic/Pro gate is verified
+  - The release script uploads a ZIP to Cloudflare R2.
+  - `project.yml` sets the Sparkle feed to `https://saneclip.com/appcast.xml`.
+  - Checkout opens `https://go.saneapps.com/buy/saneclip`. The app validates keys at `license.saneapps.com`.
+  - The Homebrew cask uses the same ZIP.
 - **App Store channel**:
   - StoreKit + App Store updates
   - no external licensing path in the App Store build
@@ -160,18 +160,15 @@ stateDiagram-v2
   - separate `-setapp` bundle ID
   - Setapp entitlement/update path
   - no Sparkle
-  - no Lemon Squeezy activation UI
+  - no direct license activation UI
   - no donate/sponsorship UI in the Setapp build
   - launch-at-login should remain explicit user choice in the Setapp lane instead of being silently treated as channel-default behavior
-- **Channel rule**:
-  - direct Lemon Squeezy business stays in place
-  - Setapp using Stripe does not replace the website/direct flow
 - **Known Setapp gotchas**:
   - Setapp packages must stay universal: main app, extensions, and `MPSupportedArchitectures` must include both `arm64` and `x86_64`; `setapp_package` and `setapp_upload --validate-only` enforce this before upload
   - Setapp packages that sign iCloud/app-group/keychain entitlements must embed a matching `Contents/embedded.provisionprofile`; notarization and `spctl` can pass while LaunchServices still fails with launchd/RBS error 163 if the profile is missing
   - The final Setapp ZIP must be expanded, quarantined, and opened on the Mini before upload; static signing checks alone are not release proof
-  - Setapp final ZIP validation must reject Sparkle framework residue, Lemon
-    Squeezy/license-key/checkout strings, and donation/direct-download copy in
+  - Setapp final ZIP validation must reject leftover Sparkle frameworks,
+    direct payment, license key, checkout and donation text in
     the uploaded archive
   - Setapp listing screenshots are manifest-backed owned-site app-in-use
     screenshots and must pass 16:10 / 1280x800 validation before upload

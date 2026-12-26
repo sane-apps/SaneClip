@@ -4,12 +4,7 @@
 
 ## Supported Versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.2.x   | ✅ Yes             |
-| 1.1.x   | ✅ Yes             |
-| 1.0.x   | ✅ Yes             |
-| < 1.0   | ❌ No              |
+For the latest security fixes, use the current [Mac download](https://saneclip.com/download). See the [changelog](CHANGELOG.md) for past fixes.
 
 ## Security Features
 
@@ -18,22 +13,21 @@ SaneClip includes several security features:
 ### Touch ID Protection
 - Optional biometric authentication to access clipboard history
 - 30-second grace period after authentication
-- Falls back gracefully when Touch ID unavailable
+- Use your Mac password if Touch ID is unavailable
 
 ### Password Manager Protection
-- Detects quick-clear patterns (items copied then cleared within 3 seconds)
-- Automatically removes likely password manager entries from history
-- Configurable via Settings
+- SaneClip skips copies marked as concealed or automatically generated.
+- By default it also skips known password managers and text that looks like a password. Detection can miss passwords, card numbers and API keys.
+- In Settings → Privacy, you can exclude apps or change password detection.
 
-### Local-Only Storage
-- All clipboard data stored locally in `~/Library/Application Support/SaneClip/`
-- On-device by default, with optional iCloud sync between your own devices
-- Limited network use for updates and license checks; the Setapp edition also tells Setapp that the app is being used
+### Storage and Network Access
+- History and snippets are separate files in the app’s Application Support folder. History encryption covers saved history and pictures. It does not cover snippets or exported JSON files.
+- History stays on your Mac by default. You can turn on iCloud sync in Settings.
+- The direct Mac app checks for updates and validates licenses. The Setapp edition reports use to Setapp.
 
 ### Hardened Runtime
 - App is signed with hardened runtime
 - Notarized by Apple
-- No code injection vulnerabilities
 
 ## Reporting a Vulnerability
 
@@ -63,7 +57,7 @@ If you discover a security vulnerability, please:
 
 1. **Enable Touch ID** if you handle sensitive data
 2. **Review excluded apps** to ensure password managers are blocked
-3. **Clear history** before sharing your screen
+3. **Check pinned clips before screen sharing.** Clear History leaves them in place.
 4. **Keep updated** — enable automatic updates in Settings
 
 ## Threat Model

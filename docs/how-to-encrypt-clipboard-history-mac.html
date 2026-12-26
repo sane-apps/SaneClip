@@ -7,11 +7,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>How to Encrypt Clipboard History on Mac (AES-256)</title>
-    <meta name="description" content="Encrypt your Mac clipboard history at rest with AES-256-GCM. The key stays in your Mac&#x27;s keychain, so copied data files can&#x27;t be read without it.">
+    <meta name="description" content="Encrypt saved clipboard history and pictures on your Mac with AES-256-GCM. The key stays in Keychain. Snippets and exported JSON files are separate.">
     <link rel="canonical" href="https://saneclip.com/how-to-encrypt-clipboard-history-mac">
   <meta property="og:type" content="website">
   <meta property="og:title" content="How to Encrypt Clipboard History on Mac (AES-256)">
-  <meta property="og:description" content="Encrypt your Mac clipboard history at rest with AES-256-GCM. The key stays in your Mac&#x27;s keychain, so copied data files can&#x27;t be read without it.">
+  <meta property="og:description" content="Encrypt saved clipboard history and pictures on your Mac with AES-256-GCM. The key stays in Keychain. Snippets and exported JSON files are separate.">
   <meta property="og:url" content="https://saneclip.com/how-to-encrypt-clipboard-history-mac">
   <meta property="og:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta property="og:image:secure_url" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:url" content="https://saneclip.com/how-to-encrypt-clipboard-history-mac">
   <meta name="twitter:title" content="How to Encrypt Clipboard History on Mac (AES-256)">
-  <meta name="twitter:description" content="Encrypt your Mac clipboard history at rest with AES-256-GCM. The key stays in your Mac&#x27;s keychain, so copied data files can&#x27;t be read without it.">
+  <meta name="twitter:description" content="Encrypt saved clipboard history and pictures on your Mac with AES-256-GCM. The key stays in Keychain. Snippets and exported JSON files are separate.">
   <meta name="twitter:image" content="https://saneclip.com/images/og-image-20260827.png?v=20260827-card">
   <meta name="twitter:image:alt" content="SaneClip preview card for private Mac clipboard history">
     <meta name="theme-color" content="#0099ff">
@@ -36,10 +36,10 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "How to Encrypt Clipboard History on Mac (AES-256)",
-    "description": "Encrypt your Mac clipboard history at rest with AES-256-GCM. The key stays in your Mac's keychain, so copied data files can't be read without it.",
+    "description": "Encrypt saved clipboard history and pictures on your Mac with AES-256-GCM. The key stays in Keychain. Snippets and exported JSON files are separate.",
     "url": "https://saneclip.com/how-to-encrypt-clipboard-history-mac",
     "image": "https://saneclip.com/images/og-image-20260827.png?v=20260827-card",
-    "dateModified": "2026-11-12",
+    "dateModified": "2026-12-26",
     "author": {
       "@type": "Person",
       "name": "Mr. Sane"
@@ -70,7 +70,7 @@
       "name": "How do I turn on encryption?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Open SaneClip Settings > Privacy and turn on Encrypt history at rest. It's a Pro feature."
+        "text": "In Settings > Privacy > Security, turn on Encrypt history at rest. This Pro setting covers saved clips and pictures. It does not encrypt snippets or exported JSON files."
       }
     },
     {
@@ -295,7 +295,7 @@
         <div class="option-card winner-card">
             <h2>Option 2: The Sane Way (SaneClip)</h2>
             <ul class="step-list">
-                <li><span class="icon icon-check">&#10003;</span> <div><strong>AES-256-GCM Encryption (Pro):</strong> Turn on History Encryption in SaneClip Pro to encrypt your clipboard history at rest. Even if someone copies your data files, they get unreadable ciphertext.</div></li>
+                <li><span class="icon icon-check">&#10003;</span> <div><strong>AES-256-GCM Encryption (Pro)</strong> History Encryption protects saved history and pictures on this Mac. It does not cover snippets or exported JSON files.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong><span class="compound">Keychain-Stored</span> Keys:</strong> The encryption key lives in your Mac's keychain, not in a settings file.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>No Plaintext Widget Mirror:</strong> In encrypted mode, SaneClip clears widget and companion preview caches instead of retaining readable clip previews in the shared container.</div></li>
                 <li><span class="icon icon-check">&#10003;</span> <div><strong>One Toggle:</strong> Open Settings &gt; Privacy &gt; Security and enable Encrypt history at rest when you want local at-rest protection.</div></li>
@@ -310,7 +310,7 @@
         <h3>Isn't FileVault enough?</h3>
         <p>FileVault encrypts the whole disk, which protects your data if the Mac is lost while it's off. Once you log in, files are readable again. History Encryption keeps SaneClip's history file encrypted while you work.</p>
         <h3>How do I turn on encryption?</h3>
-        <p>Open SaneClip Settings &gt; Privacy and turn on Encrypt history at rest. It's a Pro feature.</p>
+        <p>In Settings &gt; Privacy &gt; Security, turn on Encrypt history at rest. This Pro setting covers saved clips and pictures. It does not encrypt snippets or exported JSON files.</p>
         <h3>What happens to widget previews?</h3>
         <p>With encryption on, SaneClip clears widget and companion preview caches instead of keeping readable copies of your clips.</p>
         </section>

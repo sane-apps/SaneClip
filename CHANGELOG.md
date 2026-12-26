@@ -6,21 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ---
 
-## [2.3.30] - 2026-12-19
+## [2.3.30] - 2026-12-26
 
-This update protects your saved clips.
-
-- Your history stays when a trial ends, a license is removed, or your Mac cannot read the license. If the trial ends while SaneClip is open, it keeps saving clips until you quit. When you reopen SaneClip, you need Pro to save new clips. If you already have 50 or more clips, each new copy replaces the oldest unprotected clip. SaneClip keeps pinned clips, clips in the Paste Stack and clips waiting to upload. If all older clips are protected, it keeps the new copy too.
-- App Store Basic now follows the same 50-clip rule. If the oldest clip is pinned, SaneClip skips it and replaces the oldest unprotected clip.
-- If SaneClip cannot open your saved history or snippets, it keeps a copy and tells you. It no longer writes over the file.
-- A history backup now includes your pictures and pins. Replace All asks before it removes pinned clips.
-- Copying the same text again keeps its title, tags, collection, note and pin.
-- Copied tables keep blank cells and the text around them.
-- Turning on history encryption now also encrypts pictures you saved before.
-- Turning on iCloud sync no longer pushes out clips that have not been uploaded.
-- SaneClip no longer saves your history over and over when an old pinned clip sits past the limit.
-- Clear History in the menu now asks first.
-- The app no longer sends usage counts. The Setapp edition still tells Setapp that the app is being used.
+- Ending your trial or losing access to your license no longer cuts your history down to 50 clips.
+- If the trial ends while SaneClip is open, it keeps saving clips until you quit. You need Pro when you reopen it. At 50 clips or more, each new distinct clip can replace the oldest unprotected one. Pinned clips, clips in the Paste Stack and clips waiting to upload stay put. If all older clips are protected, the new clip stays too. App Store Basic uses the same replacement rule.
+- History encryption and the Touch ID lock stay on after your trial if you enabled them. This includes encryption before iCloud uploads and the history lock in Shortcuts and URL commands. Turning on either protection clears saved widget previews.
+- SaneClip keeps iCloud uploads queued while your Keychain is temporarily unavailable. It protects clips waiting for their first upload when you turn on sync.
+- If SaneClip still can’t open your history or snippets file after retrying, it leaves the file in place and warns you. New items may be lost when you quit.
+- SaneClip tells you if it can’t save your history or restore a backup.
+- New history backups include available pictures and pins. Replace All asks whether to keep your current pins. Older backups lack picture data and pin order.
+- Copying the same text again keeps its title, tags, collection, note and pin. Copied tables keep blank cells and the text around them.
+- Turning on history encryption now also encrypts previously saved pictures. SaneClip warns you if any still need encryption.
+- An old pin past the history limit no longer causes repeated saves. Clear History in the menu asks first.
+- Arrow keys keep working when you resize the history window. You can quit with a sheet open, such as the clip editor.
+- Fixed a problem with “Install in Applications” when opening SaneClip from Downloads.
+- The direct Mac app no longer sends usage counts to SaneApps. The Setapp edition still tells Setapp when the app is in use.
 
 ## [2.3.29] - 2026-12-16
 

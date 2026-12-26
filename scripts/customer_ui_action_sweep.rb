@@ -154,42 +154,28 @@ class CustomerUIActionSweep
       ['iOS/Views/PinnedTab.swift', 'Pinned'],
       ['iOS/Views/SettingsTab.swift', 'Settings'],
       ['iOSShareExtension/ShareViewController.swift', 'ShareViewController'],
-      ['Widgets/SaneClipWidgets.swift', 'RecentClipsWidget()'],
       ['iOS/Intents/SaneClipShortcuts.swift', 'AppShortcutsProvider'],
       ['Tests/SecurityTests.swift', 'parseCommandExport']
     ]
   }.freeze
 
-  FIXTURE_SCREENSHOT_CANDIDATES = [
-    'outputs/capture-renders/history-smart-clear-render.png',
-    'outputs/capture-renders/settings-general-render.png',
-    'outputs/capture-renders/settings-shortcuts-render.png',
-    'outputs/capture-renders/settings-snippets-render.png',
-    'outputs/capture-renders/settings-storage-render.png',
-    'outputs/capture-renders/settings-sync-render.png',
-    'outputs/capture-renders/settings-about-render.png'
-  ].freeze
-
-  SCREENSHOT_FALLBACK_GLOBS = [
-    'outputs/visual_smoke/**/*.png',
-    'docs/images/screenshot*.png'
-  ].freeze
-
+  IOS_ACTION = 'ios-widget-extension-actions'
+  SURVEY = 'outputs/customer-ui/isolated-survey'
   SCREENSHOT_BY_ACTION = {
-    'status-menu-dock-core-actions' => 'docs/images/screenshot-menu.png',
-    'history-search-filter-navigation' => 'docs/images/appstore-mac-popover.png',
-    'history-item-row-actions' => 'outputs/capture-renders/glenn-1012-keep-open-pin-visible-before-paste.png',
-    'on-device-ai-text-actions' => 'outputs/customer-ui/ai-proof/ai-result-preview.png',
-    'paste-stack-actions' => 'outputs/capture-renders/glenn-1012-floating-reopened-merge-queue-retains-3.png',
-    'capture-screenshot-text-actions' => 'docs/images/appstore-mac-settings.png',
-    'settings-general-security-history-actions' => 'outputs/customer-ui/portfolio-20260907/committed-General.png',
-    'settings-shortcuts-actions' => 'outputs/customer-ui/portfolio-20260907/committed-Shortcuts.png',
-    'snippets-management-actions' => 'outputs/customer-ui/portfolio-20260907/committed-Snippets.png',
-    'storage-stats-actions' => 'outputs/customer-ui/portfolio-20260907/committed-History.png',
-    'sync-settings-actions' => 'outputs/customer-ui/portfolio-20260907/committed-Sync.png',
-    'onboarding-permission-pro-gates' => 'docs/images/product-hunt-gallery-03.png',
-    'ios-widget-extension-actions' => 'docs/images/screenshot-ios-history-dark.png'
-  }.freeze
+    'status-menu-dock-core-actions' => 'menu-status',
+    'history-search-filter-navigation' => 'window-pro-search',
+    'history-item-row-actions' => 'window-pro-context-menu',
+    'paste-stack-actions' => 'window-pro-paste-stack',
+    'capture-screenshot-text-actions' => 'settings-clipboard-760x600-bottom',
+    'settings-general-security-history-actions' => 'settings-general-760x600',
+    'settings-shortcuts-actions' => 'settings-shortcuts-760x600',
+    'snippets-management-actions' => 'settings-snippets-760x600',
+    'storage-stats-actions' => 'settings-history-760x600',
+    'sync-settings-actions' => 'settings-sync-760x600',
+    'onboarding-permission-pro-gates' => 'welcome-1'
+  }.transform_values { |name| "#{SURVEY}/#{name}.png" }.merge(
+    'on-device-ai-text-actions' => 'outputs/customer-ui/ai-proof/ai-result-preview.png'
+  ).freeze
 
   EXTERNAL_BOUNDARIES = {
     'capture-screenshot-text-actions' => 'ScreenCaptureKit picker and Screen Recording permission require a human/system permission surface; this sweep verifies menu, shortcut, permission-copy, service, OCR, and preview fixtures only.',
@@ -217,8 +203,8 @@ class CustomerUIActionSweep
       FileUtils.mkdir_p(File.dirname(RECEIPT_PATH))
       ensure_manifest!
       verify_source_and_test_guards
-      collect_screenshots
       verify_ai_runtime_traversal!
+      collect_screenshots
       write_runtime_artifacts
       build_action_results
       verify_all_actions_have_results!
@@ -248,16 +234,28 @@ class CustomerUIActionSweep
       id = action['id'].to_s
       memo[id] = action unless id.empty?
     end
-    @action_ids = @manifest_actions.keys
+    unless ARGV == ['--macos-direct'] && @manifest_actions.fetch(IOS_ACTION)['platforms'] == ['ios']
+      raise 'This isolated Mac survey cannot establish iOS or App Store evidence'
+    end
+    @action_ids = @manifest_actions.keys - [IOS_ACTION]
+    puts 'iOS widget and extension not tested for the direct Mac release'
     raise 'Customer UI action manifest has no actions' if @action_ids.empty?
 
     missing = @action_ids - ACTION_GUARDS.keys
-    extra = ACTION_GUARDS.keys - @action_ids
+    extra = ACTION_GUARDS.keys - @manifest_actions.keys
     raise "Sweep has no guard mapping for action(s): #{missing.join(', ')}" unless missing.empty?
     raise "Sweep has guard mapping(s) not in manifest: #{extra.join(', ')}" unless extra.empty?
   end
 
   def verify_source_and_test_guards
+    widget = read_file('Widgets/SaneClipWidgets.swift')
+    %w[RecentClipsWidget() PinnedClipsWidget()].each do |entry|
+      raise "Missing Mac widget: #{entry}" unless widget.include?(entry)
+    end
+    manager = read_file('Core/ClipboardManager.swift')
+    unless manager.include?("private func updateWidgetData() {\n        guard persistenceEnabled, !usesIsolatedStorage, !isIsolatedAIQAMode else { return }")
+      raise 'Missing widget isolation guard'
+    end
     ACTION_GUARDS.each do |action_id, guards|
       guards.each do |path, expected|
         content = read_file(path)
@@ -269,17 +267,33 @@ class CustomerUIActionSweep
     end
   end
 
-  def collect_screenshots
-    candidates = FIXTURE_SCREENSHOT_CANDIDATES + SCREENSHOT_BY_ACTION.values
-    @screenshots = candidates.uniq.select { |path| valid_screenshot?(path) }
-    if @screenshots.empty?
-      @screenshots = SCREENSHOT_FALLBACK_GLOBS.flat_map { |pattern| Dir.glob(pattern) }
-        .select { |path| valid_screenshot?(path) }
-        .sort_by { |path| File.mtime(path) }
-        .last(8)
+  def self.check_capture!(record, digest, executable_sha, now: Time.now.to_f)
+    unless record.fetch('executable_sha256') == executable_sha && record.fetch('sha256') == digest &&
+           (0..43_200).cover?(now - record.fetch('captured_at'))
+      raise 'Screenshot is stale, modified or from a different executable'
     end
-    raise 'Missing non-placeholder screenshot evidence for SaneClip customer UI receipt' if @screenshots.empty?
+  end
 
+  def collect_screenshots
+    ai = JSON.parse(File.read(AI_RUNTIME_TRAVERSAL_PATH))
+    @executable_sha = ai.fetch('installed_executable_sha256')
+    @captures = {}
+    @screenshots = @action_ids.map do |id|
+      path = screenshot_for(id)
+      raise "Missing or invalid screenshot: #{path}" unless valid_screenshot?(path) && !File.symlink?(path)
+      record = if id == 'on-device-ai-text-actions'
+                 raise 'Unexpected AI picture' unless ai.fetch('screenshot') == path
+                 { 'sha256' => ai.fetch('screenshot_sha256'), 'executable_sha256' => @executable_sha,
+                   'captured_at' => Time.iso8601(ai.fetch('generated_at')).to_f }
+               else
+                 sidecar = path.delete_suffix('.png') + '.json'
+                 raise 'Linked capture metadata' if File.symlink?(sidecar)
+                 JSON.parse(File.read(sidecar))
+               end
+      self.class.check_capture!(record, Digest::SHA256.file(path).hexdigest, @executable_sha)
+      @captures[path] = record
+      path
+    end
     @transcript << "screenshot_fixtures=#{@screenshots.join(', ')}"
   end
 
@@ -427,6 +441,15 @@ class CustomerUIActionSweep
       generated_at: @started_at.iso8601,
       manifest_sha256: report.fetch('manifest_sha256'),
       source_fingerprint: report.fetch('source_fingerprint'),
+      lane: 'macos-direct',
+      not_tested: [IOS_ACTION],
+      mac_widget: {
+        source_checks: 'Recent and pinned widget source checked. Isolated QA does not update the shared store.',
+        display: 'Not tested on screen',
+        packaging: 'Checked separately by the final ZIP gate before publication'
+      },
+      executable_sha256: @executable_sha,
+      captures: @captures,
       tested_action_ids: @action_ids,
       action_results: @action_results,
       screenshots: @screenshots.map { |path| relative(File.join(PROJECT_ROOT, path)) },
@@ -437,7 +460,7 @@ class CustomerUIActionSweep
         sweep_mode: 'Mini structured customer-surface coverage with explicit external-boundary scoping; no destructive user-data mutation and no fake live click proof.',
         transcript: @transcript,
         artifacts: @artifacts,
-        external_boundaries: EXTERNAL_BOUNDARIES
+        external_boundaries: EXTERNAL_BOUNDARIES.except(IOS_ACTION)
       }
     }
 
@@ -543,17 +566,12 @@ class CustomerUIActionSweep
 
     item = { type: type, detail: detail }
     item[:path] = path if path
+    item[:sha256] = @captures.fetch(path).fetch('sha256') if type == 'screenshot'
     item
   end
 
   def screenshot_for(action_id)
-    preferred = SCREENSHOT_BY_ACTION[action_id]
-    if preferred&.include?('glenn-') && !valid_screenshot?(preferred)
-      raise "Missing Glenn regression screenshot: #{preferred}"
-    end
-    return preferred if preferred && valid_screenshot?(preferred)
-
-    @screenshots.first || raise("No screenshot artifact available for #{action_id}")
+    SCREENSHOT_BY_ACTION.fetch(action_id)
   end
 
   def read_file(path)

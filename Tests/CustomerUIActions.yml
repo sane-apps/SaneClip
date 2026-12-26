@@ -687,6 +687,7 @@ actions:
   - License, unlock, and restore purchase surfaces are reachable without hidden hard
     gates.
 - id: ios-widget-extension-actions
+  platforms: [ios]
   title: iOS app, share extension, widgets, and App Intents expose customer actions
     safely
   surfaces:

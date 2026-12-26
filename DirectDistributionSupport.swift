@@ -1,5 +1,6 @@
 #if os(macOS) && !APP_STORE && !SETAPP
 import AppKit
+import Darwin
 import SaneUI
 
 enum SaneAppMover {
@@ -21,6 +22,24 @@ enum SaneAppMover {
         }
     }
 
+    enum FinderTarget: Equatable {
+        case reveal(URL)
+        case downloads
+    }
+
+    static func finderTarget(for bundle: URL) -> FinderTarget {
+        bundle.pathComponents.contains("AppTranslocation") ? .downloads : .reveal(bundle)
+    }
+
+    static func openDownloads(open: (URL) -> Bool) {
+        // The sandbox's NSHomeDirectory points inside the app container.
+        if let path = getpwuid(getuid())?.pointee.pw_dir {
+            let home = URL(fileURLWithPath: String(cString: path), isDirectory: true)
+            if open(home.appendingPathComponent("Downloads", isDirectory: true)) { return }
+        }
+        _ = open(URL(fileURLWithPath: "/Applications", isDirectory: true))
+    }
+
     // The sandbox cannot install to /Applications. Finder handles conflicts and permissions.
     @MainActor
     static func showInstallGuidanceIfNeeded(isolated: Bool) {
@@ -29,25 +48,37 @@ enum SaneAppMover {
         guard preview || (!isolated && !SaneApplicationMover.shouldSkipMove() &&
             !SaneInstallLocation.isInApplicationsDirectory(app.path)) else { return }
 
+        let target = finderTarget(for: app)
         let candidates = SaneApplicationMover.destinationCandidates(appBundleName: app.lastPathComponent)
         showGuidance(
             destinationFree: preview || destinationsAreFree(candidates),
+            translocated: target == .downloads,
             present: { $0.runModal() },
-            reveal: { NSWorkspace.shared.activateFileViewerSelecting([app]) }
+            reveal: {
+                switch target {
+                case let .reveal(url): NSWorkspace.shared.activateFileViewerSelecting([url])
+                case .downloads: openDownloads { NSWorkspace.shared.open($0) }
+                }
+            }
         )
     }
 
     @MainActor
     static func showGuidance(
         destinationFree: Bool,
+        translocated: Bool = false,
         present: (NSAlert) -> NSApplication.ModalResponse,
         reveal: () -> Void
     ) {
         let alert = NSAlert()
         alert.messageText = "Move SaneClip to Applications"
-        alert.informativeText = destinationFree
-            ? "In Finder, drag SaneClip into Applications. Then open it from there to get updates."
-            : "Check Applications in Finder first. If SaneClip is already there, open that copy and choose Check for Updates. Otherwise, drag SaneClip into Applications."
+        if translocated {
+            alert.informativeText = "Drag SaneClip from your Downloads folder, or wherever you saved it, into Applications. Quit SaneClip, then open it from Applications to get updates."
+        } else {
+            alert.informativeText = destinationFree
+                ? "In Finder, drag SaneClip into Applications. Quit SaneClip, then open it from Applications to get updates."
+                : "Check Applications in Finder first. If SaneClip is already there, quit SaneClip, open that copy and choose Check for Updates. Otherwise, drag SaneClip into Applications, quit SaneClip, then open it from Applications."
+        }
         alert.addButton(withTitle: "Show in Finder")
         alert.addButton(withTitle: "Not Now").keyEquivalent = "\u{1b}"
         if present(alert) == .alertFirstButtonReturn { reveal() }

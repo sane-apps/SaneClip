@@ -651,7 +651,7 @@
             _ filtered: [CKSyncEngine.PendingRecordZoneChange],
             waiting: inout Set<CKRecord.ID>,
             seeding: inout Bool,
-            historyReadable: Bool = true,
+            historyReadable: Bool,
             build: (CKRecord.ID) throws -> CKRecord?,
             remove: ([CKSyncEngine.PendingRecordZoneChange]) -> Void
         ) -> ([CKSyncEngine.PendingRecordZoneChange], [CKRecord.ID: CKRecord], [CKRecord.ID]) {

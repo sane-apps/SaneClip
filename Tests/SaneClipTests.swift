@@ -709,6 +709,25 @@ struct SaneClipTests {
     }
 
     #if !APP_STORE && !SETAPP
+        @Test("Finder never reveals a translocated bundle or a sandbox Downloads folder")
+        @MainActor
+        func finderTargets() {
+            let temporary = URL(fileURLWithPath: "/private/var/folders/xx/T/AppTranslocation/fixture/d/SaneClip.app")
+            #expect(SaneAppMover.finderTarget(for: temporary) == .downloads)
+            for path in ["/Users/test/Downloads/SaneClip.app", "/Applications/SaneClip.app"] {
+                let bundle = URL(fileURLWithPath: path)
+                #expect(SaneAppMover.finderTarget(for: bundle) == .reveal(bundle))
+            }
+            #expect(SaneInstallLocation.isInApplicationsDirectory("/Applications/SaneClip.app"))
+            var opened: [URL] = []
+            SaneAppMover.openDownloads { opened.append($0); return false }
+            #expect(opened.map(\.lastPathComponent) == ["Downloads", "Applications"])
+            #expect(!opened.contains { $0.path.contains("/Library/Containers/") })
+            opened = []
+            SaneAppMover.openDownloads { opened.append($0); return true }
+            #expect(opened.map(\.lastPathComponent) == ["Downloads"])
+        }
+
         @Test("Both Finder guidance choices return to setup without copying or opening an installed app")
         @MainActor
         func finderGuidanceContinues() {

@@ -2467,7 +2467,16 @@ class ClipboardManager {
     }
 
     /// Save a downsized thumbnail for an image item, returns the filename
-    private func saveThumbnail(image: NSImage, id: UUID, exclusive: Bool = false) -> String? {
+    private func saveThumbnail(image: NSImage, id: UUID) -> String? {
+        do {
+            return try writeThumbnail(image: image, id: id, exclusive: false)
+        } catch {
+            logger.warning("Failed to write thumbnail")
+            return nil
+        }
+    }
+
+    private func writeThumbnail(image: NSImage, id: UUID, exclusive: Bool) throws -> String? {
         guard !isIsolatedAIQAMode else { return nil }
         let maxDimension: CGFloat = 200
         let size = image.size
@@ -2500,14 +2509,9 @@ class ClipboardManager {
 
         let filename = "\(id.uuidString).jpg"
         let fileURL = thumbnailsDirectory.appendingPathComponent(filename)
-        do {
-            let data = try assetDataForWriting(jpegData)
-            try data.write(to: fileURL, options: [exclusive ? .withoutOverwriting : .atomic, .completeFileProtection])
-            return filename
-        } catch {
-            logger.warning("Failed to write thumbnail: \(error.localizedDescription)")
-            return nil
-        }
+        let data = try assetDataForWriting(jpegData)
+        try data.write(to: fileURL, options: [exclusive ? .withoutOverwriting : .atomic, .completeFileProtection])
+        return filename
     }
 
     /// Delete the thumbnail file for a given item ID
@@ -2560,8 +2564,8 @@ class ClipboardManager {
     }
 
     /// Puts a picture from a backup on disk and returns the small copy history keeps in memory.
-    private func storeBackupPicture(_ data: Data, id: UUID, created: inout [URL]) throws -> NSImage {
-        guard let image = NSImage(data: data), persistenceEnabled else { throw ImportError.saveFailed }
+    private func storeBackupPicture(_ data: Data, image: NSImage, id: UUID, created: inout [URL]) throws -> NSImage {
+        guard persistenceEnabled else { throw ImportError.saveFailed }
         let original = imageDataDirectory.appendingPathComponent(originalImageFilename(for: id))
         do {
             try assetDataForWriting(data).write(to: original, options: [.withoutOverwriting, .completeFileProtection])
@@ -2569,9 +2573,13 @@ class ClipboardManager {
             throw ImportError.saveFailed
         }
         created.append(original)
-        guard let name = saveThumbnail(image: image, id: id, exclusive: true) else { throw ImportError.saveFailed }
-        created.append(thumbnailsDirectory.appendingPathComponent(name))
-        return loadThumbnail(filename: name) ?? image
+        do {
+            guard let name = try writeThumbnail(image: image, id: id, exclusive: true) else { return image }
+            created.append(thumbnailsDirectory.appendingPathComponent(name))
+            return loadThumbnail(filename: name) ?? image
+        } catch {
+            throw ImportError.saveFailed
+        }
     }
 
     private func originalImageFilename(for id: UUID) -> String {
@@ -2713,7 +2721,10 @@ class ClipboardManager {
             }
         }
 
-        guard savedItems.count == history.count else { return false }
+        // A missing picture must not prevent this or any later text clip from reaching disk.
+        if savedItems.count < history.count {
+            logger.warning("Skipped unavailable pictures while saving clipboard history")
+        }
         do {
             var data = try JSONEncoder().encode(savedItems)
 
@@ -3197,9 +3208,12 @@ class ClipboardManager {
     ///   - url: URL to the JSON file
     ///   - merge: If true, merge with existing history; if false, replace entirely
     ///   - keepPins: With replace, keep the clips pinned now. The caller asks before passing false.
+    ///   - onDamagedPictures: Reports how many pictures fell back to their labels after a successful save.
     /// - Returns: Number of items imported
     @discardableResult
-    func importHistory(from url: URL, merge: Bool, keepPins: Bool = true) throws -> Int {
+    func importHistory(
+        from url: URL, merge: Bool, keepPins: Bool = true, onDamagedPictures: (Int) -> Void = { _ in }
+    ) throws -> Int {
         guard !isIsolatedAIQAMode else {
             throw ImportError.readFailed
         }
@@ -3222,6 +3236,7 @@ class ClipboardManager {
         }
 
         let current = Dictionary(history.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var damagedPictures = 0
         func clip(from saved: SavedClipboardItem) throws -> ClipboardItem {
             var id = saved.id
             var content = ClipboardContent.text(saved.text)
@@ -3229,8 +3244,12 @@ class ClipboardManager {
                 // This Mac still has the picture. Older backups left it out.
                 content = .image(picture)
             } else if let data = saved.imageData {
-                if originalImageExists(for: id) || thumbnailExists(for: id) { id = UUID() }
-                content = try .image(storeBackupPicture(data, id: id, created: &created))
+                if let image = NSImage(data: data), image.isValid, image.size.width > 0, image.size.height > 0 {
+                    if originalImageExists(for: id) || thumbnailExists(for: id) { id = UUID() }
+                    content = try .image(storeBackupPicture(data, image: image, id: id, created: &created))
+                } else {
+                    damagedPictures += 1
+                }
             }
             return ClipboardItem(
                 id: id,
@@ -3268,11 +3287,13 @@ class ClipboardManager {
         }
         guard saveHistory() else { throw ImportError.saveFailed }
         committed = true
+        if previous.2 != nil { resumeSyncAfterHistoryRecovery() }
         // Without this the next copied clip would trim the backup to the old limit.
         let limit = SettingsModel.shared.maxHistorySize
         if !SettingsModel.isUnlimitedHistorySize(limit), history.count > limit {
             SettingsModel.shared.maxHistorySize = SettingsModel.historySizeChoice(holding: history.count)
         }
+        if damagedPictures > 0 { onDamagedPictures(damagedPictures) }
         return imported.count
     }
 

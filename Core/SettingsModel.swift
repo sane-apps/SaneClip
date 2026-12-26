@@ -438,11 +438,13 @@ class SettingsModel {
     enum SettingsError: Error, LocalizedError {
         case encodingFailed
         case historySaveFailed
+        case authenticationRequired
         case decodingFailed
         case invalidFormat
 
         var errorDescription: String? {
             switch self {
+            case .authenticationRequired: "Authenticate to import settings that reduce privacy protection."
             case .historySaveFailed: "Could not save your history. Encryption is unchanged. Check free space and Keychain access, then try again."
             case .encodingFailed: "Could not encode settings"
             case .decodingFailed: "Could not decode settings"
@@ -495,12 +497,38 @@ class SettingsModel {
     }
 
     /// Import settings from JSON data
+    func importSettings(from data: Data, authenticate: () async -> Bool) async throws {
+        do {
+            try importSettings(from: data)
+        } catch SettingsError.authenticationRequired {
+            guard await authenticate() else { throw SettingsError.authenticationRequired }
+            try applySettings(from: data, authenticated: true)
+        }
+    }
+
     func importSettings(from data: Data) throws {
+        try applySettings(from: data, authenticated: false)
+    }
+
+    private func applySettings(from data: Data, authenticated: Bool) throws {
         guard let settings = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw SettingsError.decodingFailed
         }
 
-        // Apply each setting if present
+        let removesExclusion = (settings["excludedApps"] as? [String]).map {
+            !Set(excludedApps).isSubset(of: $0)
+        } ?? false
+        let reducesPrivacy = removesExclusion ||
+            (requireTouchID && settings["requireTouchID"] as? Bool == false) ||
+            (encryptHistory && settings["encryptHistory"] as? Bool == false) ||
+            (protectPasswords && settings["protectPasswords"] as? Bool == false)
+        guard authenticated || !reducesPrivacy else { throw SettingsError.authenticationRequired }
+
+        // The only fallible change must finish before applying the rest of the file.
+        if let value = settings["encryptHistory"] as? Bool {
+            try changeHistoryEncryption(value)
+        }
+
         if let value = settings["maxHistorySize"] as? Int {
             maxHistorySize = Self.normalizedMaxHistorySize(value)
         }
@@ -536,9 +564,6 @@ class SettingsModel {
         }
         if let value = settings["autoExpireHours"] as? Int {
             autoExpireHours = value
-        }
-        if let value = settings["encryptHistory"] as? Bool {
-            try changeHistoryEncryption(value)
         }
         if let value = settings["pasteStackReversed"] as? Bool {
             pasteStackReversed = value

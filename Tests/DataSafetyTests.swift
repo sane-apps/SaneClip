@@ -5,6 +5,7 @@ import AppKit
 import Foundation
 @testable import SaneClip
 import SaneUI
+import SwiftUI
 import Testing
 
 /// Faults that could destroy or change a customer's saved clips. See DataSafetyRegressionTests for baseline comparisons.
@@ -513,7 +514,7 @@ struct DataSafetyTests {
             var waiting: Set<CKRecord.ID> = [id]
             var seeding = true
             let batch = SyncCoordinator.prepareUploads(
-                queue, waiting: &waiting, seeding: &seeding,
+                queue, waiting: &waiting, seeding: &seeding, historyReadable: true,
                 build: { _ in throw CocoaError(.fileReadNoPermission) },
                 remove: { changes in queue.removeAll { changes.contains($0) } }
             )
@@ -567,7 +568,7 @@ struct DataSafetyTests {
             var waiting = SyncCoordinator.pendingSaveRecordIDs(from: queue)
             var seeding = true
             let batch = SyncCoordinator.prepareUploads(
-                queue, waiting: &waiting, seeding: &seeding,
+                queue, waiting: &waiting, seeding: &seeding, historyReadable: true,
                 build: { $0 == valid ? CKRecord(recordType: "Clip", recordID: $0) : nil },
                 remove: { changes in queue.removeAll { changes.contains($0) } }
             )
@@ -580,7 +581,7 @@ struct DataSafetyTests {
             waiting = [missing]
             queue = [.saveRecord(missing)]
             let empty = SyncCoordinator.prepareUploads(
-                queue, waiting: &waiting, seeding: &seeding, build: { _ in nil },
+                queue, waiting: &waiting, seeding: &seeding, historyReadable: true, build: { _ in nil },
                 remove: { changes in queue.removeAll { changes.contains($0) } }
             )
             #expect(queue.isEmpty)
@@ -715,6 +716,258 @@ struct DataSafetyTests {
             #expect(manager.pinnedItems.map(\.id) == [top.id])
             #expect(manager.pasteStack.map(\.id) == [top.id])
             #expect(self.manager(in: folder).history.first?.note == "Use for late orders")
+        }
+    }
+
+    @Test("A settings import asks once for all reduced protections and never for additions alone")
+    func confirmPrivacyChanges() async throws {
+        try #require(ClipPreferences.isTestHost)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let settings = SettingsModel.shared
+        let original = (settings.requireTouchID, settings.protectPasswords, settings.excludedApps, settings.encryptHistory)
+        let previous = ClipboardManager.shared
+        defer {
+            (settings.requireTouchID, settings.protectPasswords, settings.excludedApps, settings.encryptHistory) = original
+            ClipboardManager.shared = previous
+        }
+        let store = manager(in: folder, load: false)
+        ClipboardManager.shared = store
+        store.history = [ClipboardItem(content: .text("Synthetic"))]
+        settings.requireTouchID = true
+        settings.protectPasswords = true
+        settings.encryptHistory = true
+        settings.excludedApps = ["private"]
+        try #require(store.saveHistory())
+        var requests = 0
+        let addition = Data(#"{"excludedApps":["private","another"]}"#.utf8)
+        try await settings.importSettings(from: addition) { requests += 1; return false }
+        #expect(requests == 0)
+        #expect(settings.excludedApps == ["private", "another"])
+        for key in ["requireTouchID", "protectPasswords", "encryptHistory", "excludedApps"] {
+            let data = try JSONSerialization.data(withJSONObject: [key: key == "excludedApps" ? [] as Any : false as Any])
+            requests = 0
+            do {
+                try await settings.importSettings(from: data) { requests += 1; return false }
+                Issue.record("Refusal ignored for \(key)")
+            } catch SettingsModel.SettingsError.authenticationRequired {}
+            #expect(requests == 1)
+            #expect(settings.requireTouchID && settings.encryptHistory && settings.protectPasswords)
+            #expect(settings.excludedApps == ["private", "another"])
+        }
+        requests = 0
+        let all = Data(#"{"protectPasswords":false,"requireTouchID":false,"encryptHistory":false,"excludedApps":[]}"#.utf8)
+        try await settings.importSettings(from: all) { requests += 1; return true }
+        #expect(requests == 1)
+        #expect(!settings.requireTouchID && !settings.encryptHistory && !settings.protectPasswords)
+        #expect(settings.excludedApps.isEmpty)
+        let file = folder.appendingPathComponent("history.json")
+        #expect(try !HistoryEncryption.isEncrypted(Data(contentsOf: file)))
+    }
+
+    private final class HistoryAuthFixture: SaneClipAppDelegate {
+        var allow = false
+        var attempts = 0
+        override func authenticateWithBiometrics(completion: @escaping @Sendable (Bool) -> Void) {
+            attempts += 1
+            completion(allow)
+        }
+    }
+
+    @Test("Settings export and snippet access respect denial, grace and lock off")
+    func historyAuthForSettings() async throws {
+        try #require(ClipPreferences.isTestHost)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("backup.json")
+        let store = manager(in: folder, load: false)
+        store.history = [ClipboardItem(content: .text("fixture"))]
+        let delegate = HistoryAuthFixture()
+        let settings = SettingsModel.shared
+        let locked = settings.requireTouchID
+        defer { settings.requireTouchID = locked }
+        settings.requireTouchID = true
+        var revealed = false
+        delegate.withHistoryAuth { _ = try? store.writeHistoryBackup(to: file) }
+        delegate.withHistoryAuth { revealed = true }
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(!revealed && delegate.attempts == 2)
+        delegate.allow = true
+        await withCheckedContinuation { done in
+            delegate.withHistoryAuth {
+                _ = try? store.writeHistoryBackup(to: file)
+                done.resume()
+            }
+        }
+        #expect(try ClipboardManager.summaryOfBackup(at: file).clips == 1)
+        delegate.withHistoryAuth { revealed = true }
+        #expect(revealed && delegate.attempts == 3)
+        settings.requireTouchID = false
+        delegate.lastAuthenticationTime = nil
+        delegate.allow = false
+        revealed = false
+        delegate.withHistoryAuth { revealed = true }
+        #expect(revealed && delegate.attempts == 3)
+    }
+
+    @Test("Preview the actual import warning and the locked snippets screen with no customer data")
+    func privacyScreenPreviews() throws {
+        try #require(ClipPreferences.isTestHost)
+        func attach(_ view: NSView, named name: String) throws {
+            view.layoutSubtreeIfNeeded()
+            let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: rep)
+            let png = try #require(rep.representation(using: .png, properties: [:]))
+            Attachment.record(png, named: name)
+        }
+        let alert = HistorySettingsView.importResultAlert(count: 2, merge: false, damaged: 1, newLimit: nil)
+        #expect(alert.alertStyle == .warning)
+        #expect(alert.informativeText.contains("One picture"))
+        func preview(_ alert: NSAlert, named name: String) throws {
+            alert.layout()
+            let window = alert.window
+            window.center()
+            window.orderFront(nil)
+            window.displayIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            if window.windowNumber > 0,
+               let image = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(window.windowNumber),
+                                                   [.boundsIgnoreFraming, .bestResolution]) {
+                let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                Attachment.record(png, named: name)
+            } else {
+                try attach(#require(window.contentView), named: name)
+            }
+            window.orderOut(nil)
+        }
+        try preview(alert, named: "picture-warning.png")
+        #if !APP_STORE && !SETAPP
+            var guidance: NSAlert?
+            SaneAppMover.showGuidance(destinationFree: true, translocated: true, present: {
+                guidance = $0
+                return .alertSecondButtonReturn
+            }, reveal: { Issue.record("Preview must not open Finder") })
+            try preview(#require(guidance), named: "translocated-guidance.png")
+        #endif
+        let settings = SettingsModel.shared
+        let previous = settings.requireTouchID
+        defer { settings.requireTouchID = previous }
+        settings.requireTouchID = true
+        let content = SnippetsSettingsView(licenseService: nil)
+            .frame(width: 560, height: 440).background(Color(nsColor: .windowBackgroundColor))
+            .preferredColorScheme(.dark)
+        let host = NSHostingView(rootView: content)
+        host.frame = NSRect(x: 0, y: 0, width: 560, height: 440)
+        try attach(host, named: "snippets-locked.png")
+    }
+
+    @Test("Switching apps keeps an open snippet editor mounted until its draft is saved or cancelled")
+    func snippetDraftSurvivesSwitch() {
+        var access = SnippetAccess.locked
+        access.leave(editing: false) // The authentication prompt takes focus before it completes.
+        #expect(!access.showsContent(requiresLock: true))
+        #expect(access.showsContent(requiresLock: false))
+        access = .unlocked
+        access.leave(editing: true)
+        #expect(access == .lockAfterEditing)
+        #expect(access.showsContent(requiresLock: true))
+        access.editorClosed()
+        #expect(!access.showsContent(requiresLock: true))
+        access = .unlocked
+        access.editorClosed()
+        #expect(access.showsContent(requiresLock: true))
+        access.leave(editing: false)
+        #expect(!access.showsContent(requiresLock: true))
+    }
+
+    @Test("Settings files cannot silently weaken privacy or partly apply a failed encryption change")
+    func settingsImportPrivacy() throws {
+        try withFolder { folder in
+            let settings = SettingsModel.shared
+            let original = (settings.requireTouchID, settings.protectPasswords, settings.excludedApps)
+            let previous = ClipboardManager.shared
+            defer {
+                (settings.requireTouchID, settings.protectPasswords, settings.excludedApps) = original
+                ClipboardManager.shared = previous
+            }
+            let store = manager(in: folder, load: false)
+            ClipboardManager.shared = store
+            settings.maxHistorySize = 50
+            settings.requireTouchID = true
+            settings.protectPasswords = true
+            settings.encryptHistory = true
+            settings.excludedApps = ["test.private"]
+            let data = try JSONSerialization.data(withJSONObject: [
+                "protectPasswords": false, "requireTouchID": false, "encryptHistory": false,
+                "maxHistorySize": 100, "excludedApps": []
+            ] as [String: Any])
+            #expect(throws: SettingsModel.SettingsError.self) { try settings.importSettings(from: data) }
+            #expect(settings.requireTouchID && settings.encryptHistory && settings.protectPasswords)
+            #expect(settings.excludedApps == ["test.private"])
+            #expect(settings.maxHistorySize == 50)
+            settings.encryptHistory = false
+            settings.maxHistorySize = 50
+            let change = try JSONSerialization.data(withJSONObject: ["encryptHistory": true, "maxHistorySize": 100] as [String: Any])
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+            #expect(throws: SettingsModel.SettingsError.self) { try settings.importSettings(from: change) }
+            #expect(settings.maxHistorySize == 50)
+            #expect(!settings.encryptHistory)
+        }
+    }
+
+    @Test("Settings export and snippets use the history gate before showing content")
+    func settingsPrivacyRoutes() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let history = try String(contentsOf: root.appendingPathComponent("UI/Settings/HistorySettingsView.swift"), encoding: .utf8)
+        let snippets = try String(contentsOf: root.appendingPathComponent("UI/Settings/SnippetsSettingsView.swift"), encoding: .utf8)
+        #expect(history.contains("withHistoryAuth"))
+        #expect(snippets.contains("withHistoryAuth"))
+    }
+
+    @Test("A picture without writable assets never blocks later clips or encryption")
+    func unsavablePictureKeepsText() throws {
+        try withFolder { folder in
+            try #require(ClipPreferences.isTestHost)
+            let previous = ClipboardManager.shared
+            defer { ClipboardManager.shared = previous }
+            SettingsModel.shared.encryptHistory = false
+            for name in ["images", "thumbnails"] {
+                try Data("blocked".utf8).write(to: folder.appendingPathComponent(name))
+            }
+            let store = manager(in: folder, load: false)
+            ClipboardManager.shared = store
+            let first = ClipboardItem(content: .text("Before"))
+            let last = ClipboardItem(content: .text("After"))
+            let picture = try ClipboardItem(content: .image(#require(NSImage(data: png(width: 80, height: 60)))))
+            store.history = [first, picture, last]
+            #expect(store.saveHistory())
+            #expect(manager(in: folder).history.map(\.id) == [first.id, last.id])
+            let added = ClipboardItem(content: .text("New"))
+            store.addItemFromService(added)
+            #expect(manager(in: folder).history.map(\.id) == [added.id, first.id, last.id])
+            try SettingsModel.shared.changeHistoryEncryption(true)
+            let bytes = try Data(contentsOf: folder.appendingPathComponent("history.json"))
+            #expect(HistoryEncryption.isEncrypted(bytes))
+            #expect(manager(in: folder).history.map(\.id) == [added.id, first.id, last.id])
+        }
+    }
+
+    @Test("An undecodable backup image falls back to its label and other clips still restore")
+    func damagedBackupPicture() throws {
+        try withFolder { folder in
+            let file = folder.appendingPathComponent("backup.json")
+            let text = SavedClipboardItem(id: UUID(), text: "Keep", timestamp: Date())
+            let damaged = SavedClipboardItem(id: UUID(), text: "[Image]", timestamp: Date(), imageData: Data("broken".utf8))
+            try JSONEncoder().encode([text, damaged]).write(to: file)
+            let store = manager(in: folder, load: false)
+            var warnings: [Int] = []
+            let count = try store.importHistory(from: file, merge: false) { warnings.append($0) }
+            #expect(warnings == [1])
+            #expect(count == 2)
+            #expect(manager(in: folder).history.map(\.preview) == ["Keep", "[Image]"])
         }
     }
 

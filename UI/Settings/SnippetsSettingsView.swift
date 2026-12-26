@@ -2,14 +2,65 @@ import AppKit
 import SaneUI
 import SwiftUI
 
+enum SnippetAccess {
+    case locked, unlocked, lockAfterEditing
+
+    mutating func leave(editing: Bool) {
+        guard self != .locked else { return }
+        self = editing ? .lockAfterEditing : .locked
+    }
+
+    mutating func editorClosed() {
+        if self == .lockAfterEditing { self = .locked }
+    }
+
+    func showsContent(requiresLock: Bool) -> Bool {
+        !requiresLock || self != .locked
+    }
+}
+
 struct SnippetsSettingsView: View {
     var licenseService: LicenseService?
+    @State private var access = SnippetAccess.locked
+    @State private var showAddSheet = false
+    @State private var showEditSheet = false
+    private var editing: Bool { showAddSheet || showEditSheet }
+
+    var body: some View {
+        Group {
+            if access.showsContent(requiresLock: SettingsModel.shared.requireTouchID) {
+                UnlockedSnippetsSettingsView(licenseService: licenseService, showAddSheet: $showAddSheet, showEditSheet: $showEditSheet)
+            } else {
+                VStack(spacing: 12) {
+                    Image(systemName: "lock.fill").font(.title)
+                    Text("Snippets are locked").font(.headline)
+                    Button("Unlock") {
+                        (NSApp.delegate as? SaneClipAppDelegate)?.withHistoryAuth { access = .unlocked }
+                    }
+                    .buttonStyle(ClipActionButtonStyle(prominent: true))
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .onDisappear { access.leave(editing: editing) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            access.leave(editing: editing)
+        }
+        .onChange(of: editing) { _, open in
+            if !open { access.editorClosed() }
+        }
+    }
+}
+
+private struct UnlockedSnippetsSettingsView: View {
+    var licenseService: LicenseService?
+    @Binding var showAddSheet: Bool
+    @Binding var showEditSheet: Bool
     var clipboardManager: ClipboardManager? = ClipboardManager.shared
     @State private var snippetManager = SnippetManager.shared
     @State private var searchText = ""
     @State private var selectedSnippet: Snippet?
-    @State private var showAddSheet = false
-    @State private var showEditSheet = false
 
     private var isPro: Bool {
         licenseService?.isPro == true

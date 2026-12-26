@@ -1,4 +1,5 @@
 import AppKit
+import LocalAuthentication
 import SaneUI
 import SwiftUI
 
@@ -97,7 +98,7 @@ struct HistorySettingsView: View {
                     if isPro {
                         HStack(spacing: 8) {
                             Button(SaneClipSettingsCopy.exportButtonTitle) {
-                                exportHistory()
+                                (NSApp.delegate as? SaneClipAppDelegate)?.withHistoryAuth { exportHistory() }
                             }
                             .buttonStyle(ClipActionButtonStyle())
                             .controlSize(.small)
@@ -263,20 +264,32 @@ struct HistorySettingsView: View {
         guard let manager = ClipboardManager.shared else { return }
         let previousLimit = settings.maxHistorySize
         do {
-            let count = try manager.importHistory(from: url, merge: merge, keepPins: keepPins)
-            let alert = NSAlert()
-            alert.messageText = "Import Successful"
-            alert.informativeText = merge
-                ? "Imported \(count) new items."
-                : "Replaced history with \(count) items."
-            if settings.maxHistorySize != previousLimit {
-                alert.informativeText += " Maximum items is now \(SettingsModel.historySizeLabel(settings.maxHistorySize)), so every clip fits."
-            }
-            alert.alertStyle = .informational
+            var damaged = 0
+            let count = try manager.importHistory(from: url, merge: merge, keepPins: keepPins) { damaged = $0 }
+            let newLimit = settings.maxHistorySize == previousLimit ? nil : settings.maxHistorySize
+            let alert = Self.importResultAlert(count: count, merge: merge, damaged: damaged, newLimit: newLimit)
             alert.runModal()
         } catch {
             showImportFailure(error)
         }
+    }
+
+    static func importResultAlert(count: Int, merge: Bool, damaged: Int, newLimit: Int?) -> NSAlert {
+        let alert = NSAlert()
+        alert.messageText = damaged > 0 ? "Import Finished with Missing Pictures" : "Import Successful"
+        alert.informativeText = merge
+            ? "Imported \(count) new items."
+            : "Replaced history with \(count) items."
+        if damaged > 0 {
+            alert.informativeText += damaged == 1
+                ? " One picture could not be opened. Its label was restored instead."
+                : " \(damaged) pictures could not be opened. Their labels were restored instead."
+        }
+        if let newLimit {
+            alert.informativeText += " Maximum items is now \(SettingsModel.historySizeLabel(newLimit)), so every clip fits."
+        }
+        alert.alertStyle = damaged > 0 ? .warning : .informational
+        return alert
     }
 
     func exportSettings() {
@@ -316,12 +329,24 @@ struct HistorySettingsView: View {
         presentOpenPanel(panel) { url in
             do {
                 let data = try Data(contentsOf: url)
-                try settings.importSettings(from: data)
-                let alert = NSAlert()
-                alert.messageText = "Settings Imported"
-                alert.informativeText = "Your settings have been restored."
-                alert.alertStyle = .informational
-                alert.runModal()
+                Task { @MainActor in
+                    do {
+                        try await settings.importSettings(from: data) {
+                            let context = LAContext()
+                            return (try? await context.evaluatePolicy(
+                                .deviceOwnerAuthentication,
+                                localizedReason: "Authenticate to import settings that reduce privacy protection."
+                            )) == true
+                        }
+                        let alert = NSAlert()
+                        alert.messageText = "Settings Imported"
+                        alert.informativeText = "Your settings have been restored."
+                        alert.alertStyle = .informational
+                        alert.runModal()
+                    } catch {
+                        showImportFailure(error)
+                    }
+                }
             } catch {
                 let alert = NSAlert()
                 alert.messageText = "Import Failed"

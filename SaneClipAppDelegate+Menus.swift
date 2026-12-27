@@ -29,6 +29,8 @@ extension SaneClipAppDelegate {
         appMenu.addItem(NSMenuItem.separator())
 
         #if APP_STORE
+            appMenu.addItem(rateAppItem())
+            appMenu.addItem(NSMenuItem.separator())
             addAppStoreQuitItem(to: appMenu)
         #else
             appMenu.addItem(SaneStandardMenu.quitItem(appName: "SaneClip", target: NSApplication.shared, action: #selector(NSApplication.terminate(_:))))
@@ -104,6 +106,18 @@ extension SaneClipAppDelegate {
         ClipSampleTour.show()
     }
 
+    #if APP_STORE
+        private func rateAppItem() -> NSMenuItem {
+            let item = NSMenuItem(title: String(localized: "Rate SaneClip…"), action: #selector(openAppStoreReview), keyEquivalent: "")
+            item.target = self
+            return item
+        }
+
+        @objc private func openAppStoreReview() {
+            AppReviewService.openAppStoreReviewPage()
+        }
+    #endif
+
     func showContextMenu() {
         guard let button = statusItem.button else { return }
         let menu = buildContextMenu()
@@ -165,6 +179,8 @@ extension SaneClipAppDelegate {
 
         #if APP_STORE
             addAppStoreCoreUtilityItems(to: menu, settingsKeyEquivalent: "")
+            menu.addItem(rateAppItem())
+            menu.addItem(NSMenuItem.separator())
             addAppStoreQuitItem(to: menu)
         #else
             SaneStandardMenu.addCoreUtilityItems(

@@ -90,6 +90,7 @@ schemes:
       config: Release-AppStore
     run:
       config: Debug
+      storeKitConfiguration: SaneClip/SaneClipProducts.storekit
     archive:
       config: Release-AppStore
 

@@ -1,0 +1,85 @@
+{
+  "identifier" : "F3A85A42-CE88-4E6E-8C6F-5B7D84A82C9F",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "14.99",
+      "familyShareable" : false,
+      "internalID" : "6758898132_PRO",
+      "localizations" : [
+        {
+          "description" : "Unlock unlimited history, OCR capture, Touch ID lock, encryption, snippets, and advanced clipboard tools.",
+          "displayName" : "SaneClip Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.saneclip.app.pro.unlock",
+      "referenceName" : "SaneClip Pro Unlock",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6758898132",
+    "_developerTeamID" : "M78L6FXD48",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 756860400,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

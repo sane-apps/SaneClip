@@ -5,7 +5,34 @@
     <link>https://saneclip.com/appcast.xml</link>
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
-                                                                                                            <item>
+                                                                                                                    <item>
+            <title>2.3.30</title>
+            <link>https://saneclip.com/download</link>
+            <pubDate>Sat, 26 Dec 2026 19:20:58 -0500</pubDate>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                <h2>What's New</h2>
+                <ul>
+                <li>An expired trial or an unreadable license no longer cuts your history to 50 clips.</li>
+                <li>When your trial ends, saving continues until you quit. At 50 clips or more, a new clip can replace the oldest unprotected one.</li>
+                <li>If enabled, iCloud upload encryption and the Touch ID lock in Shortcuts stay on after your trial. The lock now also protects history exports and the Snippets tab in Settings.</li>
+                <li>Whether the lock is on or off, SaneClip asks before importing settings that turn off the Touch ID lock, history encryption or password detection, or remove an app from your exclusion list.</li>
+                <li>SaneClip keeps unreadable history and snippet files and warns you. SaneClip tells you if it can't save the change when you turn on history encryption or restore a backup.</li>
+                <li>New backups include available pictures and pins. Replace All asks whether to keep your pins. Copying the same text again keeps its title, tags, collection, note and pin.</li>
+                <li>When you open SaneClip from Downloads, it now shows you how to move it to Applications and keeps working.</li>
+                <li>The direct Mac app no longer sends usage counts to SaneApps.</li>
+                </ul>
+                ]]>
+            </description>
+            <enclosure url="https://dist.saneclip.com/updates/SaneClip-2.3.30.zip"
+                       sparkle:version="2330"
+                       sparkle:shortVersionString="2.3.30"
+                       length="5498308"
+                       type="application/octet-stream"
+                       sparkle:edSignature="jm1TDVvoDMUymoPvpX/I1+f911EpwHx28GYXogcaNnEeE3okXd6fKYqXLhP5RfgWJSfytcZ/88wp6K6nkPb+BA=="/>
+        </item>
+<item>
             <title>2.3.29</title>
             <link>https://saneclip.com/download</link>
             <pubDate>Wed, 16 Dec 2026 18:25:45 -0500</pubDate>

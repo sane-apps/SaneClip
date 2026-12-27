@@ -61,7 +61,7 @@ SaneClip is the **first clipboard manager** built with security as the foundatio
 
 <a id="whats-new"></a>
 
-## 🆕 Current macOS Direct Download: v2.3.29
+## 🆕 Current macOS Direct Download: v2.3.30
 
 **Current direct-download release (December 2026)**
 

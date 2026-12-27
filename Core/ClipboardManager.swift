@@ -367,7 +367,7 @@ class ClipboardManager {
         }
     }
 
-    private func checkClipboard() {
+    private func checkClipboard(on testPasteboard: NSPasteboard? = nil) {
         guard !isIsolatedAIQAMode else { return }
         retryHistoryLoadIfDue()
 
@@ -376,8 +376,8 @@ class ClipboardManager {
         refreshCapturePauseDisplayTick()
 
         // Tests must never capture what is on the real clipboard.
-        guard !ClipPreferences.isTestHost else { return }
-        let pasteboard = NSPasteboard.general
+        guard !ClipPreferences.isTestHost || testPasteboard != nil else { return }
+        let pasteboard = testPasteboard ?? NSPasteboard.general
         guard pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount
 
@@ -418,8 +418,9 @@ class ClipboardManager {
     }
 
     #if DEBUG
-        func checkClipboardForTesting() {
-            checkClipboard()
+        /// Pass a private pasteboard to test capture. The real clipboard is refused.
+        func checkClipboardForTesting(on pasteboard: NSPasteboard? = nil) {
+            checkClipboard(on: pasteboard?.name == .general ? nil : pasteboard)
         }
 
         func setPasteInFlightForTesting(_ inFlight: Bool) {

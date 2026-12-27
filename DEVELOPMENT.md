@@ -114,7 +114,7 @@ Fail-closed guarantees when both flags are present:
 - Keeps legitimate license checks (`licenseService.checkCachedLicense()` / trial gate), Touch ID lock enforcement, and the real on-device `AITextGeneratorFactory.make()` model path intact.
 - AI Copy (`copyTextWithoutPaste`) uses the named test pasteboard `com.saneclip.isolated-ai-qa` and refuses the general pasteboard (`prepareForNewContents(with: .currentHostOnly)`) without touching history, widgets, or sync; quitting (`applicationWillTerminate`) clears in-memory QA state with zero disk or sync writes.
 
-Do not launch `SaneClip` on the MacBook Air or bypass `sane_launch_guard.rb`. On the Mini use `./scripts/SaneMaster.rb launch --release --saneclip-isolated-ai-qa`. The launcher adds the no-keychain argument and refuses older binaries, concurrent instances and keychain-enabled launches. The no-keychain argument applies to the test harness. Licensing and authentication checks still run. A development test result cannot qualify a different installed executable.
+Do not launch `SaneClip` on the MacBook Air or bypass `sane_launch_guard.rb`. On the Mini, replace `<sha>` with the verified SHA-256 of the installed executable and run `ruby ~/SaneApps/infra/SaneProcess/scripts/sane_test.rb SaneClip --local --installed --saneclip-isolated-ai-qa --quiet-logs --expect-sha256 <sha>`. The launcher adds the no-keychain argument and refuses older binaries, concurrent instances and keychain-enabled launches. The no-keychain argument applies to the test harness. Licensing and authentication checks still run. A development test result cannot qualify a different installed executable.
 
 ---
 

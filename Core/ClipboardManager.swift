@@ -257,6 +257,15 @@ class ClipboardManager {
     private var usesIsolatedStorage: Bool { storageDirectoryOverride != nil || isIsolatedAIQAMode }
     private let logger = Logger(subsystem: "com.saneclip.app", category: "ClipboardManager")
 
+    /// Records a positive user action for review prompt consideration.
+    private func recordPositiveUserAction() {
+        #if APP_STORE
+            Task { @MainActor in
+                AppReviewService.recordPositiveAction()
+            }
+        #endif
+    }
+
     var isCapturePaused: Bool {
         guard let capturePausedUntil else { return false }
         if Date() >= capturePausedUntil {
@@ -1508,6 +1517,7 @@ class ClipboardManager {
         #if APP_STORE
             // Manual paste needs the destination to stay focused, even when history is pinned.
             showCopiedNotification()
+            recordPositiveUserAction()
             isPasting = false
         #else
             Task { @MainActor in
@@ -1515,6 +1525,7 @@ class ClipboardManager {
                 let didPaste = self.simulatePaste()
                 if didPaste {
                     SettingsModel.shared.pasteSound.play()
+                    self.recordPositiveUserAction()
                 }
                 if didPaste && reopenPopoverAfterPaste {
                     NotificationCenter.default.post(name: .reopenHistoryAfterPaste, object: nil)

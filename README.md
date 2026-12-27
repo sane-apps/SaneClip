@@ -6,12 +6,14 @@
 
 **Search your clipboard history and bring back a copy you lost.**
 
-Try Pro for 14 days with the direct download, then pay once. The Mac App Store edition keeps your last 50 items searchable for free, with an optional one-time Pro upgrade.
+**Free download, Pro unlock.** Get SaneClip free from the Mac App Store with Basic features. Unlock Pro once for unlimited history, OCR, encryption, and more.
 
+[![Download on the Mac App Store](https://img.shields.io/badge/Download_on_the-Mac_App_Store-black?style=flat-square&logo=apple&logoColor=white)](https://apps.apple.com/app/id6758898132)
 [![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneClip?style=flat-square)](https://github.com/sane-apps/SaneClip/stargazers)
 [![License: PolyForm Shield](https://img.shields.io/badge/License-PolyForm%20Shield-blue.svg?style=flat-square)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-14.0+-blue?style=flat-square)](https://www.apple.com/macos/)
-[![Pricing](https://img.shields.io/badge/Pricing-14--day_trial_%2B_%2414.99_Pro-green?style=flat-square)](https://saneclip.com)
+[![iOS](https://img.shields.io/badge/iOS-18.0+-blue?style=flat-square)](https://www.apple.com/ios/)
+[![Pricing](https://img.shields.io/badge/Pricing-Free_%2B_%2414.99_Pro-green?style=flat-square)](https://saneclip.com)
 [![Listed on macOS apps list](https://img.shields.io/badge/Listed%20on-macOS--apps--list%20(40k%E2%98%85)-black?style=flat-square)](https://github.com/serhii-londar/open-source-mac-os-apps)
 
 > **⭐ Star this repo if you find it useful!** · **[⬇️ Start a free 14-day Pro trial](https://saneclip.com/download)** · **[💰 Buy Pro for $14.99 once](https://go.saneapps.com/buy/saneclip?ref=github-readme)** · **[📦 Get the $34.99 SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-github-readme)**

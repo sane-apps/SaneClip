@@ -8,7 +8,7 @@
 
 **Free download, Pro unlock.** Get SaneClip free from the Mac App Store with Basic features. Unlock Pro once for unlimited history, OCR, encryption, and more.
 
-[![Download on the Mac App Store](https://img.shields.io/badge/Download_on_the-Mac_App_Store-black?style=flat-square&logo=apple&logoColor=white)](https://apps.apple.com/app/id6758898132)
+[![Download SaneClip on the App Store](https://img.shields.io/badge/App_Store-Mac%2C_iPhone_%26_iPad-007AFF?style=flat-square)](https://apps.apple.com/us/app/saneclip/id6758898132)
 [![GitHub stars](https://img.shields.io/github/stars/sane-apps/SaneClip?style=flat-square)](https://github.com/sane-apps/SaneClip/stargazers)
 [![License: PolyForm Shield](https://img.shields.io/badge/License-PolyForm%20Shield-blue.svg?style=flat-square)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-14.0+-blue?style=flat-square)](https://www.apple.com/macos/)

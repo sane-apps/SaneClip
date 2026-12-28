@@ -4,6 +4,9 @@ import LocalAuthentication
 import os.log
 import SaneUI
 import SwiftUI
+#if APP_STORE && canImport(StoreKit)
+    import StoreKit
+#endif
 
 let settingsLogger = Logger(subsystem: "com.saneclip.app", category: "Settings")
 let clipReadableSecondary = Color.white
@@ -28,6 +31,9 @@ extension Notification.Name {
 // MARK: - Settings View
 
 struct SettingsView: View {
+    #if APP_STORE && canImport(StoreKit)
+        @Environment(\.requestReview) private var requestReview
+    #endif
     var licenseService: LicenseService?
     @State private var selectedTab: SettingsTab?
 
@@ -142,6 +148,17 @@ struct SettingsView: View {
         }
         .frame(minWidth: 760, idealWidth: 760, minHeight: 600, idealHeight: 600)
         .background(settingsKeyboardShortcuts)
+        #if APP_STORE && canImport(StoreKit)
+        .task {
+            guard !ClipPreferences.isIsolated,
+                  let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return }
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, NSApp.isActive, NSApp.keyWindow != nil else { return }
+            AppReviewService.requestIfEligible(defaults: ClipPreferences.current, version: version) {
+                requestReview()
+            }
+        }
+        #endif
         .onExitCommand {
             SettingsWindowController.close()
         }

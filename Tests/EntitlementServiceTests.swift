@@ -1,118 +1,57 @@
 import Foundation
-import Testing
 @testable import SaneClip
+import SaneUI
+import StoreKitTest
+import Testing
 
-@Suite("Entitlement Service", .serialized)
 @MainActor
 struct EntitlementServiceTests {
+    @Test("An existing Pro purchase survives launch, Restore and relaunch. A free download alone stays Basic")
+    func existingPurchase() async throws {
+        let configuration = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("SaneClip/SaneClipProducts.storekit")
+        let session = try SKTestSession(contentsOf: configuration)
+        session.disableDialogs = true
+        session.clearTransactions()
+        defer { session.clearTransactions() }
 
-    // MARK: - Version Comparison Tests
-
-    @Test("Version comparison handles equal versions")
-    func versionComparisonEqual() {
-        #expect(compareVersions("2.3.30", "2.3.30") == 0)
-        #expect(compareVersions("1.0.0", "1.0.0") == 0)
-        #expect(compareVersions("0.0.1", "0.0.1") == 0)
-    }
-
-    @Test("Version comparison handles less than")
-    func versionComparisonLessThan() {
-        #expect(compareVersions("2.3.29", "2.3.30") < 0)
-        #expect(compareVersions("2.2.30", "2.3.30") < 0)
-        #expect(compareVersions("1.3.30", "2.3.30") < 0)
-        #expect(compareVersions("2.3", "2.3.30") < 0)
-    }
-
-    @Test("Version comparison handles greater than")
-    func versionComparisonGreaterThan() {
-        #expect(compareVersions("2.3.31", "2.3.30") > 0)
-        #expect(compareVersions("2.4.0", "2.3.30") > 0)
-        #expect(compareVersions("3.0.0", "2.3.30") > 0)
-        #expect(compareVersions("2.3.30.1", "2.3.30") > 0)
-    }
-
-    @Test("Version comparison handles different component counts")
-    func versionComparisonDifferentComponents() {
-        #expect(compareVersions("2.3", "2.3.0") == 0)
-        #expect(compareVersions("2", "2.0.0") == 0)
-        #expect(compareVersions("2.3.30", "2.3.30.0") == 0)
-    }
-
-    // MARK: - Grandfathering Logic Tests
-
-    @Test("Grandfathering defaults to false")
-    func grandfatheringDefaultsFalse() {
-        EntitlementService.resetForTesting()
-        #expect(!EntitlementService.isGrandfatheredPro)
-    }
-
-    @Test("Grandfathering can be set for testing")
-    func grandfatheringCanBeSet() {
-        EntitlementService.resetForTesting()
-
-        EntitlementService.setGrandfatheredForTesting(true)
-        #expect(EntitlementService.isGrandfatheredPro)
-
-        EntitlementService.setGrandfatheredForTesting(false)
-        #expect(!EntitlementService.isGrandfatheredPro)
-
-        EntitlementService.resetForTesting()
-    }
-
-    @Test("Grandfathering stores purchase date")
-    func grandfatheringStoresPurchaseDate() {
-        EntitlementService.resetForTesting()
-
-        let testDate = Date(timeIntervalSince1970: 1700000000)
-        EntitlementService.setGrandfatheredForTesting(true, purchaseDate: testDate)
-
-        #expect(EntitlementService.originalPurchaseDate == testDate)
-
-        EntitlementService.resetForTesting()
-    }
-
-    @Test("Grandfathering stores app version")
-    func grandfatheringStoresAppVersion() {
-        EntitlementService.resetForTesting()
-
-        EntitlementService.setGrandfatheredForTesting(true, appVersion: "2.3.29")
-
-        #expect(EntitlementService.originalAppVersion == "2.3.29")
-
-        EntitlementService.resetForTesting()
-    }
-
-    @Test("Reset clears all entitlement data")
-    func resetClearsAllData() {
-        EntitlementService.setGrandfatheredForTesting(
-            true,
-            purchaseDate: Date(),
-            appVersion: "2.3.30"
-        )
-
-        EntitlementService.resetForTesting()
-
-        #expect(!EntitlementService.isGrandfatheredPro)
-        #expect(EntitlementService.originalPurchaseDate == nil)
-        #expect(EntitlementService.originalAppVersion == nil)
-    }
-
-    // MARK: - Helper
-
-    private func compareVersions(_ v1: String, _ v2: String) -> Int {
-        let components1 = v1.split(separator: ".").compactMap { Int($0) }
-        let components2 = v2.split(separator: ".").compactMap { Int($0) }
-
-        let maxLength = max(components1.count, components2.count)
-
-        for i in 0 ..< maxLength {
-            let c1 = i < components1.count ? components1[i] : 0
-            let c2 = i < components2.count ? components2[i] : 0
-
-            if c1 < c2 { return -1 }
-            if c1 > c2 { return 1 }
+        let suite = "tests.saneclip.store.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "saneclip.entitlement.grandfathered_pro")
+        func launch() async throws -> LicenseService {
+            let service = EntitlementService.appStore(keychain: EmptyKeychain(), defaults: defaults)
+            service.checkCachedLicense()
+            for _ in 0 ..< 200 {
+                if service.hasCompletedPurchaseStateRefresh { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            try #require(service.hasCompletedPurchaseStateRefresh)
+            return service
         }
 
-        return 0
+        let running = try await launch()
+        #expect(!running.isPro)
+        #expect(ClipboardManager.historyLimit(maxHistorySize: 0, isPro: running.isPro) == 50)
+        _ = try await session.buyProduct(identifier: "com.saneclip.app.pro.unlock")
+        for _ in 0 ..< 200 {
+            if running.isPro { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(running.isPro)
+        let upgraded = try await launch()
+        #expect(upgraded.isPro)
+        await upgraded.restorePurchases()
+        #expect(upgraded.purchaseError == nil)
+        #expect(upgraded.isPro)
+        #expect(ClipboardManager.historyLimit(maxHistorySize: 0, isPro: upgraded.isPro) == Int.max)
+    }
+
+    private struct EmptyKeychain: KeychainServiceProtocol {
+        func bool(forKey _: String) throws -> Bool? { nil }
+        func string(forKey _: String) throws -> String? { nil }
+        func set(_: Bool, forKey _: String) throws {}
+        func set(_: String, forKey _: String) throws {}
+        func delete(_: String) throws {}
     }
 }

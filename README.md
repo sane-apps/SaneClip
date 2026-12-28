@@ -13,7 +13,7 @@
 [![License: PolyForm Shield](https://img.shields.io/badge/License-PolyForm%20Shield-blue.svg?style=flat-square)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-14.0+-blue?style=flat-square)](https://www.apple.com/macos/)
 [![iOS](https://img.shields.io/badge/iOS-18.0+-blue?style=flat-square)](https://www.apple.com/ios/)
-[![Pricing](https://img.shields.io/badge/Pricing-Free_%2B_%2414.99_Pro-green?style=flat-square)](https://saneclip.com)
+[![Pricing](https://img.shields.io/badge/App_Store-Free_%2B_Pro_unlock-green?style=flat-square)](https://saneclip.com)
 [![Listed on macOS apps list](https://img.shields.io/badge/Listed%20on-macOS--apps--list%20(40k%E2%98%85)-black?style=flat-square)](https://github.com/serhii-londar/open-source-mac-os-apps)
 
 > **⭐ Star this repo if you find it useful!** · **[⬇️ Start a free 14-day Pro trial](https://saneclip.com/download)** · **[💰 Buy Pro for $14.99 once](https://go.saneapps.com/buy/saneclip?ref=github-readme)** · **[📦 Get the $34.99 SaneApps Everything Bundle](https://go.saneapps.com/buy/bundle?ref=saneclip-github-readme)**

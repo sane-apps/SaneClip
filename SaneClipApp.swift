@@ -105,11 +105,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - License
 
     #if APP_STORE
-        let licenseService = LicenseService(
-            appName: "SaneClip",
-            purchaseBackend: .appStore(productID: "com.saneclip.app.pro.unlock"),
+        let licenseService = EntitlementService.appStore(
             keychain: NonBlockingKeychainService.appLicenseKeychain(),
-            userDefaults: ClipPreferences.current
+            defaults: ClipPreferences.current
         )
     #elseif SETAPP
         let licenseService = LicenseService(
@@ -234,19 +232,6 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         #endif
 
         licenseService.checkCachedLicense()
-
-        // Check grandfathering status for users who purchased before the free-download model
-        #if APP_STORE
-            if !isolatedAIQA {
-                Task {
-                    await EntitlementService.verifyGrandfatheringStatus()
-                    // If user is grandfathered, they get Pro automatically
-                    if EntitlementService.isGrandfatheredPro {
-                        appLogger.info("User is grandfathered into Pro from original purchase")
-                    }
-                }
-            }
-        #endif
 
         if presentExpiredTrialGateIfNeeded() {
             return

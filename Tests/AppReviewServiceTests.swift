@@ -1,54 +1,50 @@
 import Foundation
-import Testing
 @testable import SaneClip
+import Testing
 
-@Suite("App Review Service", .serialized)
 @MainActor
 struct AppReviewServiceTests {
-
-    @Test("App Store ID is correct")
-    func appStoreIDIsCorrect() {
-        #expect(AppReviewService.appStoreID == "6758898132")
+    @Test("The fifth copy qualifies once, with at least 60 days and a new version between requests")
+    func limits() throws {
+        let suite = "tests.saneclip.review.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var requests = 0
+        func visit(_ version: String, _ days: Int) {
+            let date = now.addingTimeInterval(Double(days) * 86400)
+            AppReviewService.requestIfEligible(defaults: defaults, version: version, now: date) {
+                requests += 1
+            }
+        }
+        for _ in 0 ..< 4 { AppReviewService.recordPositiveAction(defaults: defaults) }
+        visit("1", 0)
+        #expect(requests == 0)
+        AppReviewService.recordPositiveAction(defaults: defaults)
+        visit("1", 0)
+        #expect(requests == 1)
+        visit("2", 61)
+        #expect(requests == 1)
+        for _ in 0 ..< 5 { AppReviewService.recordPositiveAction(defaults: defaults) }
+        visit("1", 61)
+        visit("2", 59)
+        #expect(requests == 1)
+        visit("2", 60)
+        #expect(requests == 2)
     }
 
-    @Test("Reset clears all review state")
-    func resetClearsAllState() {
-        // Set up some state
-        for _ in 0 ..< 10 {
-            AppReviewService.recordPositiveAction()
+    @Test("The manual action links to SaneClip and suppresses later prompts")
+    func manualReview() throws {
+        let suite = "tests.saneclip.rate.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        AppReviewService.openAppStoreReviewPage(defaults: defaults) { url in
+            #expect(url.absoluteString == "https://apps.apple.com/app/id6758898132?action=write-review")
+            return true
         }
-
-        // Reset
-        AppReviewService.resetForTesting()
-
-        // Verify state is cleared (we can't directly read the state, but
-        // recording new actions should start from zero)
-        // This test mainly ensures resetForTesting doesn't crash
-    }
-
-    @Test("Recording positive actions does not crash")
-    func recordingPositiveActionsDoesNotCrash() {
-        AppReviewService.resetForTesting()
-
-        // Record several positive actions
-        for _ in 0 ..< 10 {
-            AppReviewService.recordPositiveAction()
+        for _ in 0 ..< 5 { AppReviewService.recordPositiveAction(defaults: defaults) }
+        AppReviewService.requestIfEligible(defaults: defaults, version: "2") {
+            Issue.record("Prompted after manual review")
         }
-
-        AppReviewService.resetForTesting()
-    }
-
-    @Test("App Store review URL is well-formed")
-    func appStoreReviewURLIsWellFormed() {
-        let expectedURL = "https://apps.apple.com/app/id6758898132?action=write-review"
-        guard let url = URL(string: expectedURL) else {
-            Issue.record("Failed to create expected URL")
-            return
-        }
-
-        #expect(url.scheme == "https")
-        #expect(url.host == "apps.apple.com")
-        #expect(url.path == "/app/id6758898132")
-        #expect(url.query == "action=write-review")
     }
 }

@@ -540,6 +540,42 @@ struct DataSafetyTests {
             #expect(HistoryFooterView.itemCountText(0) == "0 items")
         }
 
+        @Test("A picture too big for an iCloud record is sent as a smaller copy that opens")
+        func bigPictureFitsInRecord() throws {
+            // Random pixels do not compress, so this is a worst case.
+            let side = 1600
+            let bitmap = try #require(NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: side * 4, bitsPerPixel: 32
+            ))
+            arc4random_buf(try #require(bitmap.bitmapData), side * side * 4)
+            let png = try #require(bitmap.representation(using: .png, properties: [:]))
+            #expect(png.count > SyncDataModel.maxContentBytes)
+
+            let item = SharedClipboardItem(content: .imageData(png, width: side, height: side))
+            let start = Date()
+            let record = try SyncDataModel.encode(item, encrypt: false)
+            print("bigPictureFitsInRecord: \(png.count) bytes, first encode \(Date().timeIntervalSince(start)) s")
+            #expect(try #require(record["content"] as? Data).count <= SyncDataModel.maxContentBytes)
+
+            guard case let .imageData(sent, width, height) = try SyncDataModel.decode(record).content else {
+                Issue.record("Expected a picture")
+                return
+            }
+            let opened = try #require(NSBitmapImageRep(data: sent))
+            #expect(opened.pixelsWide == width && opened.pixelsHigh == height)
+
+            // A picture that already fits is sent byte for byte.
+            let small = SharedClipboardItem(content: .imageData(Data(repeating: 7, count: 1000), width: 1, height: 1))
+            guard case let .imageData(same, _, _) = try SyncDataModel.decode(
+                SyncDataModel.encode(small, encrypt: false)
+            ).content else {
+                Issue.record("Expected a picture")
+                return
+            }
+            #expect(same == Data(repeating: 7, count: 1000))
+        }
+
         @Test("Unreadable history pauses saves and deletes without retiring the first upload")
         func unreadableUploadWaits() {
             let id = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)

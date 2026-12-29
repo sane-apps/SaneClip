@@ -225,6 +225,15 @@ struct DataSafetyRegressionTests {
             #expect(view.contains("Encrypted clips cannot be opened on your other devices yet"))
         }
 
+        @Test("Sync Now follows its own flag, so a stuck status cannot lock the button")
+        func syncNowButton() throws {
+            let view = try source("Core/Sync/SyncSettingsView.swift")
+            #expect(view.contains("Task { await coordinator.syncNow() }"))
+            #expect(view.contains(".disabled(coordinator.isSyncingNow)"))
+            let coordinator = try source("Core/Sync/SyncCoordinator.swift")
+            #expect(coordinator.contains("defer { isSyncingNow = false }"))
+        }
+
         @Test("H3 old/new: older clips arriving from iCloud never push out this Mac's newer clips")
         func syncedOlderClipsDoNotPushOutLocal() throws {
             try withFolder { folder in

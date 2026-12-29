@@ -3153,8 +3153,12 @@ struct SaneClipTests {
             to: outputDir.appendingPathComponent("settings-sync-render.png")
         )
 
-        let previewSyncCoordinator = PreviewSyncCoordinator()
+        // Isolated mode forces sync off, so this preview opts out and puts the saved setting back.
+        let savedSyncEnabled = UserDefaults.standard.object(forKey: "syncEnabled")
+        defer { UserDefaults.standard.set(savedSyncEnabled, forKey: "syncEnabled") }
+        let previewSyncCoordinator = PreviewSyncCoordinator(isolatedAIQAMode: false)
         previewSyncCoordinator.isSyncEnabled = true
+        #expect(previewSyncCoordinator.isSyncEnabled)
         previewSyncCoordinator.syncStatus = .idle
         previewSyncCoordinator.lastSyncDate = Date().addingTimeInterval(-120)
         previewSyncCoordinator.connectedDevices = ["MacBook Pro", "iPhone"]
@@ -3169,6 +3173,20 @@ struct SaneClipTests {
             .frame(width: 1000, height: 860),
             size: CGSize(width: 1000, height: 860),
             to: outputDir.appendingPathComponent("settings-sync-enabled-render.png")
+        )
+
+        previewSyncCoordinator.isSyncingNow = true
+        previewSyncCoordinator.syncStatus = .syncing
+        try renderPNG(
+            ZStack {
+                renderBackdrop.opacity(0.3)
+                    .ignoresSafeArea()
+                SyncSettingsView(coordinator: previewSyncCoordinator)
+            }
+            .preferredColorScheme(.dark)
+            .frame(width: 1000, height: 860),
+            size: CGSize(width: 1000, height: 860),
+            to: outputDir.appendingPathComponent("settings-sync-running-render.png")
         )
 
         try renderPNG(
@@ -3232,6 +3250,7 @@ struct SaneClipTests {
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-snippets-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-sync-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-sync-enabled-render.png").path))
+        #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-sync-running-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-storage-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-license-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-about-render.png").path))

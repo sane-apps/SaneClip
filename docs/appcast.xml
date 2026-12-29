@@ -5,7 +5,31 @@
     <link>https://saneclip.com/appcast.xml</link>
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
-                                                                                                                    <item>
+                                                                                                                            <item>
+            <title>2.3.31</title>
+            <link>https://saneclip.com/download</link>
+            <pubDate>Tue, 29 Dec 2026 15:20:53 -0500</pubDate>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                <h2>What's New</h2>
+                <ul>
+                <li>Sync settings have a new Sync Now button. It tries to send your waiting clips to iCloud and checks for new ones right away.</li>
+                <li>Large pictures can now sync. Before, a picture over about 700 KB could fail to reach iCloud. SaneClip now sends a smaller copy when it can, and the original stays on the Mac where you copied it.</li>
+                <li>When you sync by hand, a clip that can't be sent no longer stops new clips from arriving. If a clip is still waiting afterward, Sync settings say so with an error.</li>
+                <li>If you turn off or reset sync while it is running, it now stops right away.</li>
+                <li>Large pictures that failed to sync before this update aren't sent again automatically. Text over about 1 MB still can't sync.</li>
+                </ul>
+                ]]>
+            </description>
+            <enclosure url="https://dist.saneclip.com/updates/SaneClip-2.3.31.zip"
+                       sparkle:version="2331"
+                       sparkle:shortVersionString="2.3.31"
+                       length="5509035"
+                       type="application/octet-stream"
+                       sparkle:edSignature="qNXkjf0H88SFHohYWDRAEzuPwOwucVM4CE3U98wy74OBlk2yQXJe2rtD0wbbn1C+iz/JeCo3fdewX506Wo9zDg=="/>
+        </item>
+<item>
             <title>2.3.30</title>
             <link>https://saneclip.com/download</link>
             <pubDate>Sat, 26 Dec 2026 19:20:58 -0500</pubDate>

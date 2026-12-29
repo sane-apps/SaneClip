@@ -3153,8 +3153,12 @@ struct SaneClipTests {
             to: outputDir.appendingPathComponent("settings-sync-render.png")
         )
 
-        let previewSyncCoordinator = PreviewSyncCoordinator()
+        // Isolated mode forces sync off, so this preview opts out and puts the saved setting back.
+        let savedSyncEnabled = UserDefaults.standard.object(forKey: "syncEnabled")
+        defer { UserDefaults.standard.set(savedSyncEnabled, forKey: "syncEnabled") }
+        let previewSyncCoordinator = PreviewSyncCoordinator(isolatedAIQAMode: false)
         previewSyncCoordinator.isSyncEnabled = true
+        #expect(previewSyncCoordinator.isSyncEnabled)
         previewSyncCoordinator.syncStatus = .idle
         previewSyncCoordinator.lastSyncDate = Date().addingTimeInterval(-120)
         previewSyncCoordinator.connectedDevices = ["MacBook Pro", "iPhone"]

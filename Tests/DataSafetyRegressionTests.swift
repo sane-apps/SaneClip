@@ -225,6 +225,23 @@ struct DataSafetyRegressionTests {
             #expect(view.contains("Encrypted clips cannot be opened on your other devices yet"))
         }
 
+        @Test("Every build asks for the push permission CKSyncEngine needs to hear about new clips")
+        func pushEntitlements() throws {
+            let expected = [
+                ("SaneClip/SaneClip", "com.apple.developer.aps-environment", "production"),
+                ("SaneClip/SaneClipAppStore", "com.apple.developer.aps-environment", "production"),
+                ("SaneClip/SaneClipSetapp", "com.apple.developer.aps-environment", "production"),
+                ("SaneClip/SaneClipDebug", "com.apple.developer.aps-environment", "development"),
+                ("iOS/SaneClipIOS", "aps-environment", "production"),
+                ("iOS/SaneClipIOSDebug", "aps-environment", "development")
+            ]
+            for (file, key, value) in expected {
+                let data = try Data(source("\(file).entitlements").utf8)
+                let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+                #expect(plist?[key] as? String == value, "\(file)")
+            }
+        }
+
         @Test("Sync Now follows its own flag, so a stuck status cannot lock the button")
         func syncNowButton() throws {
             let view = try source("Core/Sync/SyncSettingsView.swift")

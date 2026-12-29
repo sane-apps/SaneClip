@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ---
 
+## [2.3.31] - 2026-12-29
+
+- Sync settings have a new Sync Now button. It sends your waiting clips to iCloud and checks for new ones right away.
+- Large pictures now sync. Before, a picture over about 700 KB could fail to reach iCloud. SaneClip now sends a smaller copy, and the original stays on the Mac where you copied it.
+- When you sync by hand, a clip that can't be sent no longer stops new clips from arriving.
+- Large pictures that failed to sync before this update aren't sent again. Text over about 1 MB still can't sync.
+
 ## [2.3.30] - 2026-12-26
 
 - Ending your trial or losing access to your license no longer cuts your history down to 50 clips.

@@ -8,10 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [2.3.31] - 2026-12-29
 
-- Sync settings have a new Sync Now button. It sends your waiting clips to iCloud and checks for new ones right away.
-- Large pictures now sync. Before, a picture over about 700 KB could fail to reach iCloud. SaneClip now sends a smaller copy, and the original stays on the Mac where you copied it.
-- When you sync by hand, a clip that can't be sent no longer stops new clips from arriving.
-- Large pictures that failed to sync before this update aren't sent again. Text over about 1 MB still can't sync.
+- Sync settings have a new Sync Now button. It tries to send your waiting clips to iCloud and checks for new ones right away.
+- Large pictures can now sync. Before, a picture over about 700 KB could fail to reach iCloud. SaneClip now sends a smaller copy when it can, and the original stays on the Mac where you copied it.
+- When you sync by hand, a clip that can't be sent no longer stops new clips from arriving. If a clip is still waiting afterward, Sync settings say so with an error.
+- If you turn off or reset sync while it is running, it now stops right away.
+- Large pictures that failed to sync before this update aren't sent again automatically. Text over about 1 MB still can't sync.
 
 ## [2.3.30] - 2026-12-26
 

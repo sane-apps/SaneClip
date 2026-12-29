@@ -37,11 +37,12 @@
         /// The encoded content. A picture too big for a record is sent as a smaller copy.
         /// shortcut: other devices get the smaller copy, use CKAsset once the iPhone history file can hold full-size pictures.
         static func contentData(for item: SharedClipboardItem) throws -> Data {
-            let full = try JSONEncoder().encode(item.content)
-            guard full.count > maxContentBytes, case let .imageData(original, _, _) = item.content else { return full }
-
+            guard case let .imageData(original, _, _) = item.content else { return try JSONEncoder().encode(item.content) }
             let key = "\(item.id)-\(original.count)" as NSString
             if let cached = fittedImages.object(forKey: key) { return cached as Data }
+
+            let full = try JSONEncoder().encode(item.content)
+            guard full.count > maxContentBytes else { return full }
             guard let source = CGImageSourceCreateWithData(original as CFData, nil) else { return full }
 
             for maxSide in [2880, 2048, 1440, 1024, 512] {
@@ -70,6 +71,10 @@
                 }
             }
             return full
+        }
+
+        static func contentSize(of record: CKRecord) -> Int {
+            (record[Field.content] as? Data)?.count ?? 0
         }
 
         // MARK: - Encode to CKRecord

@@ -626,6 +626,41 @@ struct DataSafetyTests {
             #expect(!seeding)
         }
 
+        @Test("Large pictures are built one batch at a time, and every clip is sent in the end")
+        func largeUploadsAreBuiltInBatches() {
+            var queue = (0 ..< 5).map { _ in
+                CKSyncEngine.PendingRecordZoneChange.saveRecord(
+                    CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+                )
+            }
+            let all = SyncCoordinator.pendingSaveRecordIDs(from: queue)
+            var waiting = all
+            var seeding = true
+            var sent: Set<CKRecord.ID> = []
+            var batches = 0
+            while !queue.isEmpty, batches < 10 {
+                var built = 0
+                let batch = SyncCoordinator.prepareUploads(
+                    queue, waiting: &waiting, seeding: &seeding, historyReadable: true,
+                    build: { id in
+                        built += 1
+                        let record = CKRecord(recordType: "Clip", recordID: id)
+                        record["content"] = Data(count: 600_000) as NSData
+                        return record
+                    },
+                    remove: { _ in Issue.record("Removed a waiting clip") }
+                )
+                #expect(built <= 2)
+                #expect(batch.0.count == built && batch.1.count == built)
+                sent.formUnion(batch.1.keys)
+                queue.removeAll { batch.0.contains($0) }
+                batches += 1
+            }
+            #expect(batches == 3)
+            #expect(sent == all)
+            #expect(waiting == all && seeding)
+        }
+
         @Test("H3: turning on sync never pushes out this Mac's clips before they are uploaded")
         func firstSyncKeepsLocalClips() throws {
             try withFolder { folder in

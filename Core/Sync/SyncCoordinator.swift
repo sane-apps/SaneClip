@@ -570,9 +570,20 @@
             do {
                 // A clip that cannot be sent must not stop new clips from arriving.
                 var sendError: Error?
+                let waiting = Self.pendingSaveRecordIDs(from: syncEngine.state.pendingRecordZoneChanges)
                 do { try await syncEngine.sendChanges() } catch { sendError = error }
+                // Sync was turned off or reset during the upload.
+                guard syncEngine === self.syncEngine else { return }
                 try await syncEngine.fetchChanges()
+                guard syncEngine === self.syncEngine else { return }
                 if let sendError { throw sendError }
+                let left = Self.pendingSaveRecordIDs(from: syncEngine.state.pendingRecordZoneChanges)
+                if !waiting.isDisjoint(with: left) {
+                    // For example, the Keychain is locked, so the clip could not be encrypted.
+                    syncStatus = .error
+                    logger.error("Manual sync left clips waiting on this device")
+                    return
+                }
                 // With nothing new, no event arrives to end the "Syncing..." status.
                 if syncStatus == .syncing {
                     lastSyncDate = Date()
@@ -580,8 +591,10 @@
                 }
                 logger.info("Manual sync cycle completed")
             } catch let error as CKError {
+                guard syncEngine === self.syncEngine else { return }
                 applySyncFailure(for: error, message: "Manual sync failed")
             } catch {
+                guard syncEngine === self.syncEngine else { return }
                 syncStatus = .error
                 logger.error("Manual sync failed: \(error.localizedDescription)")
             }
@@ -670,11 +683,15 @@
             guard historyReadable else { return ([], [:], []) }
             var records: [CKRecord.ID: CKRecord] = [:]
             var missingRecordIDs: [CKRecord.ID] = []
+            var builtBytes = 0
             for change in filtered {
+                // The rest go in the next batch. Building them all here for every batch freezes the app.
+                if builtBytes >= SyncDataModel.maxContentBytes { break }
                 if case let .saveRecord(recordID) = change {
                     do {
                         if let record = try build(recordID) {
                             records[recordID] = record
+                            builtBytes += SyncDataModel.contentSize(of: record)
                         } else {
                             missingRecordIDs.append(recordID)
                         }
@@ -708,7 +725,8 @@
                 var seeding = self.isInitialLocalSeedPending
                 let batch = Self.prepareUploads(
                     filtered, waiting: &self.pendingRecordIDs, seeding: &seeding,
-                    historyReadable: Self.historyReadable,
+                    // An engine that was stopped sends nothing more.
+                    historyReadable: syncEngine === self.syncEngine && Self.historyReadable,
                     build: self.buildRecordForID,
                     remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
                 )
@@ -732,7 +750,9 @@
 
         // MARK: - Event Processing
 
-        private func processEvent(_ event: CKSyncEngine.Event, syncEngine _: CKSyncEngine) {
+        private func processEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) {
+            // An engine stopped mid-sync still reports. It must not delete clips or save its old state.
+            guard syncEngine === self.syncEngine else { return }
             switch event {
             case let .stateUpdate(stateUpdate):
                 saveStateSerialization(stateUpdate.stateSerialization)

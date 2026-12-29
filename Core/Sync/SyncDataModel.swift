@@ -81,7 +81,7 @@
             let record = CKRecord(recordType: recordType, recordID: recordID)
 
             // Encode content
-            let contentData = try contentData(for: item)
+            let contentData = try Self.contentData(for: item)
             if encrypt {
                 let encryptedData = try HistoryEncryption.encrypt(contentData)
                 record[Field.content] = encryptedData as NSData

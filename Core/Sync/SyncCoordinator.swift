@@ -62,6 +62,8 @@
 
         var syncStatus: SyncStatus = .idle
         var lastSyncDate: Date?
+        /// True only while `syncNow()` runs. `syncStatus` can stay on "Syncing..." after launch, for example offline.
+        var isSyncingNow = false
         var connectedDevices: [String] = []
 
         #if os(iOS)
@@ -560,12 +562,22 @@
         func syncNow() async {
             guard !isIsolatedAIQAMode, isSyncEnabled, let syncEngine else { return }
 
+            isSyncingNow = true
+            defer { isSyncingNow = false }
             syncStatus = .syncing
             logger.info("Manual sync requested: pendingRecords=\(self.pendingRecordIDs.count)")
 
             do {
-                try await syncEngine.sendChanges()
+                // A clip that cannot be sent must not stop new clips from arriving.
+                var sendError: Error?
+                do { try await syncEngine.sendChanges() } catch { sendError = error }
                 try await syncEngine.fetchChanges()
+                if let sendError { throw sendError }
+                // With nothing new, no event arrives to end the "Syncing..." status.
+                if syncStatus == .syncing {
+                    lastSyncDate = Date()
+                    syncStatus = .idle
+                }
                 logger.info("Manual sync cycle completed")
             } catch let error as CKError {
                 applySyncFailure(for: error, message: "Manual sync failed")

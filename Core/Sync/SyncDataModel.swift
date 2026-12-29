@@ -3,6 +3,8 @@
     import CloudKit
     import CryptoKit
     import Foundation
+    import ImageIO
+    import UniformTypeIdentifiers
 
     /// Maps SharedClipboardItem ↔ CKRecord with optional E2E encryption
     struct SyncDataModel: Sendable {
@@ -24,6 +26,52 @@
             static let encrypted = "encrypted"
         }
 
+        // MARK: - Fit Images in a Record
+
+        /// CloudKit refuses a record over 1 MB, not counting assets. This leaves room for the other fields.
+        static let maxContentBytes = 950_000
+
+        /// Every send rebuilds all waiting records, so keep each shrunk picture until the app needs the memory.
+        nonisolated(unsafe) private static let fittedImages = NSCache<NSString, NSData>()
+
+        /// The encoded content. A picture too big for a record is sent as a smaller copy.
+        /// shortcut: other devices get the smaller copy, use CKAsset once the iPhone history file can hold full-size pictures.
+        static func contentData(for item: SharedClipboardItem) throws -> Data {
+            let full = try JSONEncoder().encode(item.content)
+            guard full.count > maxContentBytes, case let .imageData(original, _, _) = item.content else { return full }
+
+            let key = "\(item.id)-\(original.count)" as NSString
+            if let cached = fittedImages.object(forKey: key) { return cached as Data }
+            guard let source = CGImageSourceCreateWithData(original as CFData, nil) else { return full }
+
+            for maxSide in [2880, 2048, 1440, 1024, 512] {
+                let options: [CFString: Any] = [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: maxSide
+                ]
+                let output = NSMutableData()
+                guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+                      let destination = CGImageDestinationCreateWithData(
+                          output, UTType.heic.identifier as CFString, 1, nil
+                      )
+                else { return full }
+                CGImageDestinationAddImage(
+                    destination, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary
+                )
+                guard CGImageDestinationFinalize(destination) else { return full }
+
+                let fitted = try JSONEncoder().encode(
+                    SharedClipboardContent.imageData(output as Data, width: image.width, height: image.height)
+                )
+                if fitted.count <= maxContentBytes {
+                    fittedImages.setObject(fitted as NSData, forKey: key)
+                    return fitted
+                }
+            }
+            return full
+        }
+
         // MARK: - Encode to CKRecord
 
         /// Convert a SharedClipboardItem to a CKRecord for CloudKit upload.
@@ -33,7 +81,7 @@
             let record = CKRecord(recordType: recordType, recordID: recordID)
 
             // Encode content
-            let contentData = try JSONEncoder().encode(item.content)
+            let contentData = try Self.contentData(for: item)
             if encrypt {
                 let encryptedData = try HistoryEncryption.encrypt(contentData)
                 record[Field.content] = encryptedData as NSData

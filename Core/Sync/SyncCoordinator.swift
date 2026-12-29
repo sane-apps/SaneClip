@@ -499,6 +499,8 @@
         #endif
 
         private var seedDeferredForHistory = false
+        /// Clips are waiting, but the last batch could send none of them.
+        private var isUploadBlocked = false
 
         @discardableResult
         private func queueInitialLocalSeedIfNeeded() -> Int {
@@ -570,15 +572,14 @@
             do {
                 // A clip that cannot be sent must not stop new clips from arriving.
                 var sendError: Error?
-                let waiting = Self.pendingSaveRecordIDs(from: syncEngine.state.pendingRecordZoneChanges)
+                isUploadBlocked = false
                 do { try await syncEngine.sendChanges() } catch { sendError = error }
                 // Sync was turned off or reset during the upload.
                 guard syncEngine === self.syncEngine else { return }
                 try await syncEngine.fetchChanges()
                 guard syncEngine === self.syncEngine else { return }
                 if let sendError { throw sendError }
-                let left = Self.pendingSaveRecordIDs(from: syncEngine.state.pendingRecordZoneChanges)
-                if !waiting.isDisjoint(with: left) {
+                if isUploadBlocked {
                     // For example, the Keychain is locked, so the clip could not be encrypted.
                     syncStatus = .error
                     logger.error("Manual sync left clips waiting on this device")
@@ -684,7 +685,7 @@
             var records: [CKRecord.ID: CKRecord] = [:]
             var missingRecordIDs: [CKRecord.ID] = []
             var builtBytes = 0
-            for change in filtered {
+            building: for change in filtered {
                 // The rest go in the next batch. Building them all here for every batch freezes the app.
                 if builtBytes >= SyncDataModel.maxContentBytes { break }
                 if case let .saveRecord(recordID) = change {
@@ -697,7 +698,8 @@
                         }
                     } catch {
                         // A temporary encryption failure is not a missing clip. Leave it queued.
-                        continue
+                        // Every clip needs the same key, so trying the rest only wastes time.
+                        break building
                     }
                 }
             }
@@ -731,6 +733,9 @@
                     remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
                 )
                 if seeding != self.isInitialLocalSeedPending { self.isInitialLocalSeedPending = seeding }
+                if syncEngine === self.syncEngine {
+                    self.isUploadBlocked = batch.0.isEmpty && filtered.count > batch.2.count
+                }
                 return batch
             }
 

@@ -659,6 +659,16 @@ struct DataSafetyTests {
             #expect(batches == 3)
             #expect(sent == all)
             #expect(waiting == all && seeding)
+
+            // Without a key every clip would fail the same way, so only one is tried.
+            queue = all.map { .saveRecord($0) }
+            var tried = 0
+            let locked = SyncCoordinator.prepareUploads(
+                queue, waiting: &waiting, seeding: &seeding, historyReadable: true,
+                build: { _ in tried += 1; throw CocoaError(.fileReadNoPermission) },
+                remove: { _ in Issue.record("Removed a waiting clip") }
+            )
+            #expect(tried == 1 && locked.0.isEmpty && locked.2.isEmpty && waiting == all)
         }
 
         @Test("H3: turning on sync never pushes out this Mac's clips before they are uploaded")

@@ -3171,6 +3171,20 @@ struct SaneClipTests {
             to: outputDir.appendingPathComponent("settings-sync-enabled-render.png")
         )
 
+        previewSyncCoordinator.isSyncingNow = true
+        previewSyncCoordinator.syncStatus = .syncing
+        try renderPNG(
+            ZStack {
+                renderBackdrop.opacity(0.3)
+                    .ignoresSafeArea()
+                SyncSettingsView(coordinator: previewSyncCoordinator)
+            }
+            .preferredColorScheme(.dark)
+            .frame(width: 1000, height: 860),
+            size: CGSize(width: 1000, height: 860),
+            to: outputDir.appendingPathComponent("settings-sync-running-render.png")
+        )
+
         try renderPNG(
             ZStack {
                 renderBackdrop.opacity(0.3)
@@ -3232,6 +3246,7 @@ struct SaneClipTests {
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-snippets-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-sync-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-sync-enabled-render.png").path))
+        #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-sync-running-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-storage-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-license-render.png").path))
         #expect(FileManager.default.fileExists(atPath: outputDir.appendingPathComponent("settings-about-render.png").path))

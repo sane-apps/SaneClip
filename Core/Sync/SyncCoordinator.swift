@@ -62,6 +62,8 @@
 
         var syncStatus: SyncStatus = .idle
         var lastSyncDate: Date?
+        /// True only while `syncNow()` runs. `syncStatus` can stay on "Syncing..." after launch, for example offline.
+        var isSyncingNow = false
         var connectedDevices: [String] = []
 
         #if os(iOS)
@@ -560,6 +562,8 @@
         func syncNow() async {
             guard !isIsolatedAIQAMode, isSyncEnabled, let syncEngine else { return }
 
+            isSyncingNow = true
+            defer { isSyncingNow = false }
             syncStatus = .syncing
             logger.info("Manual sync requested: pendingRecords=\(self.pendingRecordIDs.count)")
 

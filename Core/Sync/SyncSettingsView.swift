@@ -61,11 +61,27 @@
                     CompactDivider()
                     diagnosticsRow(
                         "Last Sync",
-                        value: coordinator.lastSyncDate.map {
-                            RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date())
-                        } ?? "Never",
+                        value: coordinator.lastSyncDate.map(relativeText) ?? "Never",
                         icon: "clock"
                     )
+
+                    if coordinator.isSyncEnabled {
+                        CompactDivider()
+                        CompactRow("Check for new clips", icon: "arrow.clockwise", iconColor: .clipBlue) {
+                            HStack(spacing: 10) {
+                                if coordinator.isSyncingNow {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                        .accessibilityLabel("Syncing")
+                                }
+                                Button("Sync Now") {
+                                    Task { await coordinator.syncNow() }
+                                }
+                                .buttonStyle(SaneActionButtonStyle(compact: true))
+                                .disabled(coordinator.isSyncingNow)
+                            }
+                        }
+                    }
                 }
 
                 if coordinator.isSyncEnabled, !coordinator.connectedDevices.isEmpty {
@@ -135,6 +151,12 @@
             } message: {
                 Text("This clears saved sync state on this device and reconnects to iCloud sync. Your local clipboard history stays on this device.")
             }
+        }
+
+        private func relativeText(_ date: Date) -> String {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.dateTimeStyle = .named // "now" right after a sync, not "in 0 seconds"
+            return formatter.localizedString(for: date, relativeTo: Date())
         }
 
         private var statusSymbol: String {

@@ -133,6 +133,7 @@ class CustomerUIActionSweep
     'sync-settings-actions' => [
       ['Core/Sync/SyncSettingsView.swift', '#if ENABLE_SYNC'],
       ['Core/Sync/SyncSettingsView.swift', 'CompactToggle('],
+      ['Core/Sync/SyncSettingsView.swift', 'Button("Sync Now")'],
       ['Core/Sync/SyncSettingsView.swift', 'Reset iCloud Sync'],
       ['Core/Sync/SyncSettingsView.swift', 'resetSyncStatePreservingLocalHistory()'],
       ['Tests/SaneClipTests.swift', 'syncCoordinatorOffersManualReset'],

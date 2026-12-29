@@ -224,7 +224,7 @@ class ClipboardHistoryViewModel: ObservableObject {
 
         let demoItems: [DemoItem] = [
             DemoItem(text: "Can you grab oat milk and pasta on your way home?", app: "Messages", offset: -60),
-            DemoItem(text: "Tell mom about SaneBar to manage her menu bar icons.", app: "Messages", offset: -180),
+            DemoItem(text: "Tell mom about SaneBar so YouTube Shorts stop eating her evenings.", app: "Messages", offset: -180),
             DemoItem(text: "Your dentist appointment is confirmed for Tuesday at 2:30 PM.", app: "Mail", offset: -420),
             DemoItem(text: "Weekend plan: hike Saturday, meal prep Sunday, call mom.", app: "Notes", offset: -900),
             DemoItem(text: "123 Main St, Tampa, FL 33602", app: "Maps", offset: -1500),

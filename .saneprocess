@@ -4,6 +4,8 @@ type: macos_app
 scheme: SaneClip
 project: SaneClip.xcodeproj
 bundle_id: com.saneclip.app
+# This branch submits the Mac app only. Remove before an iPhone submission.
+customer_ui_release_profile: mac_app_store
 
 build:
   xcodegen: true

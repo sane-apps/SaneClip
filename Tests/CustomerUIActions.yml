@@ -1,6 +1,21 @@
 ---
 version: 1
 app: SaneClip
+# The Mac App Store upload carries no iPhone app, so its check covers the Mac actions only.
+release_profiles:
+  mac_app_store:
+  - status-menu-dock-core-actions
+  - history-search-filter-navigation
+  - history-item-row-actions
+  - on-device-ai-text-actions
+  - paste-stack-actions
+  - capture-screenshot-text-actions
+  - settings-general-security-history-actions
+  - settings-shortcuts-actions
+  - snippets-management-actions
+  - storage-stats-actions
+  - sync-settings-actions
+  - onboarding-permission-pro-gates
 actions:
 - id: status-menu-dock-core-actions
   title: Status menu and Dock menu expose core SaneClip actions

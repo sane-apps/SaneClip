@@ -7,6 +7,7 @@ require 'json'
 require 'open3'
 require 'socket'
 require 'time'
+require 'tmpdir'
 require 'yaml'
 
 class CustomerUIActionSweep
@@ -234,11 +235,12 @@ class CustomerUIActionSweep
       id = action['id'].to_s
       memo[id] = action unless id.empty?
     end
-    unless ARGV == ['--macos-direct'] && @manifest_actions.fetch(IOS_ACTION)['platforms'] == ['ios']
-      raise 'This isolated Mac survey cannot establish iOS or App Store evidence'
+    @lane, @store_package = self.class.lane_for(ARGV)
+    unless @lane && @manifest_actions.fetch(IOS_ACTION)['platforms'] == ['ios']
+      raise 'This isolated Mac survey needs --macos-direct or --mac-app-store PACKAGE, and cannot establish iOS evidence'
     end
     @action_ids = @manifest_actions.keys - [IOS_ACTION]
-    puts 'iOS widget and extension not tested for the direct Mac release'
+    puts "iOS widget and extension not tested for the #{@lane} release"
     raise 'Customer UI action manifest has no actions' if @action_ids.empty?
 
     missing = @action_ids - ACTION_GUARDS.keys
@@ -264,6 +266,45 @@ class CustomerUIActionSweep
         end
       end
       @transcript << "source_guard=#{action_id} ok checks=#{guards.length}"
+    end
+  end
+
+  def self.lane_for(args)
+    return ['macos-direct', nil] if args == ['--macos-direct']
+    return ['mac-app-store', args.last] if args.length == 2 && args.first == '--mac-app-store'
+
+    nil
+  end
+
+  # The surveyed copy is re-signed so it can run here. Its code must match the App Store package exactly.
+  def self.check_same_code!(surveyed, packaged)
+    digests = Dir.mktmpdir do |dir|
+      [surveyed, packaged].each_with_index.map do |source, index|
+        copy = File.join(dir, index.to_s)
+        FileUtils.cp(source, copy)
+        _, status = Open3.capture2e('/usr/bin/codesign', '--remove-signature', copy)
+        raise "Could not read the code in #{source}" unless status.success?
+
+        Digest::SHA256.file(copy).hexdigest
+      end
+    end
+    raise 'The surveyed app is not the code in the App Store package' unless digests.uniq.one?
+
+    digests.first
+  end
+
+  def verify_store_package!(surveyed)
+    Dir.mktmpdir do |dir|
+      expanded = File.join(dir, 'package')
+      _, status = Open3.capture2e('/usr/sbin/pkgutil', '--expand-full', @store_package, expanded)
+      raise "Could not open the App Store package: #{@store_package}" unless status.success?
+
+      packaged = Dir.glob("#{expanded}/*.pkg/Payload/#{APP_NAME}.app/Contents/MacOS/#{APP_NAME}")
+      raise 'The App Store package must hold one app' unless packaged.one?
+
+      @store_evidence = { package_sha256: Digest::SHA256.file(@store_package).hexdigest,
+                          unsigned_code_sha256: self.class.check_same_code!(surveyed, packaged.first) }
+      @transcript << "app_store_package=#{@store_evidence[:package_sha256]} same_code=true"
     end
   end
 
@@ -327,6 +368,7 @@ class CustomerUIActionSweep
     unless executable_digest == receipt.fetch('installed_executable_sha256')
       raise 'Live AI traversal installed executable digest mismatch'
     end
+    verify_store_package!(executable) if @store_package
 
     screenshot = File.join(PROJECT_ROOT, receipt.fetch('screenshot'))
     raise 'Live AI traversal screenshot is missing' unless valid_screenshot?(screenshot)
@@ -441,12 +483,13 @@ class CustomerUIActionSweep
       generated_at: @started_at.iso8601,
       manifest_sha256: report.fetch('manifest_sha256'),
       source_fingerprint: report.fetch('source_fingerprint'),
-      lane: 'macos-direct',
+      lane: @lane,
+      app_store_package: @store_evidence,
       not_tested: [IOS_ACTION],
       mac_widget: {
         source_checks: 'Recent and pinned widget source checked. Isolated QA does not update the shared store.',
         display: 'Not tested on screen',
-        packaging: 'Checked separately by the final ZIP gate before publication'
+        packaging: @store_package ? 'Checked separately by the App Store package check' : 'Checked separately by the final ZIP gate before publication'
       },
       executable_sha256: @executable_sha,
       captures: @captures,

@@ -11,9 +11,13 @@ final class IOSReleaseUITests: XCTestCase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        let path = ProcessInfo.processInfo.environment["SANECLIP_PROOF_DIR"] ?? ""
-        try XCTSkipIf(path.isEmpty, "Set SANECLIP_PROOF_DIR to run the release check")
-        directory = URL(fileURLWithPath: path, isDirectory: true)
+        // The script writes the picture folder here. Shared build tools drop settings passed to the test runner.
+        let note = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("outputs/customer-ui/ios-release/picture-folder.txt")
+        guard let path = try? String(contentsOf: note, encoding: .utf8) else {
+            throw XCTSkip("Run scripts/ios_release_check.sh")
+        }
+        directory = URL(fileURLWithPath: path.trimmingCharacters(in: .whitespacesAndNewlines), isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

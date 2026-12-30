@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Uses the shipped iPhone and iPad code on new simulators: first launch, share sheet, pins, widgets, deletion. Look at every picture.
 # Run on the Mini: sane-sim-run --book 60 saneclip-ios-release-check -- scripts/ios_release_check.sh
+# Add iphone or ipad to try one of them. Only a run of both can clear a release.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root="$PWD/outputs/customer-ui/ios-release"
@@ -17,16 +18,18 @@ nice -n 10 xcodebuild build-for-testing -quiet -project SaneClip.xcodeproj -sche
   || { tail -30 "$out/build.log" >&2; exit 1; }
 
 udid=""
-trap '[[ -z "$udid" ]] || xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
+trap 'rm -f "$root/picture-folder.txt"; [[ -z "$udid" ]] || xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
 results=()
 for device in iphone:iPhone-17-Pro-Max ipad:iPad-Pro-13-inch-M5-12GB; do
   name="${device%%:*}"
+  [[ $# -eq 0 || "$1" == "$name" ]] || continue
   mkdir "$out/$name"
   udid="$(xcrun simctl create "SaneClip check $name" "com.apple.CoreSimulator.SimDeviceType.${device#*:}" "$runtime")"
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" >/dev/null 2>&1
   rc=0
-  TEST_RUNNER_SANECLIP_PROOF_DIR="$out/$name" nice -n 10 xcodebuild test-without-building \
+  echo "$out/$name" >"$root/picture-folder.txt"
+  nice -n 10 xcodebuild test-without-building \
     -project SaneClip.xcodeproj -scheme SaneClipIOS -configuration Release-AppStore -destination "id=$udid" \
     -derivedDataPath "$derived" >"$out/$name/test.log" 2>&1 || rc=$?
   grep -E "error:|Test Case.*(passed|failed|skipped)|Executed" "$out/$name/test.log" || true

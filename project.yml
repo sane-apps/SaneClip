@@ -27,7 +27,7 @@ packages:
     from: 2.9.6
   SaneUI:
     url: https://github.com/sane-apps/SaneUI.git
-    revision: ad35ec8b1aeb08f5240df40cf8aceaccaf21a9b5
+    revision: 204ff0b799127107bd7dc1abc6476fd8051966b6
 
 settings:
   DEAD_CODE_STRIPPING: YES

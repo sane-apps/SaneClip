@@ -20,15 +20,18 @@ nice -n 10 xcodebuild build-for-testing -quiet -project SaneClip.xcodeproj -sche
 udid=""
 trap 'rm -f "$root/picture-folder.txt"; [[ -z "$udid" ]] || xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
 results=()
-for device in "iphone:iPhone-17-Pro-Max:VP-Storefront-iPhone-69" "ipad:iPad-Pro-13-inch-M5-12GB:VP iPad Pro 13"; do
-  IFS=: read -r name type used <<<"$device"
+for device in iphone:iPhone-17-Pro-Max ipad:iPad-Pro-13-inch-M5-12GB; do
+  name="${device%%:*}"
   [[ $# -eq 0 || "$1" == "$name" ]] || continue
   mkdir "$out/$name"
-  # A new simulator's first start overloads the Mini for minutes. Copy one that has started before and never held SaneClip.
-  udid="$(xcrun simctl clone "$used" "SaneClip check $name" 2>/dev/null)" ||
-    udid="$(xcrun simctl create "SaneClip check $name" "com.apple.CoreSimulator.SimDeviceType.$type" "$runtime")"
+  udid="$(xcrun simctl create "SaneClip check $name" "com.apple.CoreSimulator.SimDeviceType.${device#*:}" "$runtime")"
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" >/dev/null 2>&1
+  # A new simulator keeps every core busy at first. Testing on top of that trips the Mini's overload guard.
+  for _ in {1..30}; do
+    top -l 2 -n 0 -s 3 | awk '/CPU usage/ {for (i = 2; i <= NF; i++) if ($i ~ /^idle/) v = $(i-1)} END {exit !(v+0 >= 50)}' && break
+    sleep 5
+  done
   rc=0
   echo "$out/$name" >"$root/picture-folder.txt"
   nice -n 10 xcodebuild test-without-building \

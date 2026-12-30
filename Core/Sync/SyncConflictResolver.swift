@@ -20,10 +20,7 @@
 
             if clientTimestamp > serverTimestamp {
                 // Client wins — copy client fields onto server record (preserves server change tag)
-                let merged = serverRecord
-                for key in clientRecord.allKeys() {
-                    merged[key] = clientRecord[key]
-                }
+                let merged = overwrite(serverRecord, with: clientRecord)
                 logger.info("Conflict resolved: client wins (client=\(clientTimestamp), server=\(serverTimestamp))")
                 return merged
             } else {
@@ -31,6 +28,20 @@
                 logger.info("Conflict resolved: server wins (client=\(clientTimestamp), server=\(serverTimestamp))")
                 return nil
             }
+        }
+
+        /// iCloud refuses an overwrite that does not carry the change tag of its own copy.
+        static func overwrite(_ serverRecord: CKRecord, with clientRecord: CKRecord) -> CKRecord {
+            for key in clientRecord.allKeys() {
+                serverRecord[key] = clientRecord[key]
+            }
+            return serverRecord
+        }
+
+        /// The record to upload. After a conflict that this device won, that is iCloud's copy with this device's fields.
+        static func recordToUpload(_ record: CKRecord, conflicts: inout [CKRecord.ID: CKRecord]) -> CKRecord {
+            guard let serverRecord = conflicts.removeValue(forKey: record.recordID) else { return record }
+            return overwrite(serverRecord, with: record)
         }
     }
 

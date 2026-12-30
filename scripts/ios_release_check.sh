@@ -24,9 +24,14 @@ for device in iphone:iPhone-17-Pro-Max ipad:iPad-Pro-13-inch-M5-12GB; do
   name="${device%%:*}"
   [[ $# -eq 0 || "$1" == "$name" ]] || continue
   mkdir "$out/$name"
-  udid="$(xcrun simctl create "SaneClip check $name" "com.apple.CoreSimulator.SimDeviceType.${device#*:}" "$runtime")"
-  xcrun simctl boot "$udid"
-  xcrun simctl bootstatus "$udid" >/dev/null 2>&1
+  # A first start can overload the Mini. A simulator made earlier under this name is reused and kept, without its SaneClip data.
+  kept="$(xcrun simctl list devices available | sed -nE "s/^ *SaneClip check $name \(([0-9A-F-]{36})\).*/\1/p" | head -1)"
+  [[ -n "$kept" ]] ||
+    udid="$(xcrun simctl create "SaneClip check $name" "com.apple.CoreSimulator.SimDeviceType.${device#*:}" "$runtime")"
+  id="${kept:-$udid}"
+  xcrun simctl boot "$id"
+  xcrun simctl bootstatus "$id" >/dev/null 2>&1
+  xcrun simctl uninstall "$id" com.saneclip.app 2>/dev/null || true
   # A new simulator keeps every core busy at first. Testing on top of that trips the Mini's overload guard.
   for _ in {1..30}; do
     top -l 2 -n 0 -s 3 | awk '/CPU usage/ {for (i = 2; i <= NF; i++) if ($i ~ /^idle/) v = $(i-1)} END {exit !(v+0 >= 50)}' && break
@@ -35,12 +40,12 @@ for device in iphone:iPhone-17-Pro-Max ipad:iPad-Pro-13-inch-M5-12GB; do
   rc=0
   echo "$out/$name" >"$root/picture-folder.txt"
   nice -n 10 xcodebuild test-without-building \
-    -project SaneClip.xcodeproj -scheme SaneClipIOS -configuration Release-AppStore -destination "id=$udid" \
+    -project SaneClip.xcodeproj -scheme SaneClipIOS -configuration Release-AppStore -destination "id=$id" \
     -derivedDataPath "$derived" >"$out/$name/test.log" 2>&1 || rc=$?
   grep -E "error:|Test Case.*(passed|failed|skipped)|Executed" "$out/$name/test.log" || true
   results+=("$name=$rc")
-  xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
-  xcrun simctl delete "$udid"
+  xcrun simctl shutdown "$id" >/dev/null 2>&1 || true
+  [[ -z "$udid" ]] || xcrun simctl delete "$udid"
   udid=""
 done
 

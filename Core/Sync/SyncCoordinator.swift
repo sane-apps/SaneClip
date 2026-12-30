@@ -531,7 +531,21 @@
         /// Clips are waiting, but the last batch could send none of them.
         private var isUploadBlocked = false
         private var hasStuckUploads: Bool {
-            (isUploadBlocked && !pendingRecordIDs.isEmpty) || !heldRecordIDs.isEmpty
+            Self.hasStuckUploads(
+                queue: syncEngine?.state.pendingRecordZoneChanges ?? [], isBlocked: isUploadBlocked, held: heldRecordIDs
+            )
+        }
+
+        /// Reads the engine's queue, which drops an upload once its clip is deleted.
+        nonisolated static func hasStuckUploads(
+            queue: [CKSyncEngine.PendingRecordZoneChange],
+            isBlocked: Bool,
+            held: Set<CKRecord.ID>
+        ) -> Bool {
+            queue.contains { change in
+                guard case let .saveRecord(id) = change else { return false }
+                return isBlocked || held.contains(id)
+            }
         }
 
         @discardableResult
@@ -593,7 +607,8 @@
             #endif
         }
 
-        func syncNow() async {
+        /// The open iPhone app calls this every 8 seconds, so only a sync by hand sends refused clips again at once.
+        func syncNow(byHand: Bool = true) async {
             guard !isIsolatedAIQAMode, isSyncEnabled, let syncEngine else { return }
 
             isSyncingNow = true
@@ -605,12 +620,7 @@
                 // A clip that cannot be sent must not stop new clips from arriving.
                 var sendError: Error?
                 isUploadBlocked = false
-                #if os(iOS)
-                    // The phone syncs every 8 seconds while it is open.
-                    if Date().timeIntervalSince(heldSince) > 300 { releaseHeldUploads() }
-                #else
-                    releaseHeldUploads()
-                #endif
+                if byHand || Date().timeIntervalSince(heldSince) > 300 { releaseHeldUploads() }
                 do { try await syncEngine.sendChanges() } catch { sendError = error }
                 // Sync was turned off or reset during the upload.
                 guard syncEngine === self.syncEngine else { return }

@@ -137,7 +137,7 @@ class ClipboardHistoryViewModel: ObservableObject {
             let coordinator = SyncCoordinator.shared
             guard coordinator.isSyncEnabled else { return }
 
-            await coordinator.syncNow()
+            await coordinator.syncNow(byHand: false)
             mergeFromSync(coordinator)
         }
     #endif

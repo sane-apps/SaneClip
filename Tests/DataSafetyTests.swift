@@ -729,6 +729,24 @@ struct DataSafetyTests {
             #expect(SyncCoordinator.changesToSend(queue, held: []) == queue)
         }
 
+        @Test("Sync shows an error while a clip is stuck, and stops once that clip is sent or deleted")
+        func stuckUploadsShowAnError() {
+            let picture = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let other = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            func stuck(_ queue: [CKSyncEngine.PendingRecordZoneChange], blocked: Bool, held: Set<CKRecord.ID> = []) -> Bool {
+                SyncCoordinator.hasStuckUploads(queue: queue, isBlocked: blocked, held: held)
+            }
+            // A picture that cannot be opened is the only clip waiting.
+            #expect(stuck([.saveRecord(picture)], blocked: true))
+            // iCloud is full.
+            #expect(stuck([.saveRecord(other), .saveRecord(picture)], blocked: false, held: [picture]))
+            // New clips that have not been tried yet are not stuck.
+            #expect(!stuck([.saveRecord(other)], blocked: false, held: [picture]))
+            // The stuck clip was deleted, or everything was sent.
+            #expect(!stuck([.deleteRecord(picture)], blocked: true, held: [picture]))
+            #expect(!stuck([], blocked: true, held: [picture]))
+        }
+
         @Test("A picture that cannot be opened stays queued without stopping the other clips")
         func unavailablePictureStaysQueued() {
             let picture = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)

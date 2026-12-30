@@ -826,8 +826,11 @@ class ClipboardManager {
             if Self.imageExtensions.contains(ext) {
                 let fileData = try? Data(contentsOf: fileURL)
                 let fileSize = fileData?.count ?? ((try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size] as? Int) ?? 0)
-                if ScreenshotDigestStore.isKnownScreenshot(fileData) {
-                    return
+                if let fileData, ScreenshotDigestStore.isKnownScreenshot(fileData) {
+                    let ids = Set(history.map(\.id))
+                    if ScreenshotDigestStore.clipIsStillInHistory(fileData, historyIDs: ids) != false {
+                        return
+                    }
                 }
                 if !isImageDataWithinCaptureLimit(fileSize) {
                     logger.warning("Skipping oversized image file (\(fileSize / 1_000_000)MB): \(fileURL.lastPathComponent)")
@@ -878,8 +881,13 @@ class ClipboardManager {
         if hasImageType, !hasFileURL, let image = NSImage(pasteboard: pasteboard) {
             let png = pasteboard.data(forType: .png)
             let tiffData = pasteboard.data(forType: .tiff)
-            if ScreenshotDigestStore.isKnownScreenshot(png) || ScreenshotDigestStore.isKnownScreenshot(tiffData) {
-                return
+            let knownShot = ScreenshotDigestStore.isKnownScreenshot(png) || ScreenshotDigestStore.isKnownScreenshot(tiffData)
+            if knownShot {
+                let ids = Set(history.map(\.id))
+                let gone = [png, tiffData].contains { data in
+                    ScreenshotDigestStore.clipIsStillInHistory(data, historyIDs: ids) == false
+                }
+                if !gone { return }
             }
             let imageBytes = image.tiffRepresentation?.count ?? 0
             if !isImageDataWithinCaptureLimit(imageBytes) {

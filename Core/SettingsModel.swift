@@ -622,8 +622,10 @@ class SettingsModel {
             autoOCRCapturedScreenshots = value
         }
         if let value = settings["importMacScreenshots"] as? Bool {
+            let wasOn = importMacScreenshots
             importMacScreenshots = value
-            if value, importMacScreenshotsEnabledAt == nil {
+            // Off, then on again, starts from now. Screenshots taken while it was off stay out.
+            if value, !wasOn || importMacScreenshotsEnabledAt == nil {
                 importMacScreenshotsEnabledAt = Date()
             }
             if !ClipPreferences.isTestHost {

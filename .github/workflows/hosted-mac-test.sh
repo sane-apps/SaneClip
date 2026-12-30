@@ -16,6 +16,7 @@ fi
 
 xcode_ver="$("$DEVELOPER_DIR/usr/bin/xcodebuild" -version | paste -sd ' ' -)"
 echo "XCODE $xcode_ver"
+echo "COMMIT $(git rev-parse HEAD)"
 echo "MACHINE cores=$(sysctl -n hw.ncpu) mem_bytes=$(sysctl -n hw.memsize)"
 
 signing=(
@@ -120,7 +121,8 @@ if [[ -d /Users/runner/Library/Developer/Xcode/CompilationCache.noindex ]]; then
   cache_bytes=$(du -sk /Users/runner/Library/Developer/Xcode/CompilationCache.noindex | awk '{print $1}')
 fi
 
-echo "GITHUB_MAC_TIMING xcode=\"${xcode_ver}\" cache=${CACHE} shard=${SHARD} build_s=${build_s} test_s=${test_s} xctest=${xctest} swift=${swift} cache_kb=${cache_bytes} build_status=${build_status} test_status=${test_status}"
+commit="$(git rev-parse HEAD)"
+echo "GITHUB_MAC_TIMING commit=${commit} xcode=\"${xcode_ver}\" cache=${CACHE} shard=${SHARD} build_s=${build_s} test_s=${test_s} xctest=${xctest} swift=${swift} cache_kb=${cache_bytes} build_status=${build_status} test_status=${test_status}"
 {
   echo "### Hosted Mac timing"
   echo ""

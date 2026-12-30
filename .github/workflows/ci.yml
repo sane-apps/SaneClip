@@ -30,8 +30,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-mac-trial-${{ github.repository }}-${{ github.run_id }}
-  cancel-in-progress: false
+  group: github-mac-${{ github.repository }}-${{ github.ref }}-${{ inputs.shard }}
+  cancel-in-progress: true
 
 jobs:
   verify:

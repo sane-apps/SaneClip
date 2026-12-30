@@ -234,20 +234,6 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         #endif
 
         licenseService.checkCachedLicense()
-
-        // Check grandfathering status for users who purchased before the free-download model
-        #if APP_STORE
-            if !isolatedAIQA {
-                Task {
-                    await EntitlementService.verifyGrandfatheringStatus()
-                    // If user is grandfathered, they get Pro automatically
-                    if EntitlementService.isGrandfatheredPro {
-                        appLogger.info("User is grandfathered into Pro from original purchase")
-                    }
-                }
-            }
-        #endif
-
         if presentExpiredTrialGateIfNeeded() {
             return
         }

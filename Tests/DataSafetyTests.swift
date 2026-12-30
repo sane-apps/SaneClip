@@ -759,6 +759,27 @@ struct DataSafetyTests {
             #expect(!stuck([], blocked: true, held: [picture]))
         }
 
+        @Test("After a conflict this device wins, the next upload is iCloud's own copy with this device's fields")
+        func conflictWinnerKeepsChangeTag() throws {
+            let id = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            func record(_ name: String, _ seconds: TimeInterval) -> CKRecord {
+                let record = CKRecord(recordType: "Clip", recordID: id)
+                record["sourceAppName"] = name
+                record["timestamp"] = Date(timeIntervalSince1970: seconds)
+                return record
+            }
+            let server = record("Server", 1)
+            let merged = try #require(SyncConflictResolver.resolve(clientRecord: record("Mac", 2), serverRecord: server))
+            var conflicts = [id: merged]
+
+            let rebuilt = record("Mac again", 3)
+            let upload = SyncConflictResolver.recordToUpload(rebuilt, conflicts: &conflicts)
+            #expect(upload === server, "A new record has no change tag, so iCloud would refuse it again and again")
+            #expect(upload["sourceAppName"] as? String == "Mac again")
+            #expect(conflicts.isEmpty)
+            #expect(SyncConflictResolver.recordToUpload(rebuilt, conflicts: &conflicts) === rebuilt)
+        }
+
         @Test("A clip another device saved first is a settled conflict, not a sync error")
         func conflictsAreNotSyncErrors() {
             let server = CKRecord(recordType: "Clip", recordID: CKRecord.ID(recordName: "synthetic", zoneID: SyncDataModel.zoneID))
@@ -846,7 +867,7 @@ struct DataSafetyTests {
 
             // A pinned clip older than the 50 saved recent ones is stored among the pins only.
             let container = IOSHistoryDataContainer(
-                recentItems: [uploaded.storedItem], pinnedItems: [waiting.storedItem], lastUpdated: Date()
+                recentItems: [uploaded.storedItem], pinnedItems: [waiting.storedItem, uploaded.storedItem], lastUpdated: Date()
             )
             #expect(SyncCoordinator.savedItems(in: container).map(\.id) == [uploaded.id, waiting.id])
         }

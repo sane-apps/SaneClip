@@ -241,7 +241,7 @@ appstore:
 
         The iPhone and iPad companion apps are free and can sync through your own iCloud account. With encryption on, those devices can't open clips synced from this Mac yet. Your clipboard contents never go to SaneApps.
       keywords: "copy,paste,snippets,pin,sync,search,ocr,screenshot,encrypt,lock,stack,plain,text,privacy,links"
-      whats_new: "Copying a damaged or empty picture no longer makes SaneClip quit. Sync settings have a new Sync Now button, and pictures too large for iCloud are sent as a smaller copy. When iCloud storage is full, waiting clips stay queued and Sync settings show an error. SaneClip asks you to unlock before importing settings that would delete older clips."
+      whats_new: "Copying a damaged or empty picture no longer makes SaneClip quit. Sync settings have a new Sync Now button, and pictures too large for iCloud are sent as a smaller copy when possible. When iCloud storage is full, waiting clips stay queued and Sync settings show an error. SaneClip asks you to unlock before importing settings that would delete older clips."
       marketing_url: "https://saneclip.com"
     ios:
       # Shared with the Mac app in review. This is the live text, so the iPhone submission leaves it alone.

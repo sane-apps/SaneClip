@@ -59,7 +59,7 @@ final class IOSReleaseUITests: XCTestCase {
     func test2ShareSheetSavesClip() throws {
         safari.launch()
         try safari.open(XCTUnwrap(URL(string: Self.sharedLink)))
-        XCTAssertTrue(safari.staticTexts["Example Domain"].waitForExistence(timeout: 60), "The test page did not load")
+        XCTAssertTrue(safari.descendants(matching: .any)["Example Domain"].firstMatch.waitForExistence(timeout: 60), "The test page did not load")
         openShareSheet()
         let choice = safari.descendants(matching: .any)
             .matching(NSPredicate(format: "label IN {'Save to SaneClip', 'SaneClip'}")).firstMatch

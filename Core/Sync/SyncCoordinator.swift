@@ -703,6 +703,10 @@
 
         /// Queue a delete operation for a removed item.
         func queueDeleteForSync(itemID: UUID) {
+            #if os(iOS)
+                // Otherwise the next refresh merges the deleted clip back into History.
+                syncedItems.removeAll { $0.id == itemID }
+            #endif
             guard !isIsolatedAIQAMode, let syncEngine, isSyncEnabled else { return }
 
             let recordID = CKRecord.ID(
@@ -710,14 +714,23 @@
                 zoneID: SyncDataModel.zoneID
             )
 
+            forgetUpload(of: itemID)
             syncEngine.state.add(pendingRecordZoneChanges: [
                 .deleteRecord(recordID)
             ])
+
+            logger.debug("Queued delete for sync: \(itemID)")
+        }
+
+        /// A deleted clip must not be uploaded again.
+        private func forgetUpload(of itemID: UUID) {
+            let recordID = CKRecord.ID(recordName: itemID.uuidString, zoneID: SyncDataModel.zoneID)
+            syncEngine?.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+            pendingRecordIDs.remove(recordID)
+            heldRecordIDs.remove(recordID)
             #if os(iOS)
                 pendingIOSItemsByID.removeValue(forKey: itemID)
             #endif
-
-            logger.debug("Queued delete for sync: \(itemID)")
         }
 
         // MARK: - CKSyncEngineDelegate
@@ -962,7 +975,9 @@
                 }
             }
 
-            for (recordID, error) in sentChanges.failedRecordDeletes {
+            // iCloud never had this clip, so there is nothing left to delete.
+            let failedDeletes = sentChanges.failedRecordDeletes.filter { $0.value.code != .unknownItem }
+            for (recordID, error) in failedDeletes {
                 applySyncFailure(for: error, message: "Failed to delete record \(recordID)")
             }
 
@@ -970,7 +985,7 @@
                 isInitialLocalSeedPending = false
             }
 
-            let hadFailures = !sentChanges.failedRecordSaves.isEmpty || !sentChanges.failedRecordDeletes.isEmpty
+            let hadFailures = !sentChanges.failedRecordSaves.isEmpty || !failedDeletes.isEmpty
             guard !hadFailures else {
                 if syncStatus == .syncing {
                     syncStatus = .error
@@ -1179,6 +1194,7 @@
         }
 
         private func notifyDeletedSyncedItem(_ itemID: UUID) {
+            forgetUpload(of: itemID)
             #if os(macOS)
                 guard let manager = ClipboardManager.shared else { return }
                 if manager.history.contains(where: { $0.id == itemID }) {

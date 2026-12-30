@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ## [Unreleased]
 
 - On iPhone and iPad, a clip still waiting to upload is sent after you close and reopen the app.
+- On iPhone and iPad, a clip you delete no longer comes back at the next refresh.
 - On iPhone and iPad, a clip deleted on another device is removed even if the app closes before it finishes.
 - When iCloud storage is full, waiting clips stay queued and Sync settings show an error. SaneClip tries again when you choose Sync Now or next open the app.
 - A picture that can't be opened no longer drops out of the upload queue while sync reports success.

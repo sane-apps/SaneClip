@@ -225,6 +225,20 @@ struct DataSafetyRegressionTests {
             #expect(view.contains("Encrypted clips cannot be opened on your other devices yet"))
         }
 
+        @Test("A deleted clip leaves every upload list, and the phone's list of received clips")
+        func deletedClipsAreForgotten() throws {
+            let coordinator = try source("Core/Sync/SyncCoordinator.swift")
+            func body(_ name: String) throws -> Substring {
+                let start = try #require(coordinator.range(of: "func \(name)("))
+                let rest = coordinator[start.lowerBound...]
+                return rest[..<(rest.range(of: "\n        }\n")?.upperBound ?? rest.endIndex)]
+            }
+            let deletedHere = try body("queueDeleteForSync")
+            #expect(deletedHere.contains("syncedItems.removeAll { $0.id == itemID }"))
+            #expect(deletedHere.contains("forgetUpload(of: itemID)"))
+            #expect(try body("notifyDeletedSyncedItem").contains("forgetUpload(of: itemID)"))
+        }
+
         @Test("Sync Now follows its own flag, so a stuck status cannot lock the button")
         func syncNowButton() throws {
             let view = try source("Core/Sync/SyncSettingsView.swift")

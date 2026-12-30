@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [2.3.32] - 2026-12-30
+
 - On iPhone and iPad, a clip still waiting to upload is sent after you close and reopen the app.
 - On iPhone and iPad, a clip you delete no longer comes back at the next refresh.
 - On iPhone and iPad, a clip deleted on another device is removed even if the app closes before it finishes.

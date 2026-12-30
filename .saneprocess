@@ -4,8 +4,8 @@ type: macos_app
 scheme: SaneClip
 project: SaneClip.xcodeproj
 bundle_id: com.saneclip.app
-# This branch submits the iPhone and iPad app. A Mac App Store submission needs mac_app_store.
-customer_ui_release_profile: ios_app_store
+# This branch submits the Mac app only. Remove before an iPhone submission.
+customer_ui_release_profile: mac_app_store
 
 build:
   xcodegen: true
@@ -230,9 +230,18 @@ appstore:
     macos:
       subtitle: "Clipboard History & Sync"
       promotional_text: "Copied over a link? Search your last 50 copies for free. A one-time Pro purchase adds unlimited history, reusable snippets and Touch ID protection."
-      description: "Copied a message over the link you needed? Open SaneClip, find the link and paste it back. Your last 50 copies are searchable for free.\n\nPin the things you use every day. Filter by the app you copied from, save screenshots to history and keep sensitive apps out of it. Choose when old items disappear.\n\nSend the same reply every day? Save it as a snippet with Pro. A one-time Mac purchase also unlocks unlimited history, text recognition in images, plain-text paste, a paste stack, notes and rules.\n\nLock history with Touch ID and encrypt it on your Mac with Pro. The free iPhone and iPad companion apps can sync through your own iCloud account. Your clipboard contents never go to SaneApps."
-      keywords: "saneclip,sane clip,clipboard,copy,paste,snippets,pin,icloud,ocr,touch id,encrypt,plain text,privacy"
-      whats_new: "This update no longer sends anonymous usage counts. The privacy page now says so."
+      description: |-
+        Copied a message over the link you needed? Open SaneClip, find the link and paste it back. Your last 50 copies are searchable for free.
+
+        Pin the things you use every day. Filter by the app you copied from, save screenshots to history and keep sensitive apps out of it. Choose when old items disappear.
+
+        Send the same reply every day? Save it as a snippet with Pro. Pro is one purchase, not a subscription. It also unlocks unlimited history, text recognition in images, plain-text paste, a paste stack, notes and rules.
+
+        Pro can lock your history with Touch ID and encrypt it on your Mac.
+
+        The iPhone and iPad companion apps are free and can sync through your own iCloud account. With encryption on, those devices can't open clips synced from this Mac yet. Your clipboard contents never go to SaneApps.
+      keywords: "copy,paste,snippets,pin,sync,search,ocr,screenshot,encrypt,lock,stack,plain,text,privacy,links"
+      whats_new: "Copying a damaged or empty picture no longer makes SaneClip quit. Sync settings have a new Sync Now button, and pictures too large for iCloud are sent as a smaller copy. When iCloud storage is full, waiting clips stay queued and Sync settings show an error. SaneClip asks you to unlock before importing settings that would delete older clips."
       marketing_url: "https://saneclip.com"
     ios:
       # Shared with the Mac app in review. This is the live text, so the iPhone submission leaves it alone.

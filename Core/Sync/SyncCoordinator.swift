@@ -955,6 +955,7 @@
             // Handle failures
             let queue = syncEngine?.state.pendingRecordZoneChanges ?? []
             let failedSaves = sentChanges.failedRecordSaves.filter { !Self.isDeletedHere($0.record.recordID, queue: queue) }
+            var hasUnsettledConflict = false
             for failure in failedSaves {
                 let error = failure.error
                 if Self.isConflict(error), let serverRecord = error.serverRecord {
@@ -977,6 +978,7 @@
                     } else {
                         // The clip can't be read right now. The next batch keeps it waiting, or drops it if it is gone.
                         syncEngine?.state.add(pendingRecordZoneChanges: [.saveRecord(failure.record.recordID)])
+                        hasUnsettledConflict = true
                     }
                 } else {
                     if Self.isSentAgainLater(error.code) {
@@ -1001,7 +1003,8 @@
                 isInitialLocalSeedPending = false
             }
 
-            let hadFailures = failedSaves.contains { !Self.isConflict($0.error) } || !failedDeletes.isEmpty
+            let hadFailures = hasUnsettledConflict || !failedDeletes.isEmpty
+                || failedSaves.contains { !Self.isConflict($0.error) }
             guard !hadFailures else {
                 if syncStatus == .syncing {
                     syncStatus = .error

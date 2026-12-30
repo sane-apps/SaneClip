@@ -11,7 +11,7 @@ struct GetRecentClipsIntent: AppIntent {
     var count: Int
 
     func perform() async throws -> some ReturnsValue<[String]> & ProvidesDialog {
-        let items = loadRecentClips(count: min(count, 20))
+        let items = WidgetDataContainer.load()?.recentPreviews(count) ?? []
 
         if items.isEmpty {
             return .result(
@@ -24,10 +24,5 @@ struct GetRecentClipsIntent: AppIntent {
             value: items,
             dialog: "Found \(items.count) recent clip\(items.count == 1 ? "" : "s")."
         )
-    }
-
-    private func loadRecentClips(count: Int) -> [String] {
-        guard let container = WidgetDataContainer.load() else { return [] }
-        return Array(container.recentItems.prefix(count).map(\.preview))
     }
 }

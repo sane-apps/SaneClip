@@ -58,6 +58,11 @@ struct WidgetDataContainer: Codable {
 
     static let fileName = "widget-data.json"
 
+    /// For the Shortcuts action. A Shortcut can pass any number, including a negative one.
+    func recentPreviews(_ count: Int) -> [String] {
+        recentItems.prefix(min(max(0, count), 20)).map(\.preview)
+    }
+
     /// URL for shared container
     static var sharedContainerURL: URL? {
         FileManager.default.containerURL(

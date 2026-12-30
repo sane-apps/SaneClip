@@ -296,7 +296,7 @@
                 // CKSyncEngine remembers which clips are waiting, not what is in them.
                 pendingIOSItemsByID = Self.restoredPendingItems(
                     pendingRecordNames: pendingRecordIDs.map(\.recordName),
-                    local: localSeedItems()
+                    local: IOSHistoryDataContainer.load().map(Self.savedItems) ?? []
                 )
             #endif
             awaitingInitialZoneBootstrap = awaitingInitialZoneBootstrap || Self.shouldQueueInitialLocalSeedAfterZoneBootstrap(
@@ -393,11 +393,18 @@
             )
         }
 
-        nonisolated static func shouldApplyRemoteDeletions(
+        /// The phone keeps 50 recent clips, and pins of any age.
+        nonisolated static func savedItems(in container: IOSHistoryDataContainer) -> [SharedClipboardItem] {
+            (container.recentItems + container.pinnedItems).compactMap(SharedClipboardItem.init(storedItem:))
+        }
+
+        /// During the first upload, a clip still waiting on this device is kept.
+        nonisolated static func shouldApplyRemoteDeletion(
+            of recordID: CKRecord.ID,
             isInitialLocalSeedPending: Bool,
-            pendingRecordCount: Int
+            waiting: Set<CKRecord.ID>
         ) -> Bool {
-            !isInitialLocalSeedPending || pendingRecordCount == 0
+            !isInitialLocalSeedPending || !waiting.contains(recordID)
         }
 
         /// Applies remote adds and deletes to the phone's lists.
@@ -523,6 +530,9 @@
         private var seedDeferredForHistory = false
         /// Clips are waiting, but the last batch could send none of them.
         private var isUploadBlocked = false
+        private var hasStuckUploads: Bool {
+            (isUploadBlocked && !pendingRecordIDs.isEmpty) || !heldRecordIDs.isEmpty
+        }
 
         @discardableResult
         private func queueInitialLocalSeedIfNeeded() -> Int {
@@ -607,7 +617,7 @@
                 try await syncEngine.fetchChanges()
                 guard syncEngine === self.syncEngine else { return }
                 if let sendError { throw sendError }
-                if isUploadBlocked || !heldRecordIDs.isEmpty {
+                if hasStuckUploads {
                     // For example, the Keychain is locked, so the clip could not be encrypted.
                     syncStatus = .error
                     logger.error("Manual sync left clips waiting on this device")
@@ -790,6 +800,8 @@
                 if seeding != self.isInitialLocalSeedPending { self.isInitialLocalSeedPending = seeding }
                 if syncEngine === self.syncEngine {
                     self.isUploadBlocked = batch.0.isEmpty && filtered.count > batch.2.count
+                    // Automatic syncs end here. A sync by hand sets its own result.
+                    if self.isUploadBlocked, self.syncStatus == .idle { self.syncStatus = .error }
                 }
                 return batch
             }
@@ -869,22 +881,20 @@
                 }
             }
 
-            if Self.shouldApplyRemoteDeletions(
-                isInitialLocalSeedPending: isInitialLocalSeedPending,
-                pendingRecordCount: pendingRecordIDs.count
-            ) {
-                for deletion in changes.deletions {
-                    let itemID = UUID(uuidString: deletion.recordID.recordName)
-                    if let itemID {
-                        notifyDeletedSyncedItem(itemID)
-                    }
+            for deletion in changes.deletions {
+                guard Self.shouldApplyRemoteDeletion(
+                    of: deletion.recordID, isInitialLocalSeedPending: isInitialLocalSeedPending, waiting: pendingRecordIDs
+                ) else {
+                    logger.warning("Kept a clip deleted elsewhere because its first upload is pending")
+                    continue
                 }
-            } else if !changes.deletions.isEmpty {
-                logger.warning("Skipping \(changes.deletions.count) remote deletions while initial local history seed is pending")
+                if let itemID = UUID(uuidString: deletion.recordID.recordName) {
+                    notifyDeletedSyncedItem(itemID)
+                }
             }
 
             lastSyncDate = Date()
-            syncStatus = .idle
+            syncStatus = hasStuckUploads ? .error : .idle
         }
 
         // MARK: - Handle Sent Changes
@@ -959,7 +969,7 @@
             }
 
             lastSyncDate = Date()
-            syncStatus = .idle
+            syncStatus = hasStuckUploads ? .error : .idle
         }
 
         private func buildRecordForID(_ recordID: CKRecord.ID) throws -> CKRecord? {
@@ -1090,14 +1100,14 @@
 
         /// The app must queue these again itself. The clip is fine, but iCloud could not take it.
         nonisolated static func isSentAgainLater(_ code: CKError.Code) -> Bool {
-            code == .quotaExceeded || code == .zoneNotFound || code == .batchRequestFailed
+            [.quotaExceeded, .zoneNotFound, .batchRequestFailed, .operationCancelled].contains(code)
         }
 
         /// CKSyncEngine sends these again by itself, according to its header file.
         nonisolated static func isRetriedBySyncEngine(_ code: CKError.Code) -> Bool {
             switch code {
             case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
-                 .notAuthenticated, .operationCancelled, .requestRateLimited, .accountTemporarilyUnavailable:
+                 .notAuthenticated, .requestRateLimited, .accountTemporarilyUnavailable:
                 true
             default:
                 false

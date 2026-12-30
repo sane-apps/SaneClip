@@ -2250,14 +2250,16 @@ struct SaneClipTests {
         #expect(items.first?.fullText == "second")
     }
 
-    @Test("SyncCoordinator blocks remote deletions while initial local seed is pending")
-    func syncCoordinatorBlocksRemoteDeletesDuringInitialSeed() {
-        #expect(
-            SyncCoordinator.shouldApplyRemoteDeletions(
-                isInitialLocalSeedPending: true,
-                pendingRecordCount: 2
-            ) == false
-        )
+    @Test("During the first upload, a remote deletion keeps a waiting clip and removes one already sent")
+    func syncCoordinatorRemoteDeletesDuringInitialSeed() {
+        let waiting = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+        let sent = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+        func applies(_ id: CKRecord.ID, seeding: Bool) -> Bool {
+            SyncCoordinator.shouldApplyRemoteDeletion(of: id, isInitialLocalSeedPending: seeding, waiting: [waiting])
+        }
+        #expect(!applies(waiting, seeding: true))
+        #expect(applies(sent, seeding: true))
+        #expect(applies(waiting, seeding: false))
     }
 
     @Test("Remote sync removes a deleted clip even when no new clips arrive")
@@ -2364,16 +2366,6 @@ struct SaneClipTests {
             isPreview: false,
             samples: samples
         ) == ["one"])
-    }
-
-    @Test("SyncCoordinator allows remote deletions once initial seed is clear")
-    func syncCoordinatorAllowsRemoteDeletesAfterInitialSeed() {
-        #expect(
-            SyncCoordinator.shouldApplyRemoteDeletions(
-                isInitialLocalSeedPending: true,
-                pendingRecordCount: 0
-            ) == true
-        )
     }
 
     @Test("SyncCoordinator resets state when the primary sync zone is deleted")

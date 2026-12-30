@@ -713,7 +713,7 @@ struct DataSafetyTests {
 
         @Test("A clip refused because iCloud is full is held and sent later, not forgotten")
         func refusedUploadsAreHeld() {
-            for code in [CKError.Code.quotaExceeded, .zoneNotFound, .batchRequestFailed] {
+            for code in [CKError.Code.quotaExceeded, .zoneNotFound, .batchRequestFailed, .operationCancelled] {
                 #expect(!SyncCoordinator.isRetriedBySyncEngine(code))
                 #expect(SyncCoordinator.isSentAgainLater(code))
             }
@@ -789,6 +789,12 @@ struct DataSafetyTests {
 
             #expect(restored.count == 1)
             #expect(restored[waiting.id]?.fullText == "Still on the phone")
+
+            // A pinned clip older than the 50 saved recent ones is stored among the pins only.
+            let container = IOSHistoryDataContainer(
+                recentItems: [uploaded.storedItem], pinnedItems: [waiting.storedItem], lastUpdated: Date()
+            )
+            #expect(SyncCoordinator.savedItems(in: container).map(\.id) == [uploaded.id, waiting.id])
         }
     #endif
 
@@ -1107,6 +1113,14 @@ struct DataSafetyTests {
         search.query = "synthetic"
         search.limit = -1
         #expect(try await search.perform().value == [])
+
+        let clip = WidgetClipboardItem(
+            id: UUID(), preview: "Synthetic", timestamp: Date(), isPinned: false, sourceAppName: nil, contentType: .text
+        )
+        let phone = WidgetDataContainer(recentItems: Array(repeating: clip, count: 30), pinnedItems: [], lastUpdated: Date())
+        #expect(phone.recentPreviews(-1).isEmpty)
+        #expect(phone.recentPreviews(5).count == 5)
+        #expect(phone.recentPreviews(500).count == 20)
         search.limit = 5
         #expect(try await search.perform().value == ["Synthetic"])
     }

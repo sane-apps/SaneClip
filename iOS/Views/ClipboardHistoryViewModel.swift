@@ -100,7 +100,8 @@ class ClipboardHistoryViewModel: ObservableObject {
             guard coordinator.isSyncEnabled else { return }
 
             let pendingIDs = PendingSyncUploadIDs.ids()
-            for item in history where SyncCoordinator.shouldQueuePendingUpload(
+            // An older clip can be saved among the pins only.
+            for item in history + pinnedItems where SyncCoordinator.shouldQueuePendingUpload(
                 itemID: item.id,
                 pendingIDs: pendingIDs,
                 uploadedIDs: coordinator.uploadedItemIDs

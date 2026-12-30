@@ -705,8 +705,7 @@ actions:
     gates.
 - id: ios-widget-extension-actions
   platforms: [ios]
-  title: iOS app, share extension, widgets, and App Intents expose customer actions
-    safely
+  title: iOS app, share extension and widgets expose customer actions safely
   surfaces:
   - iOS history, pinned, and settings tabs
   - iOS Share extension

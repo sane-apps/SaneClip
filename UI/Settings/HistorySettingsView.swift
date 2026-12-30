@@ -335,7 +335,7 @@ struct HistorySettingsView: View {
                             let context = LAContext()
                             return (try? await context.evaluatePolicy(
                                 .deviceOwnerAuthentication,
-                                localizedReason: "Authenticate to import settings that reduce privacy protection."
+                                localizedReason: "Authenticate to import settings that reduce privacy protection or delete older clips."
                             )) == true
                         }
                         let alert = NSAlert()

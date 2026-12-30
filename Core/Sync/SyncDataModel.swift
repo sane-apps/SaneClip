@@ -161,12 +161,14 @@
             case wrongRecordType(String)
             case missingField(String)
             case invalidRecordID(String)
+            case pictureUnavailable
 
             var errorDescription: String? {
                 switch self {
                 case let .wrongRecordType(type): "Unexpected record type: \(type)"
                 case let .missingField(field): "Missing required field: \(field)"
                 case let .invalidRecordID(id): "Invalid record ID: \(id)"
+                case .pictureUnavailable: "The picture could not be opened"
                 }
             }
         }

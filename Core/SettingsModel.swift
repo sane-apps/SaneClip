@@ -444,7 +444,7 @@ class SettingsModel {
 
         var errorDescription: String? {
             switch self {
-            case .authenticationRequired: "Authenticate to import settings that reduce privacy protection."
+            case .authenticationRequired: "Authenticate to import settings that reduce privacy protection or delete older clips."
             case .historySaveFailed: "Could not save your history. Encryption is unchanged. Check free space and Keychain access, then try again."
             case .encodingFailed: "Could not encode settings"
             case .decodingFailed: "Could not decode settings"
@@ -522,7 +522,14 @@ class SettingsModel {
             (requireTouchID && settings["requireTouchID"] as? Bool == false) ||
             (encryptHistory && settings["encryptHistory"] as? Bool == false) ||
             (protectPasswords && settings["protectPasswords"] as? Bool == false)
-        guard authenticated || !reducesPrivacy else { throw SettingsError.authenticationRequired }
+        // 0 means keep everything, for both settings.
+        func isShorter(_ new: Int, than current: Int) -> Bool {
+            new > 0 && (current <= 0 || new < current)
+        }
+        let deletesClips = (settings["maxHistorySize"] as? Int).map {
+            isShorter(Self.normalizedMaxHistorySize($0), than: Self.normalizedMaxHistorySize(maxHistorySize))
+        } ?? false || (settings["autoExpireHours"] as? Int).map { isShorter($0, than: autoExpireHours) } ?? false
+        guard authenticated || !(reducesPrivacy || deletesClips) else { throw SettingsError.authenticationRequired }
 
         // The only fallible change must finish before applying the rest of the file.
         if let value = settings["encryptHistory"] as? Bool {

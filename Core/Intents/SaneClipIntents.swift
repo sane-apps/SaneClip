@@ -24,7 +24,7 @@ struct GetClipboardHistoryIntent: AppIntent {
         try await IntentSecurityGate.verifyHistoryAccess()
 
         let source = pinnedOnly ? clipboardManager.pinnedItems : clipboardManager.history
-        let texts = source.prefix(limit).compactMap { item -> String? in
+        let texts = source.prefix(max(0, limit)).compactMap { item -> String? in
             if case let .text(string) = item.content {
                 return string
             }
@@ -99,7 +99,7 @@ struct SearchClipboardIntent: AppIntent {
                 }
                 return false
             }
-            .prefix(limit)
+            .prefix(max(0, limit))
             .compactMap { item -> String? in
                 if case let .text(string) = item.content {
                     return string

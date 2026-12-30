@@ -139,6 +139,25 @@ struct IOSHistoryDataContainer: Codable {
 
 /// Ids saved on this phone that still need one upload.
 /// Existing history is not backfilled, so a clip the Mac already deleted stays deleted.
+/// Clips deleted on another device that this phone has not removed from its saved history yet.
+/// CloudKit reports a deletion once, so it must survive the app being closed.
+enum PendingRemoteDeletions {
+    static let key = "syncPendingRemoteDeletionIDs"
+
+    static func ids(defaults: UserDefaults = .standard) -> Set<UUID> {
+        Set((defaults.stringArray(forKey: key) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    static func add(_ itemID: UUID, defaults: UserDefaults = .standard) {
+        defaults.set(ids(defaults: defaults).union([itemID]).map(\.uuidString), forKey: key)
+    }
+
+    static func remove(_ itemIDs: Set<UUID>, defaults: UserDefaults = .standard) {
+        guard !itemIDs.isEmpty else { return }
+        defaults.set(ids(defaults: defaults).subtracting(itemIDs).map(\.uuidString), forKey: key)
+    }
+}
+
 enum PendingSyncUploadIDs {
     static let key = "pendingSyncUploadItemIDs"
 

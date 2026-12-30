@@ -67,7 +67,7 @@ class ClipboardHistoryViewModel: ObservableObject {
         }
 
         private func mergeFromSync(_ coordinator: SyncCoordinator) {
-            let deletedIDs = coordinator.consumeDeletedSyncedItemIDs()
+            let deletedIDs = PendingRemoteDeletions.ids()
             var baseHistory = history
             var basePinned = pinnedItems
             if isShowingDemoData, !coordinator.syncedItems.isEmpty || !deletedIDs.isEmpty {
@@ -87,6 +87,7 @@ class ClipboardHistoryViewModel: ObservableObject {
                 pinnedItems = merged.pinned
                 saveToWidgetContainer()
             }
+            PendingRemoteDeletions.remove(deletedIDs)
 
             if let syncDate = coordinator.lastSyncDate {
                 lastSyncTime = syncDate

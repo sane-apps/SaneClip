@@ -707,9 +707,74 @@ struct DataSafetyTests {
         @Test("H3: a failed upload that will not be sent again stops holding the limit open")
         func finalUploadFailuresAreNotWaitedFor() {
             #expect(SyncCoordinator.isRetriedBySyncEngine(.networkUnavailable))
-            #expect(SyncCoordinator.isRetriedBySyncEngine(.quotaExceeded))
             #expect(!SyncCoordinator.isRetriedBySyncEngine(.limitExceeded))
             #expect(!SyncCoordinator.isRetriedBySyncEngine(.invalidArguments))
+        }
+
+        @Test("A clip refused because iCloud is full is held and sent later, not forgotten")
+        func refusedUploadsAreHeld() {
+            for code in [CKError.Code.quotaExceeded, .zoneNotFound, .batchRequestFailed] {
+                #expect(!SyncCoordinator.isRetriedBySyncEngine(code))
+                #expect(SyncCoordinator.isSentAgainLater(code))
+            }
+            #expect(!SyncCoordinator.isSentAgainLater(.invalidArguments))
+            #expect(!SyncCoordinator.isSentAgainLater(.networkFailure))
+
+            let held = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let other = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let queue: [CKSyncEngine.PendingRecordZoneChange] = [
+                .saveRecord(held), .saveRecord(other), .deleteRecord(held)
+            ]
+            #expect(SyncCoordinator.changesToSend(queue, held: [held]) == [.saveRecord(other), .deleteRecord(held)])
+            #expect(SyncCoordinator.changesToSend(queue, held: []) == queue)
+        }
+
+        @Test("A picture that cannot be opened stays queued without stopping the other clips")
+        func unavailablePictureStaysQueued() {
+            let picture = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let text = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            var waiting: Set<CKRecord.ID> = [picture, text]
+            var seeding = true
+            func prepare(_ queue: [CKSyncEngine.PendingRecordZoneChange]) -> [CKSyncEngine.PendingRecordZoneChange] {
+                SyncCoordinator.prepareUploads(
+                    queue, waiting: &waiting, seeding: &seeding, historyReadable: true,
+                    build: { id in
+                        guard id == text else { throw SyncDataModel.SyncError.pictureUnavailable }
+                        return CKRecord(recordType: "Clip", recordID: id)
+                    },
+                    remove: { _ in Issue.record("Removed a picture that is still on this Mac") }
+                ).0
+            }
+
+            #expect(prepare([.saveRecord(picture), .saveRecord(text)]) == [.saveRecord(text)])
+            #expect(waiting == [text])
+            #expect(seeding)
+
+            waiting = []
+            #expect(prepare([.saveRecord(picture)]).isEmpty)
+            #expect(!seeding)
+        }
+
+        @Test("A deletion from another device survives a relaunch until it is applied")
+        func remoteDeletionsSurviveRelaunch() throws {
+            let suite = "tests.saneclip.deletions.\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let deleted = SharedClipboardItem(content: .text("Deleted on the Mac"))
+            let kept = SharedClipboardItem(content: .text("Kept"))
+            PendingRemoteDeletions.add(deleted.id, defaults: defaults)
+
+            let afterRelaunch = PendingRemoteDeletions.ids(defaults: try #require(UserDefaults(suiteName: suite)))
+            let merged = SyncCoordinator.mergingRemoteItems(
+                history: [deleted, kept], pinned: [deleted], incoming: [], deletedIDs: afterRelaunch
+            )
+            #expect(merged.history.map(\.id) == [kept.id])
+            #expect(merged.pinned.isEmpty)
+
+            let later = UUID()
+            PendingRemoteDeletions.add(later, defaults: defaults)
+            PendingRemoteDeletions.remove(afterRelaunch, defaults: defaults)
+            #expect(PendingRemoteDeletions.ids(defaults: defaults) == [later])
         }
 
         @Test("A queued iPhone clip can be rebuilt from its saved history")
@@ -975,6 +1040,75 @@ struct DataSafetyTests {
         #expect(access.showsContent(requiresLock: true))
         access.leave(editing: false)
         #expect(!access.showsContent(requiresLock: true))
+    }
+
+    @Test("A settings file that would delete older clips needs the owner")
+    func settingsImportCannotShortenHistory() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let settings = SettingsModel.shared
+        let original = (settings.maxHistorySize, settings.autoExpireHours)
+        let previous = ClipboardManager.shared
+        defer {
+            ClipboardManager.shared = previous
+            (settings.maxHistorySize, settings.autoExpireHours) = original
+        }
+        let store = manager(in: folder, load: false)
+        ClipboardManager.shared = store
+        settings.maxHistorySize = 0
+        settings.autoExpireHours = 0
+        store.history = (0 ..< 60).map { ClipboardItem(content: .text("Clip \($0)")) }
+
+        for file in [#"{"maxHistorySize":50}"#, #"{"autoExpireHours":1}"#] {
+            var requests = 0
+            do {
+                try await settings.importSettings(from: Data(file.utf8)) { requests += 1; return false }
+                Issue.record("Refusal ignored for \(file)")
+            } catch SettingsModel.SettingsError.authenticationRequired {}
+            #expect(requests == 1)
+            #expect(settings.maxHistorySize == 0 && settings.autoExpireHours == 0)
+            #expect(store.history.count == 60)
+        }
+
+        // Keeping clips longer deletes nothing, so it does not ask.
+        settings.maxHistorySize = 100
+        settings.autoExpireHours = 24
+        let longer = Data(#"{"maxHistorySize":500,"autoExpireHours":0}"#.utf8)
+        try await settings.importSettings(from: longer) { Issue.record("Asked without a reason"); return false }
+        #expect(settings.maxHistorySize == 500 && settings.autoExpireHours == 0)
+
+        let shorter = Data(#"{"maxHistorySize":50}"#.utf8)
+        try await settings.importSettings(from: shorter) { true }
+        #expect(settings.maxHistorySize == 50 && store.history.count == 50)
+    }
+
+    @Test("A Shortcut asking for a negative number of clips gets none")
+    func negativeShortcutLimit() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let previous = ClipboardManager.shared
+        let locked = SettingsModel.shared.requireTouchID
+        defer {
+            ClipboardManager.shared = previous
+            SettingsModel.shared.requireTouchID = locked
+        }
+        SettingsModel.shared.requireTouchID = false
+        let store = manager(in: folder, load: false)
+        ClipboardManager.shared = store
+        store.history = [ClipboardItem(content: .text("Synthetic"))]
+
+        let recent = GetClipboardHistoryIntent()
+        recent.limit = -1
+        recent.pinnedOnly = false
+        #expect(try await recent.perform().value == [])
+        let search = SearchClipboardIntent()
+        search.query = "synthetic"
+        search.limit = -1
+        #expect(try await search.perform().value == [])
+        search.limit = 5
+        #expect(try await search.perform().value == ["Synthetic"])
     }
 
     @Test("Settings files cannot silently weaken privacy or partly apply a failed encryption change")

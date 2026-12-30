@@ -70,7 +70,6 @@
             /// On iOS, synced items received from other devices are stored here.
             /// The ClipboardHistoryViewModel observes this array.
             var syncedItems: [SharedClipboardItem] = []
-            private var pendingDeletedSyncedItemIDs: Set<UUID> = []
             private(set) var uploadedItemIDs: Set<UUID> = []
         #endif
 
@@ -111,6 +110,10 @@
         private var container: CKContainer?
         private let logger = Logger(subsystem: "com.saneclip.app", category: "Sync")
         private var pendingRecordIDs: Set<CKRecord.ID> = []
+        /// Queued clips that CloudKit refused, for example with iCloud storage full. They wait for the
+        /// next sync by hand, saved clip or launch, so a full iCloud is not tried in a loop.
+        private var heldRecordIDs: Set<CKRecord.ID> = []
+        private var heldSince = Date.distantPast
         private var isInitialLocalSeedPending = false {
             didSet {
                 guard !isInitializing, !isIsolatedAIQAMode else { return }
@@ -310,6 +313,7 @@
         func stopSync(setStatusToDisabled: Bool = true) {
             syncEngine = nil
             pendingRecordIDs.removeAll()
+            heldRecordIDs.removeAll()
             if setStatusToDisabled {
                 syncStatus = .disabled
             }
@@ -591,13 +595,19 @@
                 // A clip that cannot be sent must not stop new clips from arriving.
                 var sendError: Error?
                 isUploadBlocked = false
+                #if os(iOS)
+                    // The phone syncs every 8 seconds while it is open.
+                    if Date().timeIntervalSince(heldSince) > 300 { releaseHeldUploads() }
+                #else
+                    releaseHeldUploads()
+                #endif
                 do { try await syncEngine.sendChanges() } catch { sendError = error }
                 // Sync was turned off or reset during the upload.
                 guard syncEngine === self.syncEngine else { return }
                 try await syncEngine.fetchChanges()
                 guard syncEngine === self.syncEngine else { return }
                 if let sendError { throw sendError }
-                if isUploadBlocked {
+                if isUploadBlocked || !heldRecordIDs.isEmpty {
                     // For example, the Keychain is locked, so the clip could not be encrypted.
                     syncStatus = .error
                     logger.error("Manual sync left clips waiting on this device")
@@ -617,6 +627,13 @@
                 syncStatus = .error
                 logger.error("Manual sync failed: \(error.localizedDescription)")
             }
+        }
+
+        private func releaseHeldUploads() {
+            guard !heldRecordIDs.isEmpty, let syncEngine else { return }
+            heldRecordIDs.removeAll()
+            // The zone may be what was missing. The clips are still in the engine's queue.
+            syncEngine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: SyncDataModel.zoneID))])
         }
 
         func resetSyncStatePreservingLocalHistory() {
@@ -691,6 +708,16 @@
             }
         }
 
+        nonisolated static func changesToSend(
+            _ changes: [CKSyncEngine.PendingRecordZoneChange],
+            held: Set<CKRecord.ID>
+        ) -> [CKSyncEngine.PendingRecordZoneChange] {
+            changes.filter { change in
+                guard case let .saveRecord(id) = change else { return true }
+                return !held.contains(id)
+            }
+        }
+
         static func prepareUploads(
             _ filtered: [CKSyncEngine.PendingRecordZoneChange],
             waiting: inout Set<CKRecord.ID>,
@@ -702,6 +729,7 @@
             guard historyReadable else { return ([], [:], []) }
             var records: [CKRecord.ID: CKRecord] = [:]
             var missingRecordIDs: [CKRecord.ID] = []
+            var unavailableRecordIDs: [CKRecord.ID] = []
             var builtBytes = 0
             building: for change in filtered {
                 // The rest go in the next batch. Building them all here for every batch freezes the app.
@@ -714,6 +742,9 @@
                         } else {
                             missingRecordIDs.append(recordID)
                         }
+                    } catch SyncDataModel.SyncError.pictureUnavailable {
+                        // Stays in the engine's queue for a later launch. The other clips still go.
+                        unavailableRecordIDs.append(recordID)
                     } catch {
                         // A temporary encryption failure is not a missing clip. Leave it queued.
                         // Every clip needs the same key, so trying the rest only wastes time.
@@ -724,7 +755,10 @@
             if !missingRecordIDs.isEmpty {
                 // Only confirmed missing saves can leave both queues.
                 remove(missingRecordIDs.map { .saveRecord($0) })
-                waiting.subtract(missingRecordIDs)
+            }
+            if !missingRecordIDs.isEmpty || !unavailableRecordIDs.isEmpty {
+                // One damaged picture must not hold the first upload open forever.
+                waiting.subtract(missingRecordIDs + unavailableRecordIDs)
                 if waiting.isEmpty { seeding = false }
             }
             let pending = filtered.filter { change in
@@ -741,7 +775,10 @@
             // Collect records on MainActor first, then build batch outside
             let (pending, recordsByID, missingRecordIDs) = await MainActor.run {
                 let scope = context.options.scope
-                let filtered = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
+                let filtered = Self.changesToSend(
+                    syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) },
+                    held: self.heldRecordIDs
+                )
                 var seeding = self.isInitialLocalSeedPending
                 let batch = Self.prepareUploads(
                     filtered, waiting: &self.pendingRecordIDs, seeding: &seeding,
@@ -867,6 +904,9 @@
                 #endif
             }
 
+            // Space or the zone is back, so try the refused clips again.
+            if !sentChanges.savedRecords.isEmpty { releaseHeldUploads() }
+
             // Handle failures
             for failure in sentChanges.failedRecordSaves {
                 let error = failure.error
@@ -890,7 +930,11 @@
                         }
                     }
                 } else {
-                    if !Self.isRetriedBySyncEngine(error.code) {
+                    if Self.isSentAgainLater(error.code) {
+                        heldRecordIDs.insert(failure.record.recordID)
+                        heldSince = Date()
+                        syncEngine?.state.add(pendingRecordZoneChanges: [.saveRecord(failure.record.recordID)])
+                    } else if !Self.isRetriedBySyncEngine(error.code) {
                         // It will not be sent again, so do not wait for it.
                         pendingRecordIDs.remove(failure.record.recordID)
                     }
@@ -922,10 +966,12 @@
             #if os(macOS)
                 guard let manager = ClipboardManager.shared,
                       let itemID = UUID(uuidString: recordID.recordName),
-                      let item = manager.history.first(where: { $0.id == itemID }),
-                      let content = manager.sharedContent(for: item)
+                      let item = manager.history.first(where: { $0.id == itemID })
                 else {
                     return nil
+                }
+                guard let content = manager.sharedContent(for: item) else {
+                    throw SyncDataModel.SyncError.pictureUnavailable
                 }
 
                 let shared = SharedClipboardItem(
@@ -1042,12 +1088,16 @@
             }
         }
 
-        /// CKSyncEngine sends these again by itself. Every other failed save is final.
+        /// The app must queue these again itself. The clip is fine, but iCloud could not take it.
+        nonisolated static func isSentAgainLater(_ code: CKError.Code) -> Bool {
+            code == .quotaExceeded || code == .zoneNotFound || code == .batchRequestFailed
+        }
+
+        /// CKSyncEngine sends these again by itself, according to its header file.
         nonisolated static func isRetriedBySyncEngine(_ code: CKError.Code) -> Bool {
             switch code {
             case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
-                 .notAuthenticated, .operationCancelled, .requestRateLimited, .accountTemporarilyUnavailable,
-                 .quotaExceeded, .zoneNotFound, .batchRequestFailed:
+                 .notAuthenticated, .operationCancelled, .requestRateLimited, .accountTemporarilyUnavailable:
                 true
             default:
                 false
@@ -1114,19 +1164,13 @@
                 }
             #else
                 syncedItems.removeAll { $0.id == itemID }
-                pendingDeletedSyncedItemIDs.insert(itemID)
+                PendingRemoteDeletions.add(itemID)
                 uploadedItemIDs.remove(itemID)
                 PendingSyncUploadIDs.clear(itemID)
             #endif
         }
 
         #if os(iOS)
-            func consumeDeletedSyncedItemIDs() -> Set<UUID> {
-                let ids = pendingDeletedSyncedItemIDs
-                pendingDeletedSyncedItemIDs.removeAll()
-                return ids
-            }
-
             private func rememberUploadedItemID(_ itemID: UUID) {
                 let existing = UserDefaults.standard.stringArray(forKey: Self.uploadedItemIDsKey) ?? []
                 let stored = Self.uploadedIDList(existing: existing, newID: itemID.uuidString)

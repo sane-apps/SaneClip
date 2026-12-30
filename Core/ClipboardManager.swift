@@ -449,7 +449,7 @@ class ClipboardManager {
         let expireHours = SettingsModel.shared.autoExpireHours
         guard expireHours > 0 else { return }
 
-        let cutoff = Date().addingTimeInterval(-Double(expireHours * 3600))
+        let cutoff = Date().addingTimeInterval(-Double(expireHours) * 3600)
         let beforeCount = history.count
         var removedIDs: Set<UUID> = []
 

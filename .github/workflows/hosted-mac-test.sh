@@ -92,28 +92,23 @@ build_status=$?
 set -e
 build_s=$(( $(date +%s) - build_start ))
 
-log="${RUNNER_TEMP:-/tmp}/xcode-test.log"
+results="${RUNNER_TEMP:-/tmp}/test-results"
+mkdir -p "$results"
 test_status="skipped"
 test_s=0
 if [[ "$build_status" -eq 0 ]]; then
   test_start=$(date +%s)
   set +e
-  set -o pipefail
-  xcodebuild "${common[@]}" test-without-building "${only[@]}" "${signing[@]}" "${cache_args[@]}" | tee "$log"
+  xcodebuild "${common[@]}" test-without-building -resultBundlePath "$results/unit.xcresult" "${only[@]}" "${signing[@]}" "${cache_args[@]}"
   test_status=$?
-  set +o pipefail
   set -e
   test_s=$(( $(date +%s) - test_start ))
 fi
 
-xctest=0
-swift=0
-if [[ -f "$log" ]]; then
-  xctest=$(grep -E 'Executed [0-9]+ test' "$log" | awk '{s+=$2} END {print s+0}')
-  swift=$(grep -E 'Test run with [0-9]+ tests' "$log" | tail -1 | awk '{print $4}')
-  swift=${swift:-0}
-  echo "TEST_LINES"
-  grep -E 'Executed [0-9]+ test|Test run with [0-9]+ tests|failed \(' "$log" | tail -30 || true
+# The caller reads test names and counts from this file, as the Mini does. No file means no result.
+if [[ -d "$results/unit.xcresult" ]]; then
+  xcrun xcresulttool get test-results tests --path "$results/unit.xcresult" > "$results/unit.tests.json" ||
+    rm -f "$results/unit.tests.json"
 fi
 
 cache_bytes=0
@@ -122,7 +117,7 @@ if [[ -d /Users/runner/Library/Developer/Xcode/CompilationCache.noindex ]]; then
 fi
 
 commit="$(git rev-parse HEAD)"
-echo "GITHUB_MAC_TIMING commit=${commit} xcode=\"${xcode_ver}\" cache=${CACHE} shard=${SHARD} build_s=${build_s} test_s=${test_s} xctest=${xctest} swift=${swift} cache_kb=${cache_bytes} build_status=${build_status} test_status=${test_status}"
+echo "GITHUB_MAC_TIMING commit=${commit} xcode=\"${xcode_ver}\" cache=${CACHE} shard=${SHARD} build_s=${build_s} test_s=${test_s} cache_kb=${cache_bytes} build_status=${build_status} test_status=${test_status}"
 {
   echo "### Hosted Mac timing"
   echo ""
@@ -131,8 +126,6 @@ echo "GITHUB_MAC_TIMING commit=${commit} xcode=\"${xcode_ver}\" cache=${CACHE} s
   echo "- shard: ${SHARD}"
   echo "- build_s: ${build_s}"
   echo "- test_s: ${test_s}"
-  echo "- xctest lines summed: ${xctest}"
-  echo "- swift testing last count: ${swift}"
   echo "- compilation cache KiB: ${cache_bytes}"
   echo "- build_status: ${build_status}"
   echo "- test_status: ${test_status}"

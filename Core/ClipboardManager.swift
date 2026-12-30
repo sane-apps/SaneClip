@@ -77,7 +77,8 @@ class ClipboardManager {
                 tags: item.tags,
                 collection: item.collection,
                 note: item.note,
-                ocrText: item.ocrText
+                ocrText: item.ocrText,
+                modificationDate: item.modificationDate
             )
         }
     }
@@ -1064,7 +1065,8 @@ class ClipboardManager {
                     sourceAppBundleID: item.sourceAppBundleID,
                     sourceAppName: item.sourceAppName,
                     pasteCount: item.pasteCount,
-                    note: item.note
+                    note: item.note,
+                    modificationDate: item.modificationDate
                 )
                 SyncCoordinator.shared.queueItemForSync(shared)
             }
@@ -1720,7 +1722,8 @@ class ClipboardManager {
                     sourceAppBundleID: item.sourceAppBundleID,
                     sourceAppName: item.sourceAppName,
                     pasteCount: item.pasteCount,
-                    note: item.note
+                    note: item.note,
+                    modificationDate: item.modificationDate
                 )
             )
         }
@@ -1730,6 +1733,47 @@ class ClipboardManager {
             for id in ids {
                 SyncCoordinator.shared.queueDeleteForSync(itemID: id)
             }
+        }
+
+        /// Applies a newer copy received from iCloud to an existing clip. A local edit
+        /// waiting to upload wins; the sync conflict path decides that case.
+        func mergeSyncedItem(_ item: ClipboardItem) {
+            guard !isIsolatedAIQAMode else { return }
+            guard let index = history.firstIndex(where: { $0.id == item.id }) else {
+                insertSyncedItem(item)
+                return
+            }
+            guard !pendingSyncUploadIDs().contains(item.id) else { return }
+            let local = history[index]
+            guard item.syncVersionDate > local.syncVersionDate else { return }
+
+            // Only text can be edited. A synced picture may be a smaller copy, so keep this Mac's own.
+            let keepsPicture = if case .image = local.content { true } else { false }
+            let merged = ClipboardItem(
+                id: local.id,
+                content: keepsPicture ? local.content : item.content,
+                timestamp: item.timestamp,
+                sourceAppBundleID: item.sourceAppBundleID,
+                sourceAppName: item.sourceAppName,
+                pasteCount: item.pasteCount,
+                title: local.title,
+                tags: local.tags,
+                collection: local.collection,
+                // Notes and picture text are never sent to iCloud, so the incoming copy has none.
+                note: local.note,
+                ocrText: local.ocrText,
+                modificationDate: item.modificationDate
+            )
+            history[index] = merged
+            if let pinnedIndex = pinnedItems.firstIndex(where: { $0.id == item.id }) {
+                pinnedItems[pinnedIndex] = merged
+            }
+            if let stackIndex = pasteStack.firstIndex(where: { $0.id == item.id }) {
+                pasteStack[stackIndex] = merged
+                savePasteStack()
+            }
+            saveHistory()
+            logger.debug("Merged synced item: \(item.id)")
         }
 
         /// Insert an item received from iCloud sync (no re-sync trigger)
@@ -2002,7 +2046,8 @@ class ClipboardManager {
                 tags: existing.tags,
                 collection: existing.collection,
                 note: existing.note,
-                ocrText: existing.ocrText
+                ocrText: existing.ocrText,
+                modificationDate: Date()
             )
             history[index] = updatedItem
 
@@ -2075,7 +2120,8 @@ class ClipboardManager {
                 tags: updateMetadata ? normalizedTags : existing.tags,
                 collection: updateMetadata ? finalCollection : existing.collection,
                 note: updateMetadata ? finalNote : existing.note,
-                ocrText: existing.ocrText
+                ocrText: existing.ocrText,
+                modificationDate: newContent == nil ? existing.modificationDate : Date()
             )
         }
 
@@ -2363,7 +2409,8 @@ class ClipboardManager {
                 note: item.note,
                 ocrText: item.ocrText,
                 imageData: imageData,
-                pinOrder: pinnedItems.firstIndex { $0.id == item.id }
+                pinOrder: pinnedItems.firstIndex { $0.id == item.id },
+                modificationDate: item.modificationDate
             ),
             hasFullPicture
         )
@@ -2669,7 +2716,8 @@ class ClipboardManager {
                 tags: item.tags,
                 collection: item.collection,
                 note: item.note,
-                ocrText: item.ocrText
+                ocrText: item.ocrText,
+                modificationDate: item.modificationDate
             )
         }
 
@@ -2701,7 +2749,8 @@ class ClipboardManager {
                     tags: item.tags,
                     collection: item.collection,
                     note: item.note,
-                    ocrText: item.ocrText
+                    ocrText: item.ocrText,
+                    modificationDate: item.modificationDate
                 )
             case let .image(image):
                 let thumbnailFilename: String? = if thumbnailExists(for: item.id) {
@@ -2728,7 +2777,8 @@ class ClipboardManager {
                     note: item.note,
                     imageThumbnailFilename: thumbnailFilename,
                     imageDataFilename: originalFilename,
-                    ocrText: item.ocrText
+                    ocrText: item.ocrText,
+                    modificationDate: item.modificationDate
                 )
             }
         }
@@ -2885,7 +2935,8 @@ class ClipboardManager {
                         tags: saved.tags,
                         collection: saved.collection,
                         note: note,
-                        ocrText: saved.ocrText
+                        ocrText: saved.ocrText,
+                        modificationDate: saved.modificationDate
                     )
                 }
 
@@ -2906,7 +2957,8 @@ class ClipboardManager {
                         tags: saved.tags,
                         collection: saved.collection,
                         note: note,
-                        ocrText: saved.ocrText
+                        ocrText: saved.ocrText,
+                        modificationDate: saved.modificationDate
                     )
                 }
 
@@ -2927,7 +2979,8 @@ class ClipboardManager {
                         tags: saved.tags,
                         collection: saved.collection,
                         note: note,
-                        ocrText: saved.ocrText
+                        ocrText: saved.ocrText,
+                        modificationDate: saved.modificationDate
                     )
                 }
 
@@ -2949,7 +3002,8 @@ class ClipboardManager {
                     tags: saved.tags,
                     collection: saved.collection,
                     note: note,
-                    ocrText: saved.ocrText
+                    ocrText: saved.ocrText,
+                    modificationDate: saved.modificationDate
                 )
             }
 
@@ -3274,7 +3328,8 @@ class ClipboardManager {
                 tags: saved.tags,
                 collection: saved.collection,
                 note: saved.note?.isEmpty == true ? nil : saved.note,
-                ocrText: saved.ocrText
+                ocrText: saved.ocrText,
+                modificationDate: saved.modificationDate
             )
         }
 

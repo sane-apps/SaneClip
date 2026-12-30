@@ -711,6 +711,184 @@ struct DataSafetyTests {
             #expect(!SyncCoordinator.isRetriedBySyncEngine(.limitExceeded))
             #expect(!SyncCoordinator.isRetriedBySyncEngine(.invalidArguments))
         }
+
+        @Test("An edited clip wins a sync conflict by its modification date")
+        func syncEditWinsByModificationDate() throws {
+            let id = UUID()
+            let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            let server = try SyncDataModel.encode(
+                SharedClipboardItem(id: id, content: .text("Before"), timestamp: copiedAt),
+                encrypt: false
+            )
+            let client = try SyncDataModel.encode(
+                SharedClipboardItem(id: id, content: .text("After"), timestamp: copiedAt),
+                encrypt: false
+            )
+            server["clipModifiedAt"] = copiedAt.addingTimeInterval(1) as NSDate
+            client["clipModifiedAt"] = copiedAt.addingTimeInterval(2) as NSDate
+
+            let merged = try #require(SyncConflictResolver.resolve(clientRecord: client, serverRecord: server))
+            let decoded = try SyncDataModel.decode(merged)
+            #expect(decoded.fullText == "After")
+            #expect(merged.recordID == server.recordID)
+        }
+
+        @Test("Every outgoing record carries a version date")
+        func outgoingRecordsCarryVersionDate() throws {
+            let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            let record = try SyncDataModel.encode(
+                SharedClipboardItem(content: .text("Versioned"), timestamp: copiedAt),
+                encrypt: false
+            )
+            #expect(record["clipModifiedAt"] as? Date == copiedAt)
+        }
+
+        @Test("An edit still wins after the server's version is known")
+        func editWinsAgainstTheRecordItIsBuiltFrom() throws {
+            let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            let before = SharedClipboardItem(content: .text("Before"), timestamp: copiedAt)
+            let server = try SyncDataModel.encode(before, encrypt: false)
+            let edited = SharedClipboardItem(
+                id: before.id, content: .text("After"), timestamp: copiedAt,
+                modificationDate: copiedAt.addingTimeInterval(60)
+            )
+
+            let client = try SyncDataModel.encode(
+                edited, encrypt: false, serverFields: SyncDataModel.systemFields(of: server)
+            )
+
+            #expect(client.recordID == server.recordID)
+            #expect(try SyncDataModel.decode(server).fullText == "Before")
+            let merged = try #require(SyncConflictResolver.resolve(clientRecord: client, serverRecord: server))
+            #expect(try SyncDataModel.decode(merged).fullText == "After")
+        }
+
+        @Test("A waiting clip cannot quietly replace a newer copy in iCloud")
+        func waitingClipKeepsNoChangeTag() throws {
+            let record = try SyncDataModel.encode(SharedClipboardItem(content: .text("Newer")), encrypt: false)
+            #expect(SyncCoordinator.serverFieldsAfterFetch(record, isWaitingToUpload: true) == nil)
+            #expect(SyncCoordinator.serverFieldsAfterFetch(record, isWaitingToUpload: false) != nil)
+        }
+
+        @Test("An edit from another Mac keeps this Mac's note, title and tags")
+        func syncedEditKeepsLocalDetails() throws {
+            try withFolder { folder in
+                let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+                let manager = manager(in: folder, load: false)
+                let local = ClipboardItem(
+                    content: .text("Before"), timestamp: copiedAt, title: "Mine", tags: ["work"],
+                    note: "Do not lose this", ocrText: "scanned"
+                )
+                manager.history = [local]
+
+                manager.mergeSyncedItem(ClipboardItem(
+                    id: local.id, content: .text("After"), timestamp: copiedAt,
+                    modificationDate: copiedAt.addingTimeInterval(60)
+                ))
+
+                let merged = try #require(manager.history.first)
+                #expect(merged.contentHash == ClipboardItem(content: .text("After")).contentHash)
+                #expect(merged.note == "Do not lose this")
+                #expect(merged.title == "Mine")
+                #expect(merged.tags == ["work"])
+                #expect(merged.ocrText == "scanned")
+
+                // The same version again, as after Reset iCloud Sync, changes nothing.
+                manager.mergeSyncedItem(ClipboardItem(
+                    id: local.id, content: .text("Older copy"), timestamp: copiedAt,
+                    modificationDate: copiedAt.addingTimeInterval(60)
+                ))
+                #expect(manager.history.first?.contentHash == merged.contentHash)
+            }
+        }
+
+        @Test("A smaller synced picture does not replace this Mac's picture")
+        func syncedPictureKeepsLocalOriginal() throws {
+            try withFolder { folder in
+                let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+                let manager = manager(in: folder, load: false)
+                let original = NSImage(size: NSSize(width: 40, height: 40))
+                let local = ClipboardItem(content: .image(original), timestamp: copiedAt)
+                manager.history = [local]
+
+                manager.mergeSyncedItem(ClipboardItem(
+                    id: local.id, content: .image(NSImage(size: NSSize(width: 4, height: 4))),
+                    timestamp: copiedAt, modificationDate: copiedAt.addingTimeInterval(60)
+                ))
+
+                guard case let .image(kept) = try #require(manager.history.first).content else {
+                    Issue.record("The picture became text")
+                    return
+                }
+                #expect(kept === original)
+            }
+        }
+
+        @Test("Editing a clip records a new version and saves it")
+        func editingClipRecordsNewVersion() throws {
+            try withFolder { folder in
+                let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+                let manager = manager(in: folder, load: false)
+                let item = ClipboardItem(content: .text("Before"), timestamp: copiedAt)
+                manager.history = [item]
+
+                manager.updateItemContent(id: item.id, newContent: "After")
+
+                let data = try Data(contentsOf: folder.appendingPathComponent("history.json"))
+                let rows = try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+                let saved = try #require(rows.first)
+                #expect(saved["modificationDate"] != nil)
+            }
+        }
+
+        @Test("A newer synced copy replaces the old clip on this device")
+        func syncedEditsReplaceOldCopies() {
+            let id = UUID()
+            let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            let old = SharedClipboardItem(id: id, content: .text("Before"), timestamp: copiedAt)
+            let incoming = SharedClipboardItem(
+                id: id,
+                content: .text("After"),
+                timestamp: copiedAt.addingTimeInterval(1)
+            )
+
+            let merged = SyncCoordinator.mergingRemoteItems(
+                history: [old], pinned: [], incoming: [incoming], deletedIDs: []
+            )
+
+            #expect(merged.didChange)
+            #expect(merged.history.first?.fullText == "After")
+        }
+
+        @Test("Older synced clips keep their version when decoded")
+        func olderSyncedClipsDecodeWithoutModificationDate() throws {
+            let copiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            let item = SharedClipboardItem(content: .text("Old"), timestamp: copiedAt)
+            var object = try #require(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as? [String: Any]
+            )
+            object.removeValue(forKey: "modificationDate")
+            let data = try JSONSerialization.data(withJSONObject: object)
+
+            let decoded = try JSONDecoder().decode(SharedClipboardItem.self, from: data)
+
+            #expect(decoded.modificationDate == nil)
+            #expect(decoded.syncVersionDate == copiedAt)
+        }
+
+        @Test("A queued iPhone clip can be rebuilt from its saved history")
+        func pendingIPhoneUploadsRebuildFromHistory() {
+            let waiting = SharedClipboardItem(content: .text("Still on the phone"))
+            let uploaded = SharedClipboardItem(content: .text("Already sent"))
+
+            let restored = SyncCoordinator.restoredPendingItems(
+                pendingRecordNames: [waiting.id.uuidString],
+                local: [waiting, uploaded]
+            )
+
+            #expect(restored.count == 1)
+            #expect(restored[waiting.id]?.fullText == "Still on the phone")
+        }
     #endif
 
     // MARK: - H4

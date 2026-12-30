@@ -19,6 +19,8 @@ struct ClipboardItem: Identifiable {
     var collection: String
     var note: String?
     var ocrText: String?
+    /// When the text was last edited. Titles, tags and notes stay on this Mac, so they do not change it.
+    var modificationDate: Date?
 
     init(
         id: UUID = UUID(),
@@ -31,7 +33,8 @@ struct ClipboardItem: Identifiable {
         tags: [String] = [],
         collection: String = "Default",
         note: String? = nil,
-        ocrText: String? = nil
+        ocrText: String? = nil,
+        modificationDate: Date? = nil
     ) {
         self.id = id
         self.content = content
@@ -44,6 +47,7 @@ struct ClipboardItem: Identifiable {
         self.collection = collection
         self.note = note
         self.ocrText = ocrText
+        self.modificationDate = modificationDate
     }
 
     /// Get the app icon for the source app. Cached by bundle id (see
@@ -53,6 +57,8 @@ struct ClipboardItem: Identifiable {
         guard let bundleID = sourceAppBundleID else { return nil }
         return SourceAppIconCache.icon(forBundleID: bundleID)
     }
+
+    var syncVersionDate: Date { modificationDate ?? timestamp }
 
     var contentHash: String {
         switch content {
@@ -83,7 +89,8 @@ struct ClipboardItem: Identifiable {
             tags: tags.isEmpty ? old.tags : Array(Set(tags).union(old.tags)).sorted(),
             collection: collection == "Default" ? old.collection : collection,
             note: note ?? old.note,
-            ocrText: ocrText ?? old.ocrText
+            ocrText: ocrText ?? old.ocrText,
+            modificationDate: nil
         )
     }
 

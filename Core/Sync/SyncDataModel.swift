@@ -18,6 +18,7 @@
             static let content = "content"
             static let contentType = "contentType"
             static let timestamp = "timestamp"
+            static let clipModifiedAt = "clipModifiedAt"
             static let sourceAppBundleID = "sourceAppBundleID"
             static let sourceAppName = "sourceAppName"
             static let pasteCount = "pasteCount"
@@ -81,9 +82,14 @@
 
         /// Convert a SharedClipboardItem to a CKRecord for CloudKit upload.
         /// If encryption is enabled, the content field is encrypted with AES-GCM.
-        static func encode(_ item: SharedClipboardItem, encrypt: Bool) throws -> CKRecord {
+        static func encode(
+            _ item: SharedClipboardItem,
+            encrypt: Bool,
+            serverFields: Data? = nil
+        ) throws -> CKRecord {
             let recordID = CKRecord.ID(recordName: item.id.uuidString, zoneID: zoneID)
-            let record = CKRecord(recordType: recordType, recordID: recordID)
+            let record = Self.record(fromSystemFields: serverFields)
+                ?? CKRecord(recordType: recordType, recordID: recordID)
 
             // Encode content
             let contentData = try Self.contentData(for: item)
@@ -103,6 +109,7 @@
             }
 
             record[Field.timestamp] = item.timestamp as NSDate
+            record[Field.clipModifiedAt] = (item.modificationDate ?? item.timestamp) as NSDate
             record[Field.sourceAppBundleID] = item.sourceAppBundleID as NSString?
             record[Field.sourceAppName] = item.sourceAppName as NSString?
             record[Field.pasteCount] = item.pasteCount as NSNumber
@@ -110,6 +117,23 @@
             record[Field.deviceName] = item.deviceName as NSString
 
             return record
+        }
+
+        // MARK: - Server Version
+
+        /// The record's identity and change tag without its content, so sync does not hold every picture in memory.
+        static func systemFields(of record: CKRecord) -> Data {
+            let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+            record.encodeSystemFields(with: archiver)
+            archiver.finishEncoding()
+            return archiver.encodedData
+        }
+
+        private static func record(fromSystemFields data: Data?) -> CKRecord? {
+            guard let data, let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) else { return nil }
+            unarchiver.requiresSecureCoding = true
+            defer { unarchiver.finishDecoding() }
+            return CKRecord(coder: unarchiver)
         }
 
         // MARK: - Decode from CKRecord
@@ -151,7 +175,8 @@
                 sourceAppName: record[Field.sourceAppName] as? String,
                 pasteCount: (record[Field.pasteCount] as? Int) ?? 0,
                 deviceId: (record[Field.deviceId] as? String) ?? "",
-                deviceName: (record[Field.deviceName] as? String) ?? ""
+                deviceName: (record[Field.deviceName] as? String) ?? "",
+                modificationDate: record[Field.clipModifiedAt] as? Date
             )
         }
 

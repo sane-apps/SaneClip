@@ -21,6 +21,8 @@ struct SavedClipboardItem: Codable {
     let imageData: Data?
     /// Place among the pinned clips. Written only into a history backup.
     let pinOrder: Int?
+    /// When the clip's text was last edited. Kept for sync conflicts.
+    let modificationDate: Date?
 
     init(
         id: UUID,
@@ -37,7 +39,8 @@ struct SavedClipboardItem: Codable {
         imageDataFilename: String? = nil,
         ocrText: String? = nil,
         imageData: Data? = nil,
-        pinOrder: Int? = nil
+        pinOrder: Int? = nil,
+        modificationDate: Date? = nil
     ) {
         self.id = id
         self.text = text
@@ -54,6 +57,7 @@ struct SavedClipboardItem: Codable {
         self.ocrText = ocrText
         self.imageData = imageData
         self.pinOrder = pinOrder
+        self.modificationDate = modificationDate
     }
 
     // Custom decoder for backward compatibility with old history files
@@ -74,5 +78,6 @@ struct SavedClipboardItem: Codable {
         ocrText = try container.decodeIfPresent(String.self, forKey: .ocrText)
         imageData = try container.decodeIfPresent(Data.self, forKey: .imageData)
         pinOrder = try container.decodeIfPresent(Int.self, forKey: .pinOrder)
+        modificationDate = try container.decodeIfPresent(Date.self, forKey: .modificationDate)
     }
 }

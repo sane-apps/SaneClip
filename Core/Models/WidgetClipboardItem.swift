@@ -222,4 +222,5 @@ struct StoredClipboardItem: Codable, Identifiable {
     let note: String?
     let deviceId: String
     let deviceName: String
+    var modificationDate: Date? = nil
 }

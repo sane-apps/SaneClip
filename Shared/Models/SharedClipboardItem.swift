@@ -62,6 +62,8 @@ struct SharedClipboardItem: Identifiable, Codable, Sendable {
     var note: String?
     let deviceId: String
     let deviceName: String
+    /// When the text was last edited. Kept separate from `timestamp`, which is when it was copied.
+    var modificationDate: Date?
 
     init(
         id: UUID = UUID(),
@@ -72,7 +74,8 @@ struct SharedClipboardItem: Identifiable, Codable, Sendable {
         pasteCount: Int = 0,
         note: String? = nil,
         deviceId: String = "",
-        deviceName: String = ""
+        deviceName: String = "",
+        modificationDate: Date? = nil
     ) {
         self.id = id
         self.content = content
@@ -83,7 +86,10 @@ struct SharedClipboardItem: Identifiable, Codable, Sendable {
         self.note = note
         self.deviceId = deviceId
         self.deviceName = deviceName
+        self.modificationDate = modificationDate
     }
+
+    var syncVersionDate: Date { modificationDate ?? timestamp }
 
     /// Text preview for display
     var preview: String {
@@ -196,7 +202,8 @@ extension SharedClipboardItem {
             pasteCount: storedItem.pasteCount,
             note: storedItem.note,
             deviceId: storedItem.deviceId,
-            deviceName: storedItem.deviceName
+            deviceName: storedItem.deviceName,
+            modificationDate: storedItem.modificationDate
         )
     }
 
@@ -235,7 +242,8 @@ extension SharedClipboardItem {
             pasteCount: pasteCount,
             note: note,
             deviceId: deviceId,
-            deviceName: deviceName
+            deviceName: deviceName,
+            modificationDate: modificationDate
         )
     }
 }

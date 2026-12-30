@@ -111,6 +111,8 @@
         private var container: CKContainer?
         private let logger = Logger(subsystem: "com.saneclip.app", category: "Sync")
         private var pendingRecordIDs: Set<CKRecord.ID> = []
+        /// System fields of the last records CloudKit gave us, so an edit is saved with its change tag.
+        private var serverFieldsByID: [CKRecord.ID: Data] = [:]
         private var isInitialLocalSeedPending = false {
             didSet {
                 guard !isInitializing, !isIsolatedAIQAMode else { return }
@@ -289,6 +291,13 @@
             } else {
                 pendingRecordIDs.removeAll()
             }
+            #if os(iOS)
+                // CKSyncEngine remembers which clips are waiting, not what is in them.
+                pendingIOSItemsByID = Self.restoredPendingItems(
+                    pendingRecordNames: pendingRecordIDs.map(\.recordName),
+                    local: localSeedItems()
+                )
+            #endif
             awaitingInitialZoneBootstrap = awaitingInitialZoneBootstrap || Self.shouldQueueInitialLocalSeedAfterZoneBootstrap(
                 previousStateExists: previousState != nil,
                 savedZoneCount: 1
@@ -303,6 +312,7 @@
         func stopSync(setStatusToDisabled: Bool = true) {
             syncEngine = nil
             pendingRecordIDs.removeAll()
+            serverFieldsByID.removeAll()
             if setStatusToDisabled {
                 syncStatus = .disabled
             }
@@ -371,6 +381,17 @@
             })
         }
 
+        nonisolated static func restoredPendingItems(
+            pendingRecordNames: [String],
+            local: [SharedClipboardItem]
+        ) -> [UUID: SharedClipboardItem] {
+            let names = Set(pendingRecordNames)
+            return Dictionary(
+                local.filter { names.contains($0.id.uuidString) }.map { ($0.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        }
+
         nonisolated static func shouldApplyRemoteDeletions(
             isInitialLocalSeedPending: Bool,
             pendingRecordCount: Int
@@ -398,14 +419,27 @@
                 didChange = history.count != historyCount || pinned.count != pinnedCount
             }
 
-            let existingIDs = Set(history.map(\.id))
-            let newItems = incoming.filter { item in
-                !existingIDs.contains(item.id) && !deletedIDs.contains(item.id)
+            var newItems: [SharedClipboardItem] = []
+            for item in incoming where !deletedIDs.contains(item.id) {
+                guard let index = history.firstIndex(where: { $0.id == item.id }) else {
+                    newItems.append(item)
+                    continue
+                }
+
+                guard item.syncVersionDate > history[index].syncVersionDate else { continue }
+                history[index] = item
+                if let pinnedIndex = pinned.firstIndex(where: { $0.id == item.id }) {
+                    pinned[pinnedIndex] = item
+                }
+                didChange = true
             }
+
             if !newItems.isEmpty {
                 history.append(contentsOf: newItems)
-                history.sort { $0.timestamp > $1.timestamp }
                 didChange = true
+            }
+            if didChange {
+                history.sort { $0.timestamp > $1.timestamp }
             }
 
             return (history, pinned, didChange)
@@ -552,7 +586,8 @@
                         pasteCount: item.pasteCount,
                         note: item.note,
                         deviceId: deviceId,
-                        deviceName: deviceName
+                        deviceName: deviceName,
+                        modificationDate: item.modificationDate
                     )
                 }
             #else
@@ -608,6 +643,7 @@
             try? FileManager.default.removeItem(at: stateFileURL)
             connectedDevices.removeAll()
             pendingRecordIDs.removeAll()
+            serverFieldsByID.removeAll()
             awaitingInitialZoneBootstrap = false
             isInitialLocalSeedPending = false
             lastSyncDate = nil
@@ -658,6 +694,7 @@
             syncEngine.state.add(pendingRecordZoneChanges: [
                 .deleteRecord(recordID)
             ])
+            serverFieldsByID.removeValue(forKey: recordID)
             #if os(iOS)
                 pendingIOSItemsByID.removeValue(forKey: itemID)
             #endif
@@ -795,8 +832,17 @@
 
         // MARK: - Handle Fetched Changes
 
+        /// A waiting clip keeps no change tag. Its upload then conflicts, and the newer edit wins.
+        /// With the tag, an older local copy would replace a newer one from another device.
+        nonisolated static func serverFieldsAfterFetch(_ record: CKRecord, isWaitingToUpload: Bool) -> Data? {
+            isWaitingToUpload ? nil : SyncDataModel.systemFields(of: record)
+        }
+
         private func handleFetchedChanges(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
             for modification in changes.modifications {
+                serverFieldsByID[modification.record.recordID] = Self.serverFieldsAfterFetch(
+                    modification.record, isWaitingToUpload: pendingRecordIDs.contains(modification.record.recordID)
+                )
                 do {
                     let shared = try SyncDataModel.decode(modification.record)
                     // Don't re-import our own device's items
@@ -819,12 +865,16 @@
                 pendingRecordCount: pendingRecordIDs.count
             ) {
                 for deletion in changes.deletions {
+                    serverFieldsByID.removeValue(forKey: deletion.recordID)
                     let itemID = UUID(uuidString: deletion.recordID.recordName)
                     if let itemID {
                         notifyDeletedSyncedItem(itemID)
                     }
                 }
             } else if !changes.deletions.isEmpty {
+                for deletion in changes.deletions {
+                    serverFieldsByID.removeValue(forKey: deletion.recordID)
+                }
                 logger.warning("Skipping \(changes.deletions.count) remote deletions while initial local history seed is pending")
             }
 
@@ -841,6 +891,7 @@
             // Remove successful saves from pending
             for saved in sentChanges.savedRecords {
                 pendingRecordIDs.remove(saved.recordID)
+                serverFieldsByID[saved.recordID] = SyncDataModel.systemFields(of: saved)
                 #if os(iOS)
                     if let savedID = UUID(uuidString: saved.recordID.recordName) {
                         pendingIOSItemsByID.removeValue(forKey: savedID)
@@ -854,6 +905,9 @@
                 let error = failure.error
                 if error.code == .serverRecordChanged,
                    let serverRecord = error.serverRecord {
+                    // Read before resolving, which writes this device's edit into the record when it wins.
+                    let serverItem = try? SyncDataModel.decode(serverRecord)
+                    serverFieldsByID[failure.record.recordID] = SyncDataModel.systemFields(of: serverRecord)
                     // Conflict — resolve it
                     if let clientRecord = try? buildRecordForID(failure.record.recordID) {
                         if let merged = SyncConflictResolver.resolve(
@@ -869,6 +923,7 @@
                         // If nil, the server's copy stands, so this clip is in iCloud.
                         else {
                             pendingRecordIDs.remove(failure.record.recordID)
+                            if let serverItem, serverItem.deviceId != deviceId { notifyNewSyncedItem(serverItem) }
                         }
                     }
                 } else {
@@ -918,17 +973,26 @@
                     sourceAppName: item.sourceAppName,
                     pasteCount: item.pasteCount,
                     deviceId: deviceId,
-                    deviceName: deviceName
+                    deviceName: deviceName,
+                    modificationDate: item.modificationDate
                 )
 
-                return try SyncDataModel.encode(shared, encrypt: Self.shouldEncryptSyncedContent())
+                return try SyncDataModel.encode(
+                    shared,
+                    encrypt: Self.shouldEncryptSyncedContent(),
+                    serverFields: serverFieldsByID[recordID]
+                )
             #else
                 guard let itemID = UUID(uuidString: recordID.recordName),
                       let item = pendingIOSItemsByID[itemID]
                 else {
                     return nil
                 }
-                return try SyncDataModel.encode(item, encrypt: Self.shouldEncryptSyncedContent())
+                return try SyncDataModel.encode(
+                    item,
+                    encrypt: Self.shouldEncryptSyncedContent(),
+                    serverFields: serverFieldsByID[recordID]
+                )
             #endif
         }
 
@@ -1070,19 +1134,21 @@
         private func notifyNewSyncedItem(_ item: SharedClipboardItem) {
             #if os(macOS)
                 guard let manager = ClipboardManager.shared else { return }
-                if !manager.history.contains(where: { $0.id == item.id }) {
-                    let clipItem = ClipboardItem(
-                        id: item.id,
-                        content: item.macOSContent,
-                        timestamp: item.timestamp,
-                        sourceAppBundleID: item.sourceAppBundleID,
-                        sourceAppName: item.sourceAppName,
-                        pasteCount: item.pasteCount
-                    )
-                    manager.insertSyncedItem(clipItem)
-                }
+                let clipItem = ClipboardItem(
+                    id: item.id,
+                    content: item.macOSContent,
+                    timestamp: item.timestamp,
+                    sourceAppBundleID: item.sourceAppBundleID,
+                    sourceAppName: item.sourceAppName,
+                    pasteCount: item.pasteCount,
+                    modificationDate: item.modificationDate
+                )
+                manager.mergeSyncedItem(clipItem)
             #else
-                if !syncedItems.contains(where: { $0.id == item.id }) {
+                if let index = syncedItems.firstIndex(where: { $0.id == item.id }) {
+                    guard item.syncVersionDate > syncedItems[index].syncVersionDate else { return }
+                    syncedItems[index] = item
+                } else {
                     syncedItems.insert(item, at: 0)
                 }
             #endif

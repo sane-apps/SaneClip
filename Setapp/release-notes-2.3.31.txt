@@ -3,3 +3,5 @@ Sync settings have a new Sync Now button. It sends waiting clips and checks for 
 With the Touch ID lock on, SaneClip asks you to unlock before you export history from Settings or open Snippets. Turning on the lock or history encryption clears saved widget previews. Importing settings that would delete older clips asks you to unlock first.
 
 If SaneClip can't open your history file, it leaves the file in place and warns you. It also tells you if it can't save when you turn on encryption or restore a backup.
+
+The welcome screen now says that Setapp is told when you use the app, not what you do with it. Report a Bug now opens an email draft to SaneApps support.

@@ -108,13 +108,20 @@ final class IOSReleaseUITests: XCTestCase {
         }
         XCUIDevice.shared.press(.home)
         sleep(4)
-        snap("15-home-widgets")
-        let own = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'example.com'"))
-        XCTAssertGreaterThanOrEqual(own.count, 2, "Both widgets must show the shared clip")
-        for sample in ["Sample clipboard text", "Email signature", "Weekly standup notes"] {
-            let shown = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", sample))
-            XCTAssertEqual(shown.count, 0, "A widget shows the sample '\(sample)'")
+        // The second widget pushes the first one to the next Home Screen page.
+        var own = 0
+        for page in 1 ... 2 {
+            snap("15-home-widgets-\(page)")
+            own += home.staticTexts.matching(NSPredicate(format: "label CONTAINS 'example.com'")).allElementsBoundByIndex
+                .count { home.frame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+            for sample in ["Sample clipboard text", "Email signature", "Weekly standup notes"] {
+                let shown = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", sample))
+                XCTAssertEqual(shown.count, 0, "A widget shows the sample '\(sample)'")
+            }
+            home.swipeLeft()
+            sleep(2)
         }
+        XCTAssertGreaterThanOrEqual(own, 2, "Both widgets must show the shared clip")
     }
 
     func test5DeleteStaysDeleted() {

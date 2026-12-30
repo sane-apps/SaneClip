@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - A picture that can't be opened no longer drops out of the upload queue while sync reports success.
 - SaneClip asks you to unlock before importing settings that would delete older clips.
 - A Shortcut that asks for a negative number of clips gets an empty list instead of quitting the app.
+- On Setapp, the welcome screen says that Setapp is told when you use the app. Before, it said that no usage counts are sent. Report a Bug now opens an email draft.
 
 ## [2.3.31] - 2026-12-29
 

@@ -847,7 +847,7 @@ struct SaneClipTests {
             encoding: .utf8
         )
 
-        #expect(manifest.contains("This update no longer sends anonymous usage counts."))
+        #expect(manifest.contains("Copying a damaged or empty picture no longer makes SaneClip quit."))
         #expect(!manifest.contains("Improves history focus after pasting with keep-open enabled"))
         #expect(manifest.contains("No external checkout links or license keys are used in the App Store build."))
     }

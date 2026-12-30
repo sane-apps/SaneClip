@@ -646,6 +646,28 @@ struct PastCustomerBugTests {
         }
     }
 
+    @Test("A damaged picture on the clipboard is skipped, and its text or the next copy is kept")
+    func damagedPictureIsSkipped() throws {
+        let bitmap = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 20, pixelsHigh: 20, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        let picture = try #require(bitmap.representation(using: .png, properties: [:]))
+        withPrivatePasteboard { manager, board in
+            for damaged in [Data(), Data("not a picture".utf8), picture.prefix(40)] {
+                board.clearContents()
+                board.setData(damaged, forType: .png)
+                manager.checkClipboardForTesting(on: board)
+                #expect(texts(manager).isEmpty, "A picture that can't be drawn was saved")
+            }
+
+            board.clearContents()
+            board.setData(picture, forType: .png)
+            manager.checkClipboardForTesting(on: board)
+            #expect(texts(manager) == ["[picture]"])
+        }
+    }
+
     @Test("With the lock on, the keyboard shortcut and the Dock icon ask to unlock first")
     func shortcutAndDockRespectLock() throws {
         try withLockedApp { app in

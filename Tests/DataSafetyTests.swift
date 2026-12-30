@@ -473,6 +473,18 @@ struct DataSafetyTests {
         }
     }
 
+    @Test("A picture of no size does not close the app when the history is saved")
+    func pictureOfNoSizeDoesNotStopSaving() throws {
+        try withFolder { folder in
+            let manager = manager(in: folder, load: false)
+            manager.history = [ClipboardItem(content: .image(NSImage())), ClipboardItem(content: .text("Kept"))]
+            manager.saveHistory()
+            let saved = self.manager(in: folder).history
+            #expect(saved.count == 1)
+            #expect(saved.contains { if case .text("Kept") = $0.content { true } else { false } })
+        }
+    }
+
     // MARK: - H2
 
     @Test("H2: an old pin past the limit does not save the history on every check")

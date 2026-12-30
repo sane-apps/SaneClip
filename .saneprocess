@@ -187,63 +187,37 @@ appstore:
   privacy_policy_url: "https://saneclip.com/privacy"
   support_url: "https://saneclip.com/support"
   marketing_url: "https://saneclip.com"
-  metadata_next:
-    note: Staged 16 Dec 2026 (App Store marketing pass, RELEASE_SOP 0f). Not used by
-      appstore_submit.rb. Review, then move into appstore.metadata for the next version.
-      Subtitle lives on App Information and is shared by every platform of the app.
-    subtitle: Clipboard History Manager
-    platforms:
-      macos:
-        keywords: copy,paste,snippet,pin,sync,icloud,ocr,touch,id,encrypt,buffer,stack,plain,text,privacy,utility
-        description: |-
-          Never lose something you copied.
-
-          SaneClip keeps your clipboard history so you can search it, pin what matters and paste it again with a keystroke. Your history syncs to iPhone and iPad through your own iCloud account; clipboard contents never go to SaneApps.
-
-          FREE: history of 50 items, search, filter by app, pinning, screenshots in history, excluded apps, auto-delete, and the free iPhone and iPad companion.
-
-          ONE-TIME PRO UNLOCK ADDS: unlimited history, text grabs with OCR, Touch ID lock, encryption at rest and before sync, paste as plain text, smart paste, text transforms, paste stack, snippets, notes, rules, and export and import.
-      ios:
-        keywords: copy,paste,snippet,pin,sync,icloud,widget,share,mac,companion,text,link,notes,privacy
-        description: |-
-          Copied it on your Mac? Find it on your iPhone.
-
-          SaneClip on iPhone and iPad shows the clipboard history from SaneClip on your Mac. Search it, pin it, and copy any item again in one tap. Save text and links from the Share Sheet, and keep recent clips on a widget.
-
-          Sync uses your own iCloud account. Clipboard contents never go to SaneApps servers.
-
-          The companion is free and included with SaneClip for Mac. There is no purchase on iPhone or iPad.
-    screenshot_plan:
-    - shot: 1
-      screen: History list with search field in use
-      headline: Find anything you copied
-      subline: Search your clipboard history
-    - shot: 2
-      screen: Pinned items
-      headline: Pin what you paste often
-      subline: Addresses, links, replies
-    - shot: 3
-      screen: Same clip on Mac and iPhone (iOS set) / Touch ID lock (Mac set)
-      headline: Copy on Mac, paste on iPhone
-      subline: Synced by your own iCloud
   metadata:
     macos:
-      subtitle: "Clipboard History & Sync"
+      subtitle: "Clipboard History Manager"
       promotional_text: "Copied over a link? Search your last 50 copies for free. A one-time Pro purchase adds unlimited history, reusable snippets and Touch ID protection."
-      description: "Copied a message over the link you needed? Open SaneClip, find the link and paste it back. Your last 50 copies are searchable for free.\n\nPin the things you use every day. Filter by the app you copied from, save screenshots to history and keep sensitive apps out of it. Choose when old items disappear.\n\nSend the same reply every day? Save it as a snippet with Pro. A one-time Mac purchase also unlocks unlimited history, text recognition in images, plain-text paste, a paste stack, notes and rules.\n\nLock history with Touch ID and encrypt it on your Mac with Pro. The free iPhone and iPad companion apps can sync through your own iCloud account. Your clipboard contents never go to SaneApps."
-      keywords: "saneclip,sane clip,clipboard,copy,paste,snippets,pin,icloud,ocr,touch id,encrypt,plain text,privacy"
+      description: |-
+        Copied a message over the link you needed? Open SaneClip, find the link and paste it back. Your last 50 copies are searchable for free.
+
+        Pin the things you use every day. Filter by the app you copied from, save screenshots to history and keep sensitive apps out of it. Choose when old items disappear.
+
+        Send the same reply every day? Save it as a snippet with Pro. Pro is one purchase, not a subscription. It also unlocks unlimited history, text recognition in images, plain-text paste, a paste stack, notes and rules.
+
+        Pro can lock your history with Touch ID and encrypt it on your Mac.
+
+        The iPhone and iPad companion apps are free and can sync through your own iCloud account. With encryption on, those devices can't open clips synced from this Mac yet. Your clipboard contents never go to SaneApps.
+      keywords: "copy,paste,snippets,pin,sync,search,ocr,screenshot,encrypt,lock,stack,plain,text,privacy,links"
       whats_new: "This update no longer sends anonymous usage counts. The privacy page now says so."
       marketing_url: "https://saneclip.com"
     ios:
-      subtitle: "Clipboard History + Widgets"
+      subtitle: "Clipboard History Manager"
       promotional_text: "Copied it on your Mac? Find it on your iPhone or iPad. Search, pin and reuse your clipboard history, synced through your own iCloud. Free companion to SaneClip for Mac."
-      description: >-
-        SaneClip on iPhone and iPad is the free companion to the Mac app. One Mac purchase covers this companion.
-        It is not a separate sale, and there is no Pro purchase on iPhone or iPad.
-        Browse clipboard history from your Mac, copy clips again in one tap, pin important items, save text and links from the Share Sheet, and keep widgets up to date.
-        Sync uses your own iCloud account, not a SaneApps server. Clipboard contents are never sent to SaneApps servers.
-        The companion stays focused on history, search, pinning, widgets, and private iCloud sync.
-      keywords: "clipboard,copy paste,history,widgets,icloud,productivity,notes,saneclip,sane clip"
+      description: |-
+        Copied it on your Mac? Find it on your iPhone or iPad.
+
+        SaneClip shows the clipboard history synced from your Mac. Search it, pin what you reuse and copy any item again with one tap.
+
+        Save text and links from the Share Sheet. Keep recent clips on a widget.
+
+        Sync uses your own iCloud account. Your clipboard contents never go to SaneApps. If you turn on History Encryption on the Mac, this app can't open clips synced from it yet.
+
+        This companion to SaneClip for Mac is free. There is nothing to buy on iPhone or iPad.
+      keywords: "copy,paste,pin,sync,widget,share,link,text,save,search,recent,reuse,private,companion,devices"
       whats_new: "Maintenance update. SaneClip on iPhone and iPad sends no usage data, and the privacy page now says so plainly."
       marketing_url: "https://saneclip.com"
   review_notes: "SaneClip is a freemium App Store app. Basic is free in the App Store build. SaneClip Pro Unlock is an optional one-time non-consumable StoreKit in-app purchase. No external checkout links or license keys are used in the App Store build."

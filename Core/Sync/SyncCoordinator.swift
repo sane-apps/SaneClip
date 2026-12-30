@@ -289,6 +289,13 @@
             } else {
                 pendingRecordIDs.removeAll()
             }
+            #if os(iOS)
+                // CKSyncEngine remembers which clips are waiting, not what is in them.
+                pendingIOSItemsByID = Self.restoredPendingItems(
+                    pendingRecordNames: pendingRecordIDs.map(\.recordName),
+                    local: localSeedItems()
+                )
+            #endif
             awaitingInitialZoneBootstrap = awaitingInitialZoneBootstrap || Self.shouldQueueInitialLocalSeedAfterZoneBootstrap(
                 previousStateExists: previousState != nil,
                 savedZoneCount: 1
@@ -369,6 +376,17 @@
                 guard case let .saveRecord(recordID) = change else { return nil }
                 return recordID
             })
+        }
+
+        nonisolated static func restoredPendingItems(
+            pendingRecordNames: [String],
+            local: [SharedClipboardItem]
+        ) -> [UUID: SharedClipboardItem] {
+            let names = Set(pendingRecordNames)
+            return Dictionary(
+                local.filter { names.contains($0.id.uuidString) }.map { ($0.id, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
         }
 
         nonisolated static func shouldApplyRemoteDeletions(

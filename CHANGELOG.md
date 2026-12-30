@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ---
 
+## [Unreleased]
+
+- On iPhone and iPad, a clip still waiting to upload is sent after you close and reopen the app.
+
 ## [2.3.31] - 2026-12-29
 
 - Sync settings have a new Sync Now button. It tries to send your waiting clips to iCloud and checks for new ones right away.

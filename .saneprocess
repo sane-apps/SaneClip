@@ -244,7 +244,7 @@ appstore:
         Sync uses your own iCloud account, not a SaneApps server. Clipboard contents are never sent to SaneApps servers.
         The companion stays focused on history, search, pinning, widgets, and private iCloud sync.
       keywords: "clipboard,copy paste,history,widgets,icloud,productivity,notes,saneclip,sane clip"
-      whats_new: "Maintenance update. SaneClip on iPhone and iPad sends no usage data, and the privacy page now says so plainly."
+      whats_new: "Sync fixes for iPhone and iPad. Clips you save on the phone still upload if you close the app first. Clips deleted on another device are removed here too. Pictures too large for iCloud are sent as a smaller copy. Widgets show your own clips instead of samples."
       marketing_url: "https://saneclip.com"
   review_notes: "SaneClip is a freemium App Store app. Basic is free in the App Store build. SaneClip Pro Unlock is an optional one-time non-consumable StoreKit in-app purchase. No external checkout links or license keys are used in the App Store build."
   iap:

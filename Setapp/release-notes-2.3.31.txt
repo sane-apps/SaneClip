@@ -1,0 +1,5 @@
+Sync settings have a new Sync Now button. It sends waiting clips and checks for new ones right away. Pictures too large for iCloud are now sent as a smaller copy.
+
+With the Touch ID lock on, SaneClip asks you to unlock before you export history from Settings or open Snippets. Turning on the lock or history encryption clears saved widget previews.
+
+If SaneClip can't open your history file, it leaves the file in place and warns you. It also tells you if it can't save when you turn on encryption or restore a backup.

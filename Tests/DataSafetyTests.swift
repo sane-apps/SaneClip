@@ -711,6 +711,20 @@ struct DataSafetyTests {
             #expect(!SyncCoordinator.isRetriedBySyncEngine(.limitExceeded))
             #expect(!SyncCoordinator.isRetriedBySyncEngine(.invalidArguments))
         }
+
+        @Test("A queued iPhone clip can be rebuilt from its saved history")
+        func pendingIPhoneUploadsRebuildFromHistory() {
+            let waiting = SharedClipboardItem(content: .text("Still on the phone"))
+            let uploaded = SharedClipboardItem(content: .text("Already sent"))
+
+            let restored = SyncCoordinator.restoredPendingItems(
+                pendingRecordNames: [waiting.id.uuidString],
+                local: [waiting, uploaded]
+            )
+
+            #expect(restored.count == 1)
+            #expect(restored[waiting.id]?.fullText == "Still on the phone")
+        }
     #endif
 
     // MARK: - H4

@@ -12,6 +12,7 @@ struct ClipboardSettingsView: View {
     @State private var appPresetBundleID = ""
     @State private var appPresetMode: PasteMode = .standard
     @State private var screenCapturePermissionGranted = ScreenCapturePermissionService.isGranted()
+    @State private var screenshotImport = ScreenshotFolderImporter.shared
 
     var body: some View {
         SaneSettingsPage {
@@ -235,6 +236,28 @@ struct ClipboardSettingsView: View {
             }
 
             CompactSection(String(localized: "Screenshots & Text Recognition")) {
+                CompactToggle(label: SaneClipSettingsCopy.importMacScreenshotsLabel, isOn: Binding(
+                    get: { settings.importMacScreenshots },
+                    set: { on in
+                        settings.importMacScreenshots = on
+                        screenshotImport.userSetEnabled(on)
+                    }
+                ))
+                if let status = screenshotImport.statusMessage {
+                    Text(status)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if screenshotImport.offersFolderChoice {
+                    Button(SaneClipSettingsCopy.chooseScreenshotFolderTitle) {
+                        screenshotImport.chooseFolder()
+                    }
+                    .buttonStyle(ClipActionButtonStyle())
+                    .controlSize(.small)
+                }
+                CompactDivider()
                 if isPro {
                     CompactToggle(label: SaneClipSettingsCopy.autoOCRScreenshotsLabel, isOn: Binding(
                         get: { settings.autoOCRCapturedScreenshots },

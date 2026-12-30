@@ -2606,7 +2606,7 @@ struct SaneClipTests {
         #expect(appSource.contains("KeyboardShortcuts.onKeyUp(for: .showClipboardHistory)"))
         #expect(appSource.contains("KeyboardShortcuts.onKeyUp(for: .captureScreenshot)"))
         #expect(appSource.contains("KeyboardShortcuts.onKeyUp(for: .captureText)"))
-        #expect(captureActionSource.contains("recognizedTextForScreenshot(result.image, language: ocrLanguage)"))
+        #expect(captureActionSource.contains("captureOCRService.screenshotText("))
         #expect(captureActionSource.contains("ocrText: ocrText"))
         #expect(shortcutsSource.contains("KeyboardShortcuts.Recorder(for: .captureScreenshot)"))
         #expect(shortcutsSource.contains("KeyboardShortcuts.Recorder(for: .captureText)"))

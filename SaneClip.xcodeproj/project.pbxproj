@@ -46,6 +46,7 @@
 		339293C054BA93A75085BE95 /* SaneClipIOSWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 62E89830225CCA642CD2D752 /* SaneClipIOSWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		33A2F1BA06C9E4035D9DC8EC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6E5B3959F17D55FF5C7F90E6 /* Assets.xcassets */; };
 		33E5382D17E0E77A658BF322 /* SettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D5C28D690980C222E8B0E03 /* SettingsModel.swift */; };
+		34AC8DE1591CF38C73866F79 /* ScreenshotFolderImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 771E32BA99B4F7604D4D8336 /* ScreenshotFolderImporterTests.swift */; };
 		355AB4192CCD090052C307E1 /* RecentClipsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA1B6A946118EB9C90AB95F /* RecentClipsWidget.swift */; };
 		35D641AAE48099747DD42ED1 /* NonBlockingKeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81F6A993D1377BBD278A1F5 /* NonBlockingKeychainService.swift */; };
 		3769B3726B81EE59C2C93DAC /* SaneClipAppDelegate+DataSafety.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE8D4AA7200A4A035614D26 /* SaneClipAppDelegate+DataSafety.swift */; };
@@ -94,6 +95,7 @@
 		6E60F06FBD23AC77CB7EEA56 /* ClipboardTransformsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047062CE68C9611512FBCC63 /* ClipboardTransformsTests.swift */; };
 		74554CCC6E39DFED46437C7C /* BrandColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5449565520B6E5CF68C78D6B /* BrandColors.swift */; };
 		7499CCB4C2C0E4B5BF0981B3 /* ClipSampleTourTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47B898B088CCE775112FF623 /* ClipSampleTourTests.swift */; };
+		74F24E0F5021528E6B7883B3 /* ScreenshotFolderImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66BDE4AE6520BEC89BF5BF5 /* ScreenshotFolderImporter.swift */; };
 		7A565742375608A744388912 /* SaneClipIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECEE64E98BCC2FC7D58874A /* SaneClipIOSApp.swift */; };
 		7BCF128097B10B189E733BE3 /* ScreenCaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66E8B4132ED5E6E908FCC1F /* ScreenCaptureService.swift */; };
 		7C2DB9FDEE7F3D537CF02CA1 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 0668E59A15F0F31C5BE746B0 /* KeyboardShortcuts */; };
@@ -127,6 +129,7 @@
 		97C7F0E599822C25790FE644 /* SyncConflictResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 098AA40BC8DC5C2501EECC1C /* SyncConflictResolver.swift */; };
 		9914AB01CCF523AFD93C6353 /* SetappWelcomeCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112AD0C5CE9953AC2A44B2B6 /* SetappWelcomeCopyTests.swift */; };
 		995784D4DDD6C70020EC143F /* DirectDistributionSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DBD4FED60D446DFDA669D6A /* DirectDistributionSupport.swift */; };
+		9A15F25BEAA5F7A7A968F188 /* ScreenshotFolderImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66BDE4AE6520BEC89BF5BF5 /* ScreenshotFolderImporter.swift */; };
 		9ABA34BEB2F16A4A3646750C /* StorageStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE7465DE4D6ABC7FA43FECC8 /* StorageStatsView.swift */; };
 		9B7EB9FCE9048313BC41114B /* SettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D5C28D690980C222E8B0E03 /* SettingsModel.swift */; };
 		9E044D1E266CB51A703DC41D /* HistoryColorAndStackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7C68E3A37BA502EC5C2580 /* HistoryColorAndStackTests.swift */; };
@@ -368,6 +371,7 @@
 		7092A10CF0857FEB75EE7222 /* ClipboardDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardDetailView.swift; sourceTree = "<group>"; };
 		70F2507243C102C6D705BC02 /* SaneClipAppDelegate+HistoryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SaneClipAppDelegate+HistoryWindow.swift"; sourceTree = "<group>"; };
 		71B639CB4375AE4479924B74 /* SaneClipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaneClipTests.swift; sourceTree = "<group>"; };
+		771E32BA99B4F7604D4D8336 /* ScreenshotFolderImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotFolderImporterTests.swift; sourceTree = "<group>"; };
 		7B181DC2ABBFC0F6C29A7CB9 /* AutoPurgeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoPurgeService.swift; sourceTree = "<group>"; };
 		7B6E13A4E249D85E296D3A5C /* SaneClipIOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SaneClipIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7BEA795AFED8797FFAE0DD3E /* TextTransformService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextTransformService.swift; sourceTree = "<group>"; };
@@ -413,6 +417,7 @@
 		D10F261894209685FFC6BF8E /* ClipboardHistoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHistoryViewModel.swift; sourceTree = "<group>"; };
 		D3D14834E50FCC1F8B8C59CD /* SaneClipWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SaneClipWidgets.entitlements; sourceTree = "<group>"; };
 		D3D786C9674AE3DE8113632A /* SyncDataModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncDataModel.swift; sourceTree = "<group>"; };
+		D66BDE4AE6520BEC89BF5BF5 /* ScreenshotFolderImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotFolderImporter.swift; sourceTree = "<group>"; };
 		D66E8B4132ED5E6E908FCC1F /* ScreenCaptureService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureService.swift; sourceTree = "<group>"; };
 		D73D02F6E4DBB9312E67A0AD /* ClipboardManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardManager.swift; sourceTree = "<group>"; };
 		DD2BF58DEC0153C26EA351A8 /* SaneClipIOSWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaneClipIOSWidgets.swift; sourceTree = "<group>"; };
@@ -592,6 +597,7 @@
 				856D3787AB5746CA53E00516 /* CaptureWorkflow.swift */,
 				7C007C3335F2CE246EB8D640 /* SaneClipAppDelegate+Capture.swift */,
 				D66E8B4132ED5E6E908FCC1F /* ScreenCaptureService.swift */,
+				D66BDE4AE6520BEC89BF5BF5 /* ScreenshotFolderImporter.swift */,
 			);
 			path = Capture;
 			sourceTree = "<group>";
@@ -676,6 +682,7 @@
 				3D4050C021C45B30D3B21720 /* LicenseGateWindowTests.swift */,
 				2FA753FAC5583208C72D9F2C /* NonBlockingKeychainServiceTests.swift */,
 				71B639CB4375AE4479924B74 /* SaneClipTests.swift */,
+				771E32BA99B4F7604D4D8336 /* ScreenshotFolderImporterTests.swift */,
 				1775AC6444F4E26AD66FA435 /* SecurityTests.swift */,
 				112AD0C5CE9953AC2A44B2B6 /* SetappWelcomeCopyTests.swift */,
 				0A1A4F09F2A724B9776E66D6 /* SettingsColorTests.swift */,
@@ -1140,6 +1147,7 @@
 				96845618F1D4CDD2B6F6E29B /* LicenseGateWindowTests.swift in Sources */,
 				512D3BC9554140CD0104F0F1 /* NonBlockingKeychainServiceTests.swift in Sources */,
 				D43CFBAE93357055AB6E3423 /* SaneClipTests.swift in Sources */,
+				34AC8DE1591CF38C73866F79 /* ScreenshotFolderImporterTests.swift in Sources */,
 				6B47CA6E1CF35E4F6F645980 /* SecurityTests.swift in Sources */,
 				9914AB01CCF523AFD93C6353 /* SetappWelcomeCopyTests.swift in Sources */,
 				BE0E39AB3C01F6CA97592E86 /* SettingsColorTests.swift in Sources */,
@@ -1239,6 +1247,7 @@
 				D4E9DFE6FB4F3711F85625DF /* SaneSparkleRow.swift in Sources */,
 				F43EFF7601DB8A53C03847A3 /* SavedClipboardItem.swift in Sources */,
 				7BCF128097B10B189E733BE3 /* ScreenCaptureService.swift in Sources */,
+				74F24E0F5021528E6B7883B3 /* ScreenshotFolderImporter.swift in Sources */,
 				EB24D0BF4955DA6A272A6781 /* SensitiveDataDetector.swift in Sources */,
 				EE952008E84456B696D4ABF8 /* SetappIntegration.swift in Sources */,
 				9B7EB9FCE9048313BC41114B /* SettingsModel.swift in Sources */,
@@ -1324,6 +1333,7 @@
 				52F87E14516262CA52AF5EB9 /* SaneSparkleRow.swift in Sources */,
 				8B91331218ABFBC1D64F05B7 /* SavedClipboardItem.swift in Sources */,
 				BEB34F0FC058041AFB501983 /* ScreenCaptureService.swift in Sources */,
+				9A15F25BEAA5F7A7A968F188 /* ScreenshotFolderImporter.swift in Sources */,
 				D0121F4D70D88480A053611D /* SensitiveDataDetector.swift in Sources */,
 				A19EE790490B7CC63CBBD941 /* SetappIntegration.swift in Sources */,
 				33E5382D17E0E77A658BF322 /* SettingsModel.swift in Sources */,

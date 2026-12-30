@@ -262,6 +262,16 @@ enum SaneClipSettingsCopy {
         defaultValue: "Max Image Size"
     )
 
+    static let importMacScreenshotsLabel = String(
+        localized: "saneclip.settings.capture.import_mac_screenshots",
+        defaultValue: "Add macOS screenshots"
+    )
+
+    static let chooseScreenshotFolderTitle = String(
+        localized: "saneclip.settings.capture.choose_screenshot_folder",
+        defaultValue: "Choose Folder"
+    )
+
     static let autoOCRScreenshotsLabel = String(
         localized: "saneclip.settings.capture.auto_ocr_screenshots",
         defaultValue: "OCR screenshots automatically"

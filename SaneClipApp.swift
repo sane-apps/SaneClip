@@ -264,6 +264,9 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
         if isolatedAIQA, ProcessInfo.processInfo.arguments.contains("--show-welcome") {
             showWelcomeWindow()
         }
+        if isolatedAIQA, ProcessInfo.processInfo.arguments.contains("--show-settings") {
+            SettingsWindowController.open(tab: .clipboard)
+        }
         if !isolatedAIQA {
             SetappIntegration.logPurchaseType()
             if hasSeenWelcome {
@@ -592,6 +595,7 @@ class SaneClipAppDelegate: NSObject, NSApplicationDelegate {
 
         // Set up keyboard shortcuts
         setupKeyboardShortcuts()
+        ScreenshotFolderImporter.shared.startIfNeeded()
 
         appLogger.info("SaneClip ready")
     }

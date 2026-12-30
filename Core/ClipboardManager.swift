@@ -367,7 +367,11 @@ class ClipboardManager {
         }
     }
 
-    private func checkClipboard(on testPasteboard: NSPasteboard? = nil) {
+    private func checkClipboard(
+        on testPasteboard: NSPasteboard? = nil,
+        sourceBundleID: String? = nil,
+        sourceAppName sourceName: String? = nil
+    ) {
         guard !isIsolatedAIQAMode else { return }
         retryHistoryLoadIfDue()
 
@@ -409,8 +413,8 @@ class ClipboardManager {
         guard !containsTransientTypes(pasteboard) else { return }
 
         let frontmostApp = NSWorkspace.shared.frontmostApplication
-        let sourceAppBundleID = frontmostApp?.bundleIdentifier
-        let sourceAppName = frontmostApp?.localizedName
+        let sourceAppBundleID = sourceBundleID ?? frontmostApp?.bundleIdentifier
+        let sourceAppName = sourceName ?? frontmostApp?.localizedName
 
         guard !isExcludedApp(bundleID: sourceAppBundleID, name: sourceAppName) else { return }
         // Process content
@@ -419,8 +423,16 @@ class ClipboardManager {
 
     #if DEBUG
         /// Pass a private pasteboard to test capture. The real clipboard is refused.
-        func checkClipboardForTesting(on pasteboard: NSPasteboard? = nil) {
-            checkClipboard(on: pasteboard?.name == .general ? nil : pasteboard)
+        func checkClipboardForTesting(
+            on pasteboard: NSPasteboard? = nil,
+            sourceBundleID: String? = nil,
+            sourceAppName: String? = nil
+        ) {
+            checkClipboard(
+                on: pasteboard?.name == .general ? nil : pasteboard,
+                sourceBundleID: sourceBundleID,
+                sourceAppName: sourceAppName
+            )
         }
 
         func setPasteInFlightForTesting(_ inFlight: Bool) {
@@ -812,7 +824,11 @@ class ClipboardManager {
            FileManager.default.fileExists(atPath: fileURL.path) {
             let ext = fileURL.pathExtension.lowercased()
             if Self.imageExtensions.contains(ext) {
-                let fileSize = (try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size] as? Int) ?? 0
+                let fileData = try? Data(contentsOf: fileURL)
+                let fileSize = fileData?.count ?? ((try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size] as? Int) ?? 0)
+                if ScreenshotDigestStore.isKnownScreenshot(fileData) {
+                    return
+                }
                 if !isImageDataWithinCaptureLimit(fileSize) {
                     logger.warning("Skipping oversized image file (\(fileSize / 1_000_000)MB): \(fileURL.lastPathComponent)")
                 } else if let image = NSImage(contentsOf: fileURL) {
@@ -825,6 +841,10 @@ class ClipboardManager {
                         sourceAppBundleID: sourceAppBundleID,
                         sourceAppName: sourceAppName
                     ))
+                    ScreenshotDigestStore.rememberRecentClipboard(fileData)
+                    if let tiff = image.tiffRepresentation {
+                        ScreenshotDigestStore.rememberRecentClipboard(tiff)
+                    }
                     return
                 } else {
                     logger.warning("Failed to load image from file: \(fileURL.lastPathComponent)")
@@ -856,6 +876,11 @@ class ClipboardManager {
         // Only use pasteboard image if there's no file URL (avoids capturing Finder icons)
         let hasFileURL = pasteboard.types?.contains(.fileURL) ?? false
         if hasImageType, !hasFileURL, let image = NSImage(pasteboard: pasteboard) {
+            let png = pasteboard.data(forType: .png)
+            let tiffData = pasteboard.data(forType: .tiff)
+            if ScreenshotDigestStore.isKnownScreenshot(png) || ScreenshotDigestStore.isKnownScreenshot(tiffData) {
+                return
+            }
             let imageBytes = image.tiffRepresentation?.count ?? 0
             if !isImageDataWithinCaptureLimit(imageBytes) {
                 logger.warning("Skipping oversized image pasteboard item (\(imageBytes / 1_000_000)MB)")
@@ -874,6 +899,11 @@ class ClipboardManager {
                 sourceAppBundleID: sourceAppBundleID,
                 sourceAppName: sourceAppName
             ))
+            ScreenshotDigestStore.rememberRecentClipboard(png)
+            ScreenshotDigestStore.rememberRecentClipboard(tiffData)
+            if let tiff = image.tiffRepresentation {
+                ScreenshotDigestStore.rememberRecentClipboard(tiff)
+            }
         } else if let text = Self.bestEffortText(from: pasteboard) {
             addTextClipboardItem(
                 text,
@@ -947,7 +977,8 @@ class ClipboardManager {
         _ image: NSImage,
         sourceAppBundleID: String? = nil,
         sourceAppName: String? = nil,
-        ocrText: String? = nil
+        ocrText: String? = nil,
+        placeOnClipboard: Bool = true
     ) throws {
         let imageBytes = pngData(for: image)?.count ?? image.tiffRepresentation?.count ?? 0
         guard isImageDataWithinCaptureLimit(imageBytes) else {
@@ -962,7 +993,7 @@ class ClipboardManager {
             ocrText: normalizedOCRText(ocrText)
         )
         addItem(item)
-        if persistenceEnabled, !usesIsolatedStorage {
+        if placeOnClipboard, persistenceEnabled, !usesIsolatedStorage {
             copyWithoutPaste(item: item, notifyUser: true, fromCapture: true)
         }
     }

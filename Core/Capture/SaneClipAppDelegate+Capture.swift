@@ -35,7 +35,10 @@ extension SaneClipAppDelegate {
             let ocrLanguage = SettingsModel.shared.captureOCRLanguage
             switch workflow {
             case .screenshot:
-                let ocrText = await recognizedTextForScreenshot(result.image, language: ocrLanguage)
+                let ocrText = await captureOCRService.screenshotText(
+                    in: result.image,
+                    isPro: licenseService.isPro
+                )
                 try clipboardManager.importCapturedImage(
                     result.image,
                     sourceAppBundleID: result.sourceAppBundleID,
@@ -70,19 +73,6 @@ extension SaneClipAppDelegate {
                 title: workflow.alertTitle,
                 message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             )
-        }
-    }
-
-    private func recognizedTextForScreenshot(_ image: NSImage, language: CaptureOCRLanguage) async -> String? {
-        guard licenseService.isPro else { return nil }
-        guard SettingsModel.shared.autoOCRCapturedScreenshots else { return nil }
-        do {
-            let text = try await captureOCRService.recognizeText(in: image, language: language)
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? nil : trimmed
-        } catch {
-            captureWorkflowLogger.warning("Screenshot OCR failed: \(error.localizedDescription)")
-            return nil
         }
     }
 

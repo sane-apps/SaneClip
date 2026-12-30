@@ -348,6 +348,24 @@ class SettingsModel {
         }
     }
 
+    /// Add screenshot files macOS saves. Off until the person turns it on, so an update does not ask for the folder.
+    var importMacScreenshots: Bool {
+        didSet {
+            ClipPreferences.current.set(importMacScreenshots, forKey: "importMacScreenshots")
+        }
+    }
+
+    /// Screenshots created before this moment stay out of history.
+    var importMacScreenshotsEnabledAt: Date? {
+        didSet {
+            if let importMacScreenshotsEnabledAt {
+                ClipPreferences.current.set(importMacScreenshotsEnabledAt.timeIntervalSince1970, forKey: "importMacScreenshotsEnabledAt")
+            } else {
+                ClipPreferences.current.removeObject(forKey: "importMacScreenshotsEnabledAt")
+            }
+        }
+    }
+
     /// Preferred OCR language for capture workflows.
     var captureOCRLanguage: CaptureOCRLanguage {
         didSet {
@@ -409,6 +427,12 @@ class SettingsModel {
         let normalizedImageBytes = Self.normalizedCaptureImageBytes(savedImageBytes)
         maxCaptureImageBytes = normalizedImageBytes
         autoOCRCapturedScreenshots = ClipPreferences.current.object(forKey: "autoOCRCapturedScreenshots") as? Bool ?? true
+        importMacScreenshots = ClipPreferences.current.object(forKey: "importMacScreenshots") as? Bool ?? false
+        if let enabledAt = ClipPreferences.current.object(forKey: "importMacScreenshotsEnabledAt") as? Double, enabledAt > 0 {
+            importMacScreenshotsEnabledAt = Date(timeIntervalSince1970: enabledAt)
+        } else {
+            importMacScreenshotsEnabledAt = nil
+        }
         captureOCRLanguage = CaptureOCRLanguage.persistedValue(
             ClipPreferences.current.string(forKey: "captureOCRLanguage") ?? ""
         ) ?? .automatic
@@ -479,6 +503,7 @@ class SettingsModel {
             "maxCaptureTextBytes": maxCaptureTextBytes,
             "maxCaptureImageBytes": maxCaptureImageBytes,
             "autoOCRCapturedScreenshots": autoOCRCapturedScreenshots,
+            "importMacScreenshots": importMacScreenshots,
             "captureOCRLanguage": captureOCRLanguage.rawValue,
             // Include clipboard rules
             "rules": [
@@ -595,6 +620,19 @@ class SettingsModel {
         }
         if let value = settings["autoOCRCapturedScreenshots"] as? Bool {
             autoOCRCapturedScreenshots = value
+        }
+        if let value = settings["importMacScreenshots"] as? Bool {
+            importMacScreenshots = value
+            if value, importMacScreenshotsEnabledAt == nil {
+                importMacScreenshotsEnabledAt = Date()
+            }
+            if !ClipPreferences.isTestHost {
+                if value {
+                    ScreenshotFolderImporter.shared.startIfNeeded()
+                } else {
+                    ScreenshotFolderImporter.shared.stop()
+                }
+            }
         }
         if let value = settings["captureOCRLanguage"] as? String,
            let language = CaptureOCRLanguage.persistedValue(value) {

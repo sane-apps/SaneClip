@@ -1,11 +1,30 @@
 import AppKit
 import Foundation
+import os.log
 import Vision
+
+private let captureOCRLogger = Logger(subsystem: "com.saneclip.app", category: "Capture")
 
 actor CaptureOCRService {
     struct RecognizedLine: Sendable {
         let text: String
         let bounds: CGRect
+    }
+
+    /// Same text pass Capture Screenshot uses. Free history keeps the picture either way.
+    func screenshotText(in image: NSImage, isPro: Bool) async -> String? {
+        let decision = await MainActor.run { () -> (Bool, CaptureOCRLanguage) in
+            (SettingsModel.shared.autoOCRCapturedScreenshots, SettingsModel.shared.captureOCRLanguage)
+        }
+        guard isPro, decision.0 else { return nil }
+        do {
+            let text = try await recognizeText(in: image, language: decision.1)
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        } catch {
+            captureOCRLogger.warning("Screenshot OCR failed: \(error.localizedDescription)")
+            return nil
+        }
     }
 
     func recognizeText(in image: NSImage, language: CaptureOCRLanguage = .automatic) async throws -> String {

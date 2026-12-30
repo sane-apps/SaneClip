@@ -662,9 +662,15 @@ struct PastCustomerBugTests {
             }
 
             board.clearContents()
+            board.setData(Data("not a picture".utf8), forType: .tiff)
+            board.setString("Total 42", forType: .string)
+            manager.checkClipboardForTesting(on: board)
+            #expect(texts(manager) == ["Total 42"], "The text beside a damaged picture was lost")
+
+            board.clearContents()
             board.setData(picture, forType: .png)
             manager.checkClipboardForTesting(on: board)
-            #expect(texts(manager) == ["[picture]"])
+            #expect(texts(manager) == ["[picture]", "Total 42"])
         }
     }
 

@@ -747,6 +747,17 @@ struct DataSafetyTests {
             #expect(!stuck([], blocked: true, held: [picture]))
         }
 
+        @Test("A clip another device saved first is a settled conflict, not a sync error")
+        func conflictsAreNotSyncErrors() {
+            let server = CKRecord(recordType: "Clip", recordID: CKRecord.ID(recordName: "synthetic", zoneID: SyncDataModel.zoneID))
+            func failure(_ code: CKError.Code, _ info: [String: Any] = [:]) -> CKError {
+                CKError(_nsError: NSError(domain: CKErrorDomain, code: code.rawValue, userInfo: info))
+            }
+            #expect(SyncCoordinator.isConflict(failure(.serverRecordChanged, [CKRecordChangedErrorServerRecordKey: server])))
+            #expect(!SyncCoordinator.isConflict(failure(.serverRecordChanged)))
+            #expect(!SyncCoordinator.isConflict(failure(.quotaExceeded)))
+        }
+
         @Test("A picture that cannot be opened stays queued without stopping the other clips")
         func unavailablePictureStaysQueued() {
             let picture = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)

@@ -536,6 +536,11 @@
             )
         }
 
+        /// Another device saved this clip first. That is settled on the spot, so it is not a sync error.
+        nonisolated static func isConflict(_ error: CKError) -> Bool {
+            error.code == .serverRecordChanged && error.serverRecord != nil
+        }
+
         /// Reads the engine's queue, which drops an upload once its clip is deleted.
         nonisolated static func hasStuckUploads(
             queue: [CKSyncEngine.PendingRecordZoneChange],
@@ -886,7 +891,10 @@
         // MARK: - Handle Fetched Changes
 
         private func handleFetchedChanges(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
+            let queue = syncEngine?.state.pendingRecordZoneChanges ?? []
             for modification in changes.modifications {
+                // Deleted on this device, and iCloud has not heard yet.
+                if queue.contains(.deleteRecord(modification.record.recordID)) { continue }
                 do {
                     let shared = try SyncDataModel.decode(modification.record)
                     // Don't re-import our own device's items
@@ -943,8 +951,7 @@
             // Handle failures
             for failure in sentChanges.failedRecordSaves {
                 let error = failure.error
-                if error.code == .serverRecordChanged,
-                   let serverRecord = error.serverRecord {
+                if Self.isConflict(error), let serverRecord = error.serverRecord {
                     // Conflict — resolve it
                     if let clientRecord = try? buildRecordForID(failure.record.recordID) {
                         if let merged = SyncConflictResolver.resolve(
@@ -985,7 +992,7 @@
                 isInitialLocalSeedPending = false
             }
 
-            let hadFailures = !sentChanges.failedRecordSaves.isEmpty || !failedDeletes.isEmpty
+            let hadFailures = sentChanges.failedRecordSaves.contains { !Self.isConflict($0.error) } || !failedDeletes.isEmpty
             guard !hadFailures else {
                 if syncStatus == .syncing {
                     syncStatus = .error

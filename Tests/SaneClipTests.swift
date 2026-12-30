@@ -1116,7 +1116,7 @@ struct SaneClipTests {
         #expect(appSource.contains("viewModel.endAutomaticSync()"))
         #expect(viewModelSource.contains("private static let automaticSyncInterval: Duration = .seconds(8)"))
         #expect(viewModelSource.contains("func beginAutomaticSync()"))
-        #expect(viewModelSource.contains("await coordinator.syncNow(byHand: false)"))
+        #expect(viewModelSource.contains("await coordinator.syncNow(byHand: byHand)"))
     }
 
     @Test("iPhone clipboard import exposes a pending save affordance")

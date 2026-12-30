@@ -133,11 +133,11 @@ class ClipboardHistoryViewModel: ObservableObject {
             automaticSyncTask = nil
         }
 
-        func refreshFromSyncIfEnabled() async {
+        func refreshFromSyncIfEnabled(byHand: Bool = false) async {
             let coordinator = SyncCoordinator.shared
             guard coordinator.isSyncEnabled else { return }
 
-            await coordinator.syncNow(byHand: false)
+            await coordinator.syncNow(byHand: byHand)
             mergeFromSync(coordinator)
         }
     #endif
@@ -378,7 +378,7 @@ class ClipboardHistoryViewModel: ObservableObject {
         loadFromSharedContainer()
 
         #if ENABLE_SYNC
-            await refreshFromSyncIfEnabled()
+            await refreshFromSyncIfEnabled(byHand: true)
         #endif
 
         isLoading = false

@@ -986,7 +986,9 @@
                     } else {
                         // The clip can't be read right now. The next batch keeps it waiting, or drops it if it is gone.
                         syncEngine?.state.add(pendingRecordZoneChanges: [.saveRecord(failure.record.recordID)])
+                        unavailableRecordIDs.insert(failure.record.recordID)
                         hasUnsettledConflict = true
+                        syncStatus = .error
                     }
                 } else {
                     if Self.isSentAgainLater(error.code) {

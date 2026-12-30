@@ -39,8 +39,9 @@
         }
 
         /// The record to upload. After a conflict that this device won, that is iCloud's copy with this device's fields.
-        static func recordToUpload(_ record: CKRecord, conflicts: inout [CKRecord.ID: CKRecord]) -> CKRecord {
-            guard let serverRecord = conflicts.removeValue(forKey: record.recordID) else { return record }
+        /// A copy, because an upload can be built again before iCloud answers.
+        static func recordToUpload(_ record: CKRecord, serverCopy: CKRecord?) -> CKRecord {
+            guard let serverRecord = serverCopy?.copy() as? CKRecord else { return record }
             return overwrite(serverRecord, with: record)
         }
     }

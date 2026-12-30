@@ -747,8 +747,8 @@ struct DataSafetyTests {
             #expect(!stuck([], blocked: true, held: [picture]))
         }
 
-        @Test("After a conflict this device wins, the next upload is iCloud's own copy with this device's fields")
-        func conflictWinnerKeepsChangeTag() throws {
+        @Test("After a conflict this device wins, every upload is built on iCloud's own copy")
+        func conflictWinnerBuildsOnServerCopy() throws {
             let id = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
             func record(_ name: String, _ seconds: TimeInterval) -> CKRecord {
                 let record = CKRecord(recordType: "Clip", recordID: id)
@@ -757,15 +757,16 @@ struct DataSafetyTests {
                 return record
             }
             let server = record("Server", 1)
+            server["onlyOnServer"] = "kept"
             let merged = try #require(SyncConflictResolver.resolve(clientRecord: record("Mac", 2), serverRecord: server))
-            var conflicts = [id: merged]
-
             let rebuilt = record("Mac again", 3)
-            let upload = SyncConflictResolver.recordToUpload(rebuilt, conflicts: &conflicts)
-            #expect(upload === server, "A new record has no change tag, so iCloud would refuse it again and again")
-            #expect(upload["sourceAppName"] as? String == "Mac again")
-            #expect(conflicts.isEmpty)
-            #expect(SyncConflictResolver.recordToUpload(rebuilt, conflicts: &conflicts) === rebuilt)
+            // An upload can be cancelled and built again, so the second one must match the first.
+            for _ in 1 ... 2 {
+                let upload = SyncConflictResolver.recordToUpload(rebuilt, serverCopy: merged)
+                #expect(upload["onlyOnServer"] as? String == "kept", "It is a new record, which iCloud refuses again")
+                #expect(upload["sourceAppName"] as? String == "Mac again")
+            }
+            #expect(SyncConflictResolver.recordToUpload(rebuilt, serverCopy: nil) === rebuilt)
         }
 
         @Test("A clip another device saved first is a settled conflict, not a sync error")

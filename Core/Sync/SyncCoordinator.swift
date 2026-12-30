@@ -114,7 +114,7 @@
         /// next sync by hand, saved clip or launch, so a full iCloud is not tried in a loop.
         private var heldRecordIDs: Set<CKRecord.ID> = []
         private var heldSince = Date.distantPast
-        /// iCloud's copies of clips that this device must overwrite after a conflict.
+        /// iCloud's copies of clips that this device must overwrite after a conflict, kept until the upload is settled.
         private var conflictRecords: [CKRecord.ID: CKRecord] = [:]
         private var isInitialLocalSeedPending = false {
             didSet {
@@ -743,6 +743,7 @@
             let recordID = CKRecord.ID(recordName: itemID.uuidString, zoneID: SyncDataModel.zoneID)
             syncEngine?.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
             pendingRecordIDs.remove(recordID)
+            conflictRecords[recordID] = nil
             heldRecordIDs.remove(recordID)
             #if os(iOS)
                 pendingIOSItemsByID.removeValue(forKey: itemID)
@@ -835,7 +836,7 @@
                     historyReadable: syncEngine === self.syncEngine && Self.historyReadable,
                     build: { id in
                         try self.buildRecordForID(id).map {
-                            SyncConflictResolver.recordToUpload($0, conflicts: &self.conflictRecords)
+                            SyncConflictResolver.recordToUpload($0, serverCopy: self.conflictRecords[id])
                         }
                     },
                     remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
@@ -951,6 +952,7 @@
             // Remove successful saves from pending
             for saved in sentChanges.savedRecords {
                 pendingRecordIDs.remove(saved.recordID)
+                conflictRecords[saved.recordID] = nil
                 #if os(iOS)
                     if let savedID = UUID(uuidString: saved.recordID.recordName) {
                         pendingIOSItemsByID.removeValue(forKey: savedID)
@@ -985,6 +987,7 @@
                         // If nil, the server's copy stands, so this clip is in iCloud.
                         else {
                             pendingRecordIDs.remove(failure.record.recordID)
+                            conflictRecords[failure.record.recordID] = nil
                             #if os(iOS)
                                 if let itemID = UUID(uuidString: failure.record.recordID.recordName) {
                                     pendingIOSItemsByID.removeValue(forKey: itemID)
@@ -1005,6 +1008,7 @@
                     } else if !Self.isRetriedBySyncEngine(error.code) {
                         // It will not be sent again, so do not wait for it.
                         pendingRecordIDs.remove(failure.record.recordID)
+                        conflictRecords[failure.record.recordID] = nil
                     }
                     applySyncFailure(for: error, message: "Failed to save record \(failure.record.recordID)")
                 }

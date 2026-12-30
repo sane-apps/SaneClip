@@ -116,6 +116,10 @@ schemes:
         SaneClipIOS: all
         SaneClipIOSWidgets: all
         SaneClipIOSShare: all
+        SaneClipIOSUITests: [test]
+    test:
+      targets:
+        - SaneClipIOSUITests
     profile:
       config: Release
     run:
@@ -669,6 +673,26 @@ targets:
               echo "Removed CFBundleExecutable from ${bundle#${APP_BUNDLE_PATH}/}"
             fi
           done
+
+  # Uses the built app like a customer. Run with scripts/ios_release_check.sh.
+  SaneClipIOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    bundleId: com.saneclip.app.uitests
+    deploymentTarget:
+      iOS: 18.0
+    testTarget: SaneClipIOS
+    sources:
+      - UITests
+    dependencies:
+      - target: SaneClipIOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.saneclip.app.uitests
+        SWIFT_VERSION: 5.0
+        IPHONEOS_DEPLOYMENT_TARGET: 18.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
 
   # iOS Widgets
   SaneClipIOSWidgets:

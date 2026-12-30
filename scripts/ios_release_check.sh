@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Uses the shipped iPhone and iPad code on new simulators: first launch, share sheet, pins, widgets, deletion. Look at every picture.
+# Run on the Mini: sane-sim-run --book 60 saneclip-ios-release-check -- scripts/ios_release_check.sh
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+root="$PWD/outputs/customer-ui/ios-release"
+out="$root/$(date -u +%Y%m%dT%H%M%SZ)"
+derived="$PWD/outputs/build.noindex/ios-release-check"
+mkdir -p "$out"
+[[ -z "$(git status --porcelain)" ]] || { echo "Commit first: the proof names one commit" >&2; exit 1; }
+runtime="$(xcrun simctl list runtimes available | awk '/^iOS/ {print $NF}' | tail -1)"
+
+# Release-AppStore code, signed for the simulator only.
+nice -n 10 xcodebuild build-for-testing -quiet -project SaneClip.xcodeproj -scheme SaneClipIOS -configuration Release-AppStore \
+  -destination "generic/platform=iOS Simulator" -derivedDataPath "$derived" ARCHS=arm64 \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= >"$out/build.log" 2>&1 \
+  || { tail -30 "$out/build.log" >&2; exit 1; }
+
+udid=""
+trap '[[ -z "$udid" ]] || xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
+results=()
+for device in iphone:iPhone-17-Pro-Max ipad:iPad-Pro-13-inch-M5-12GB; do
+  name="${device%%:*}"
+  mkdir "$out/$name"
+  udid="$(xcrun simctl create "SaneClip check $name" "com.apple.CoreSimulator.SimDeviceType.${device#*:}" "$runtime")"
+  xcrun simctl boot "$udid"
+  xcrun simctl bootstatus "$udid" >/dev/null 2>&1
+  rc=0
+  TEST_RUNNER_SANECLIP_PROOF_DIR="$out/$name" nice -n 10 xcodebuild test-without-building \
+    -project SaneClip.xcodeproj -scheme SaneClipIOS -configuration Release-AppStore -destination "id=$udid" \
+    -derivedDataPath "$derived" >"$out/$name/test.log" 2>&1 || rc=$?
+  grep -E "error:|Test Case.*(passed|failed|skipped)|Executed" "$out/$name/test.log" || true
+  results+=("$name=$rc")
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+  xcrun simctl delete "$udid"
+  udid=""
+done
+
+python3 -I scripts/ios_release_proof.py "$out" \
+  "$derived/Build/Products/Release-AppStore-iphonesimulator/SaneClip.app" "$(git rev-parse HEAD)" "${results[@]}"

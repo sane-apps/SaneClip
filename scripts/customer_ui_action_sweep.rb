@@ -204,6 +204,8 @@ class CustomerUIActionSweep
       FileUtils.mkdir_p(OUTPUT_DIR)
       FileUtils.mkdir_p(File.dirname(RECEIPT_PATH))
       ensure_manifest!
+      next write_ios_receipt if @lane == 'ios'
+
       verify_source_and_test_guards
       verify_ai_runtime_traversal!
       collect_screenshots
@@ -238,10 +240,10 @@ class CustomerUIActionSweep
     end
     @lane, @store_package = self.class.lane_for(ARGV)
     unless @lane && @manifest_actions.fetch(IOS_ACTION)['platforms'] == ['ios']
-      raise 'This isolated Mac survey needs --macos-direct or --mac-app-store PACKAGE, and cannot establish iOS evidence'
+      raise 'Use --macos-direct, --mac-app-store PACKAGE or --ios'
     end
-    @action_ids = @manifest_actions.keys - [IOS_ACTION]
-    puts "iOS widget and extension not tested for the #{@lane} release"
+    @action_ids = @lane == 'ios' ? [IOS_ACTION] : @manifest_actions.keys - [IOS_ACTION]
+    puts "iOS widget and extension not tested for the #{@lane} release" unless @lane == 'ios'
     raise 'Customer UI action manifest has no actions' if @action_ids.empty?
 
     missing = @action_ids - ACTION_GUARDS.keys
@@ -272,9 +274,77 @@ class CustomerUIActionSweep
 
   def self.lane_for(args)
     return ['macos-direct', nil] if args == ['--macos-direct']
+    return ['ios', nil] if args == ['--ios']
     return ['mac-app-store', args.last] if args.length == 2 && args.first == '--mac-app-store'
 
     nil
+  end
+
+  # The iPhone release rests on what scripts/ios_release_check.sh did on simulators, never on source checks.
+  def self.check_ios_proof!(proof, commit:, version:, build:, tests:, now: Time.now.to_f)
+    unless proof.values_at('commit', 'version', 'build') == [commit, version, build]
+      raise 'The iPhone check ran on another commit or version. Run scripts/ios_release_check.sh again'
+    end
+    raise 'The iPhone check is older than 12 hours' unless (0..43_200).cover?(now - proof.fetch('finished_at'))
+
+    %w[iphone ipad].each do |name|
+      device = proof.fetch('devices').fetch(name)
+      unless device['exit'].zero? && device['failed'].empty? && device['skipped'].empty? && device['passed'] == tests
+        raise "The iPhone check did not pass every test on #{name}"
+      end
+      raise "The iPhone check saved no pictures on #{name}" if device['screenshots'].empty?
+    end
+  end
+
+  def write_ios_receipt
+    folder = File.join(OUTPUT_DIR, 'ios-release')
+    proof = JSON.parse(File.read(File.join(folder, 'latest.json')))
+    commit, = Open3.capture2('git', 'rev-parse', 'HEAD')
+    changes, = Open3.capture2('git', 'status', '--porcelain')
+    raise 'Commit first: the iPhone check names one commit' unless changes.strip.empty?
+
+    tests = read_file('UITests/IOSReleaseUITests.swift').scan(/func (test\w+)\(/).flatten.sort
+    self.class.check_ios_proof!(proof, commit: commit.strip, version: project_version('MARKETING_VERSION'),
+                                       build: project_version('CURRENT_PROJECT_VERSION'), tests: tests)
+    run = relative(File.join(folder, File.basename(proof.fetch('directory'))))
+    @captures = {}
+    proof.fetch('devices').each do |name, device|
+      device['screenshots'].each do |file, digest|
+        path = File.join(run, name, File.basename(file))
+        unless valid_screenshot?(path) && Digest::SHA256.file(path).hexdigest == digest
+          raise "Missing or changed picture: #{path}"
+        end
+        @captures[path] = { 'sha256' => digest, 'captured_at' => proof.fetch('finished_at') }
+      end
+    end
+
+    action = @manifest_actions.fetch(IOS_ACTION)
+    proof_file = File.join(run, 'proof.json')
+    ran = "#{tests.length} tests passed on a new iPhone simulator and a new iPad simulator"
+    items = [evidence('mini_runtime', ran, path: proof_file),
+             evidence('fixture', 'New simulators with an empty clip store', path: proof_file),
+             evidence('log', 'iPhone test log', path: File.join(run, 'iphone', 'test.log')),
+             evidence('log', 'iPad test log', path: File.join(run, 'ipad', 'test.log'))]
+    items += @captures.keys.map { |path| evidence('screenshot', File.basename(path, '.png'), path: path) }
+    report = customer_ui_contract_report_before_receipt
+    receipt = {
+      app: APP_NAME, status: 'passed', host: Socket.gethostname, generated_at: @started_at.iso8601,
+      manifest_sha256: report.fetch('manifest_sha256'), source_fingerprint: report.fetch('source_fingerprint'),
+      lane: @lane, commit: proof.fetch('commit'), tested_action_ids: [IOS_ACTION], captures: @captures, screenshots: @captures.keys,
+      not_tested: ['iCloud sync between two devices', 'A physical iPhone or iPad', 'Setapp on iPhone'],
+      action_results: {
+        IOS_ACTION => {
+          coverage_status: 'covered', completion_scope: 'live_runtime_traversal', proof_level: action.fetch('required_proof_level'),
+          functional_state: { status: 'established', detail: functional_state_detail(action) },
+          declared_inputs: Array(action['user_inputs']), covered_assertions: Array(action['expected_outputs']),
+          workflow: { runner: 'scripts/ios_release_check.sh', outcome: ran, completion_scope: 'live_runtime_traversal',
+                      steps_covered: Array(action['steps']), artifacts: [proof_file] },
+          evidence: items
+        }
+      }
+    }
+    [RECEIPT_PATH, MIRROR_RECEIPT_PATH].each { |path| File.write(path, JSON.pretty_generate(receipt) + "\n") }
+    puts "iPhone and iPad check passed: #{relative(RECEIPT_PATH)}"
   end
 
   # The surveyed copy is re-signed so it can run here. Its code must match the App Store package exactly.

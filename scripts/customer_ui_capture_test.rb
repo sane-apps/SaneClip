@@ -20,7 +20,25 @@ puts 'Capture validation passed (1 current and 4 invalid)'
 lane = CustomerUIActionSweep.method(:lane_for)
 raise 'Direct lane changed' unless lane.call(['--macos-direct']) == ['macos-direct', nil]
 raise 'Store lane changed' unless lane.call(['--mac-app-store', 'a.pkg']) == ['mac-app-store', 'a.pkg']
-raise 'Unnamed lane accepted' if [[], ['--mac-app-store'], ['--ios'], ['--macos-direct', 'a.pkg']].any? { |args| lane.call(args) }
+raise 'iPhone lane changed' unless lane.call(['--ios']) == ['ios', nil]
+raise 'Unnamed lane accepted' if [[], ['--mac-app-store'], ['--ios', 'a.ipa'], ['--macos-direct', 'a.pkg']].any? { |args| lane.call(args) }
+
+seen = { 'exit' => 0, 'passed' => %w[test1 test2], 'failed' => [], 'skipped' => [], 'screenshots' => { 'a.png' => 'x' } }
+proof = { 'commit' => 'c', 'version' => '1', 'build' => '2', 'finished_at' => 1000.0, 'devices' => { 'iphone' => seen, 'ipad' => seen } }
+check = lambda do |changes|
+  CustomerUIActionSweep.check_ios_proof!(proof.merge(changes), commit: 'c', version: '1', build: '2', tests: %w[test1 test2], now: 1010.0)
+  true
+rescue RuntimeError
+  false
+end
+raise 'Good iPhone proof refused' unless check.call({})
+{
+  'another commit' => { 'commit' => 'd' },
+  'an old run' => { 'finished_at' => -50_000.0 },
+  'a failed iPad test' => { 'devices' => { 'iphone' => seen, 'ipad' => seen.merge('failed' => ['test2']) } },
+  'a test that never ran' => { 'devices' => { 'iphone' => seen.merge('passed' => ['test1']), 'ipad' => seen } },
+  'no pictures' => { 'devices' => { 'iphone' => seen, 'ipad' => seen.merge('screenshots' => {}) } }
+}.each { |name, changes| raise "iPhone proof accepted #{name}" if check.call(changes) }
 
 Dir.mktmpdir do |dir|
   signed = lambda do |source, id|

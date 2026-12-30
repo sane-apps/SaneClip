@@ -4,8 +4,8 @@ type: macos_app
 scheme: SaneClip
 project: SaneClip.xcodeproj
 bundle_id: com.saneclip.app
-# This branch submits the Mac app only. Remove before an iPhone submission.
-customer_ui_release_profile: mac_app_store
+# This branch submits the iPhone and iPad app. A Mac App Store submission needs mac_app_store.
+customer_ui_release_profile: ios_app_store
 
 build:
   xcodegen: true
@@ -237,13 +237,17 @@ appstore:
     ios:
       subtitle: "Clipboard History + Widgets"
       promotional_text: "Copied it on your Mac? Find it on your iPhone or iPad. Search, pin and reuse your clipboard history, synced through your own iCloud. Free companion to SaneClip for Mac."
-      description: >-
-        SaneClip on iPhone and iPad is the free companion to the Mac app. One Mac purchase covers this companion.
-        It is not a separate sale, and there is no Pro purchase on iPhone or iPad.
-        Browse clipboard history from your Mac, copy clips again in one tap, pin important items, save text and links from the Share Sheet, and keep widgets up to date.
-        Sync uses your own iCloud account, not a SaneApps server. Clipboard contents are never sent to SaneApps servers.
-        The companion stays focused on history, search, pinning, widgets, and private iCloud sync.
-      keywords: "clipboard,copy paste,history,widgets,icloud,productivity,notes,saneclip,sane clip"
+      description: |-
+        Copied it on your Mac? Find it on your iPhone or iPad.
+
+        SaneClip shows the clipboard history synced from your Mac. Search it, pin what you reuse and copy any item again with one tap.
+
+        Save text and links from the Share Sheet. Keep recent clips on a widget.
+
+        Sync uses your own iCloud account. Your clipboard contents never go to SaneApps. If you turn on History Encryption on the Mac, this app can't open clips synced from it yet.
+
+        This companion to SaneClip for Mac is free. There is nothing to buy on iPhone or iPad.
+      keywords: "copy,paste,pin,sync,widget,share,link,text,save,search,recent,reuse,private,companion,devices"
       whats_new: "Sync fixes for iPhone and iPad. Clips you save on the phone still upload if you close the app first. Clips deleted on another device are removed here too. Pictures too large for iCloud are sent as a smaller copy. Widgets show your own clips instead of samples."
       marketing_url: "https://saneclip.com"
   review_notes: "SaneClip is a freemium App Store app. Basic is free in the App Store build. SaneClip Pro Unlock is an optional one-time non-consumable StoreKit in-app purchase. No external checkout links or license keys are used in the App Store build."

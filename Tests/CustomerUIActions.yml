@@ -16,6 +16,8 @@ release_profiles:
   - storage-stats-actions
   - sync-settings-actions
   - onboarding-permission-pro-gates
+  ios_app_store:
+  - ios-widget-extension-actions
 actions:
 - id: status-menu-dock-core-actions
   title: Status menu and Dock menu expose core SaneClip actions
@@ -709,19 +711,18 @@ actions:
   - iOS history, pinned, and settings tabs
   - iOS Share extension
   - Recent and pinned widgets
-  - App Intents and Shortcuts
   steps:
-  - Verify iOS history, pinned, settings, share extension, widget, and Shortcut entry
-    points are present in source/tests.
-  - Do not mark iOS device or CloudKit runtime completion unless a device/simulator
-    fixture actually ran.
+  - Finish the welcome pages, then open History, Pinned and Settings with no clips.
+  - Share a web page from Safari to SaneClip and find it in History.
+  - Pin the clip, open its details, close the app and find the pin again.
+  - Add the Recent Clips and Pinned Clips widgets to the Home Screen.
+  - Delete the clip, close the app and check that it stays deleted.
   assertions:
-  - Customer-visible companion app and extension surfaces compile from their source
-    of truth.
-  - Intent commands are parsed and guarded by tests.
-  - Runtime device verification remains a separate blocker if no fixture is available.
+  - A new install starts empty.
+  - The shared clip, its pin and its deletion survive closing the app.
+  - Both widgets show the shared clip and no sample clips.
   evidence:
-  - Mini source/test guard for iOS views, widgets, share extension, and intents
+  - screenshot of every step on an iPhone and an iPad simulator, from scripts/ios_release_check.sh
   required_proof_level: fixture_completion
   required_evidence_types:
   - mini_runtime
@@ -738,20 +739,17 @@ actions:
   - state_count_drift
   - activation_noop
   functional_state:
-    description: Seeded clipboard history with representative text, URL, code, image,
-      snippet, collection, tag, and paste-stack items.
+    description: A new simulator with an empty clip store. The clip comes from the share sheet.
     setup_steps:
-    - Load deterministic clipboard/history fixtures before opening customer surfaces.
-    - Restore fixture history after destructive row, stack, or clear actions.
+    - Create the simulator, install the Release-AppStore build and delete the simulator afterwards.
     fixture_paths:
-    - Tests/Fixtures/customer-ui/clipboard-history/
+    - UITests/
   user_inputs:
-  - Verify iOS history, pinned, settings, share extension, widget, and Shortcut entry
-    points are present in source/tests.
-  - Do not mark iOS device or CloudKit runtime completion unless a device/simulator
-    fixture actually ran.
+  - Tap through the welcome pages and tabs.
+  - Tap Share in Safari, choose SaneClip and tap Post.
+  - Hold the clip and choose Pin, Details and Delete.
+  - Hold the Home Screen and add both widgets.
   expected_outputs:
-  - Customer-visible companion app and extension surfaces compile from their source
-    of truth.
-  - Intent commands are parsed and guarded by tests.
-  - Runtime device verification remains a separate blocker if no fixture is available.
+  - A new install starts empty.
+  - The shared clip, its pin and its deletion survive closing the app.
+  - Both widgets show the shared clip and no sample clips.

@@ -89,6 +89,7 @@
 		63E40815F2A8F8EB73256E9D /* ClipSampleTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D93685C2D94056CAC390D98 /* ClipSampleTour.swift */; };
 		63F0FD2D4DAF7A2EE3D6F28D /* GeneralSettingsView+Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB894F7117EDE997F02E9A1 /* GeneralSettingsView+Actions.swift */; };
 		688027DE4259A7F8C38DA1C4 /* CopyClipIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCC4B9D9BD539DC99A6AD4D /* CopyClipIntent.swift */; };
+		6ADA41D728790352F7EFB2CE /* IOSReleaseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CC5633E0B3D09620E45C152 /* IOSReleaseUITests.swift */; };
 		6B47CA6E1CF35E4F6F645980 /* SecurityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1775AC6444F4E26AD66FA435 /* SecurityTests.swift */; };
 		6D37CB542C4DB58534DF6C7F /* UpdateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED712A386E53DB95657DAB2 /* UpdateService.swift */; };
 		6E60F06FBD23AC77CB7EEA56 /* ClipboardTransformsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047062CE68C9611512FBCC63 /* ClipboardTransformsTests.swift */; };
@@ -222,6 +223,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		1389FBB31F116B97D5058A4D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 196EA4037A1638F7856FD8E0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A2F610D4BC5CC8FAB336B0E2;
+			remoteInfo = SaneClipIOS;
+		};
 		34B2AC8D6706022932BC8BFB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 196EA4037A1638F7856FD8E0 /* Project object */;
@@ -306,6 +314,7 @@
 		0A05D18D3E7C0978C181CE65 /* SaneClipAppStore.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SaneClipAppStore.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1A4F09F2A724B9776E66D6 /* SettingsColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsColorTests.swift; sourceTree = "<group>"; };
 		0A7C68E3A37BA502EC5C2580 /* HistoryColorAndStackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryColorAndStackTests.swift; sourceTree = "<group>"; };
+		0CC5633E0B3D09620E45C152 /* IOSReleaseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSReleaseUITests.swift; sourceTree = "<group>"; };
 		0D93685C2D94056CAC390D98 /* ClipSampleTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipSampleTour.swift; sourceTree = "<group>"; };
 		112AD0C5CE9953AC2A44B2B6 /* SetappWelcomeCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetappWelcomeCopyTests.swift; sourceTree = "<group>"; };
 		122CA02DCD5F4E29C0FFF748 /* SaneClipAppDelegate+Menus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SaneClipAppDelegate+Menus.swift"; sourceTree = "<group>"; };
@@ -390,6 +399,7 @@
 		96D8AACBEE2BC4471F934DC2 /* SaneClipIOSDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SaneClipIOSDebug.entitlements; sourceTree = "<group>"; };
 		9CF0E7491EE41C58486B0F76 /* AITextTransformPreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITextTransformPreviewSheet.swift; sourceTree = "<group>"; };
 		9D173D2DA10721E6687FE836 /* IntentRuntimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentRuntimeTests.swift; sourceTree = "<group>"; };
+		9D30558B4AA450FC47CB86CD /* SaneClipIOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SaneClipIOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9DBD4FED60D446DFDA669D6A /* DirectDistributionSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectDistributionSupport.swift; sourceTree = "<group>"; };
 		9E776995068A491A32269B2E /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		A06A5E6F4A48C14D539ABD91 /* PinnedClipsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedClipsWidget.swift; sourceTree = "<group>"; };
@@ -566,6 +576,7 @@
 				1B130F3074655C63B056F11C /* Shared */,
 				A1F5CB5A388610A825BF634E /* Tests */,
 				D9D0EFB2C3ADEBAA6D5BF62C /* UI */,
+				4AD5B98AA96DC4662E93D61A /* UITests */,
 				F661AFAC01CB909BE6438415 /* Widgets */,
 				4526C796D072235F7CAE5FCD /* Products */,
 			);
@@ -578,11 +589,20 @@
 				0A05D18D3E7C0978C181CE65 /* SaneClipAppStore.app */,
 				7B6E13A4E249D85E296D3A5C /* SaneClipIOS.app */,
 				15B3E464B22661AF3A383E88 /* SaneClipIOSShare.appex */,
+				9D30558B4AA450FC47CB86CD /* SaneClipIOSUITests.xctest */,
 				62E89830225CCA642CD2D752 /* SaneClipIOSWidgets.appex */,
 				7C13160E8B6EC2A2DB6B0BB5 /* SaneClipTests.xctest */,
 				09C2D5E2943BC51ED6D88512 /* SaneClipWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		4AD5B98AA96DC4662E93D61A /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				0CC5633E0B3D09620E45C152 /* IOSReleaseUITests.swift */,
+			);
+			path = UITests;
 			sourceTree = "<group>";
 		};
 		58DDD45FD0D646A8B653E879 /* Capture */ = {
@@ -880,6 +900,24 @@
 			productReference = 14D0EBBF195245B8CE7ECF07 /* SaneClip.app */;
 			productType = "com.apple.product-type.application";
 		};
+		9D734460863E228F308233B8 /* SaneClipIOSUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 473950A2B96B73861D00FB2C /* Build configuration list for PBXNativeTarget "SaneClipIOSUITests" */;
+			buildPhases = (
+				272B9711C1B9FCADE1BDC9F6 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0DDB064A0953E59795F59259 /* PBXTargetDependency */,
+			);
+			name = SaneClipIOSUITests;
+			packageProductDependencies = (
+			);
+			productName = SaneClipIOSUITests;
+			productReference = 9D30558B4AA450FC47CB86CD /* SaneClipIOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A2F610D4BC5CC8FAB336B0E2 /* SaneClipIOS */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 42581E2479786B73F3F53A6B /* Build configuration list for PBXNativeTarget "SaneClipIOS" */;
@@ -968,6 +1006,10 @@
 						DevelopmentTeam = M78L6FXD48;
 						ProvisioningStyle = Manual;
 					};
+					9D734460863E228F308233B8 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = A2F610D4BC5CC8FAB336B0E2;
+					};
 					A2F610D4BC5CC8FAB336B0E2 = {
 						ProvisioningStyle = Manual;
 					};
@@ -1013,6 +1055,7 @@
 				43BDAC030E9BA81D8C07AACD /* SaneClipTests */,
 				355299070BFB55028AA7532C /* SaneClipWidgets */,
 				A2F610D4BC5CC8FAB336B0E2 /* SaneClipIOS */,
+				9D734460863E228F308233B8 /* SaneClipIOSUITests */,
 				F4822D70D6EC34E3F92050C1 /* SaneClipIOSWidgets */,
 				76789C3628330078706BF5B1 /* SaneClipIOSShare */,
 			);
@@ -1186,6 +1229,14 @@
 				C78345E2DAD8B460E1C99FC2 /* SyncDataModel.swift in Sources */,
 				2AE1771796759E6451FFD6CD /* SyncSettingsView.swift in Sources */,
 				DE0D1479DE595F1FA651F71F /* WidgetClipboardItem.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		272B9711C1B9FCADE1BDC9F6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6ADA41D728790352F7EFB2CE /* IOSReleaseUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1363,6 +1414,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		0DDB064A0953E59795F59259 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A2F610D4BC5CC8FAB336B0E2 /* SaneClipIOS */;
+			targetProxy = 1389FBB31F116B97D5058A4D /* PBXContainerItemProxy */;
+		};
 		28593D0BF33B35DB0396AA70 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 82F15C9953C599E408BCB355 /* SaneClip */;
@@ -1591,6 +1647,25 @@
 			};
 			name = "ProdDebug-Setapp";
 		};
+		0D90B6858BA9951E8D6D48CD /* Release-Setapp */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.saneclip.app.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SaneClipIOS;
+			};
+			name = "Release-Setapp";
+		};
 		0F706A046C5AADF2CAD3805E /* ProdDebug-Setapp */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1795,6 +1870,25 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SaneClip.app/Contents/MacOS/SaneClip";
 			};
 			name = ProdDebug;
+		};
+		2A34994445D1E9544ADA230C /* Release-AppStore */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.saneclip.app.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SaneClipIOS;
+			};
+			name = "Release-AppStore";
 		};
 		3D602DF12317036A95BE8E2B /* Release-AppStore */ = {
 			isa = XCBuildConfiguration;
@@ -2202,6 +2296,25 @@
 			};
 			name = Debug;
 		};
+		97B6E9D2DE7669AB48F93A55 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.saneclip.app.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SaneClipIOS;
+			};
+			name = Debug;
+		};
 		980353CD513BAEA7BEC43D24 /* Release-AppStore */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2262,6 +2375,25 @@
 				SDKROOT = macosx;
 				SWIFT_VERSION = 6.0;
 				VALID_ARCHS = arm64;
+			};
+			name = Release;
+		};
+		9BAF871D65C1DF4A4C4AF96D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.saneclip.app.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SaneClipIOS;
 			};
 			name = Release;
 		};
@@ -2393,6 +2525,25 @@
 				VALID_ARCHS = arm64;
 			};
 			name = ProdDebug;
+		};
+		A903BAA277B74F12E1143BC0 /* ProdDebug-Setapp */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.saneclip.app.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SaneClipIOS;
+			};
+			name = "ProdDebug-Setapp";
 		};
 		B155B31A55BBFC71CB535545 /* Release-AppStore */ = {
 			isa = XCBuildConfiguration;
@@ -2701,6 +2852,25 @@
 			};
 			name = "Release-AppStore";
 		};
+		ED9526E383D10BE07DF096BC /* ProdDebug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.saneclip.app.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SaneClipIOS;
+			};
+			name = ProdDebug;
+		};
 		F6B1FE3A60A89B00E3F73BA7 /* Release-Setapp */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2847,6 +3017,19 @@
 				B973BC3DE9F520F2C1ECBB1A /* Release */,
 				B155B31A55BBFC71CB535545 /* Release-AppStore */,
 				D8679FED7EB5239C370B22A9 /* Release-Setapp */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		473950A2B96B73861D00FB2C /* Build configuration list for PBXNativeTarget "SaneClipIOSUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				97B6E9D2DE7669AB48F93A55 /* Debug */,
+				ED9526E383D10BE07DF096BC /* ProdDebug */,
+				A903BAA277B74F12E1143BC0 /* ProdDebug-Setapp */,
+				9BAF871D65C1DF4A4C4AF96D /* Release */,
+				2A34994445D1E9544ADA230C /* Release-AppStore */,
+				0D90B6858BA9951E8D6D48CD /* Release-Setapp */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

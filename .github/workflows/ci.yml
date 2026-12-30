@@ -56,7 +56,7 @@ jobs:
         with:
           path: |
             /Users/runner/Library/Developer/Xcode/CompilationCache.noindex
-            .derived
+            ${{ runner.temp }}/derived
           key: xcode27-cas-${{ runner.os }}-${{ hashFiles('**/*.swift', 'project.yml', '**/*.pbxproj', '**/*.resolved') }}-${{ github.run_id }}
           restore-keys: |
             xcode27-cas-${{ runner.os }}-${{ hashFiles('**/*.swift', 'project.yml', '**/*.pbxproj', '**/*.resolved') }}-
@@ -72,3 +72,4 @@ jobs:
           name: test-results
           path: ${{ runner.temp }}/test-results/*.tests.json
           retention-days: 7
+          if-no-files-found: error

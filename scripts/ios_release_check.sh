@@ -17,6 +17,15 @@ nice -n 10 xcodebuild build-for-testing -quiet -project SaneClip.xcodeproj -sche
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= >"$out/build.log" 2>&1 \
   || { tail -30 "$out/build.log" >&2; exit 1; }
 
+# The Mini stops a job that keeps every core busy for 90 seconds. The build, a simulator's start and the tests
+# would run together past that, so let the Mini go quiet between them.
+settle() {
+  for _ in {1..30}; do
+    top -l 2 -n 0 -s 3 | awk '/CPU usage/ {for (i = 2; i <= NF; i++) if ($i ~ /^idle/) v = $(i-1)} END {exit !(v+0 >= 60)}' && return
+    sleep 3
+  done
+}
+
 udid=""
 trap 'rm -f "$root/picture-folder.txt"; [[ -z "$udid" ]] || xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
 results=()
@@ -29,14 +38,11 @@ for device in iphone:iPhone-17-Pro-Max ipad:iPad-Pro-13-inch-M5-12GB; do
   [[ -n "$kept" ]] ||
     udid="$(xcrun simctl create "SaneClip check $name" "com.apple.CoreSimulator.SimDeviceType.${device#*:}" "$runtime")"
   id="${kept:-$udid}"
+  settle
   xcrun simctl boot "$id"
   xcrun simctl bootstatus "$id" >/dev/null 2>&1
   xcrun simctl uninstall "$id" com.saneclip.app 2>/dev/null || true
-  # A new simulator keeps every core busy at first. Testing on top of that trips the Mini's overload guard.
-  for _ in {1..30}; do
-    top -l 2 -n 0 -s 3 | awk '/CPU usage/ {for (i = 2; i <= NF; i++) if ($i ~ /^idle/) v = $(i-1)} END {exit !(v+0 >= 50)}' && break
-    sleep 5
-  done
+  settle
   rc=0
   echo "$out/$name" >"$root/picture-folder.txt"
   nice -n 10 xcodebuild test-without-building \

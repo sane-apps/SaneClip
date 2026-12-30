@@ -114,6 +114,8 @@
         /// next sync by hand, saved clip or launch, so a full iCloud is not tried in a loop.
         private var heldRecordIDs: Set<CKRecord.ID> = []
         private var heldSince = Date.distantPast
+        /// iCloud's copies of clips that this device must overwrite after a conflict.
+        private var conflictRecords: [CKRecord.ID: CKRecord] = [:]
         private var isInitialLocalSeedPending = false {
             didSet {
                 guard !isInitializing, !isIsolatedAIQAMode else { return }
@@ -314,6 +316,7 @@
             syncEngine = nil
             pendingRecordIDs.removeAll()
             heldRecordIDs.removeAll()
+            conflictRecords.removeAll()
             if setStatusToDisabled {
                 syncStatus = .disabled
             }
@@ -395,7 +398,10 @@
 
         /// The phone keeps 50 recent clips, and pins of any age.
         nonisolated static func savedItems(in container: IOSHistoryDataContainer) -> [SharedClipboardItem] {
-            (container.recentItems + container.pinnedItems).compactMap(SharedClipboardItem.init(storedItem:))
+            var seen = Set<UUID>()
+            return (container.recentItems + container.pinnedItems)
+                .compactMap(SharedClipboardItem.init(storedItem:))
+                .filter { seen.insert($0.id).inserted }
         }
 
         /// During the first upload, a clip still waiting on this device is kept.
@@ -613,7 +619,7 @@
                 }
             #else
                 guard let container = IOSHistoryDataContainer.load() else { return [] }
-                return container.recentItems.compactMap(SharedClipboardItem.init(storedItem:))
+                return Self.savedItems(in: container)
             #endif
         }
 
@@ -827,7 +833,11 @@
                     filtered, waiting: &self.pendingRecordIDs, seeding: &seeding,
                     // An engine that was stopped sends nothing more.
                     historyReadable: syncEngine === self.syncEngine && Self.historyReadable,
-                    build: self.buildRecordForID,
+                    build: { id in
+                        try self.buildRecordForID(id).map {
+                            SyncConflictResolver.recordToUpload($0, conflicts: &self.conflictRecords)
+                        }
+                    },
                     remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
                 )
                 if seeding != self.isInitialLocalSeedPending { self.isInitialLocalSeedPending = seeding }
@@ -966,6 +976,7 @@
                             serverRecord: serverRecord
                         ) {
                             // Re-queue the merged record
+                            conflictRecords[merged.recordID] = merged
                             pendingRecordIDs.insert(merged.recordID)
                             syncEngine?.state.add(pendingRecordZoneChanges: [
                                 .saveRecord(merged.recordID)
@@ -974,6 +985,12 @@
                         // If nil, the server's copy stands, so this clip is in iCloud.
                         else {
                             pendingRecordIDs.remove(failure.record.recordID)
+                            #if os(iOS)
+                                if let itemID = UUID(uuidString: failure.record.recordID.recordName) {
+                                    pendingIOSItemsByID.removeValue(forKey: itemID)
+                                    rememberUploadedItemID(itemID)
+                                }
+                            #endif
                         }
                     } else {
                         // The clip can't be read right now. The next batch keeps it waiting, or drops it if it is gone.

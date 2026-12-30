@@ -294,6 +294,8 @@ appstore:
     macos: StoreAssets/Mac-20261216/*.png
     ios: StoreAssets/Mobile/screenshot-ios-*-dark.png
     ipad: StoreAssets/Mobile/screenshot-ipad-*-dark.png
+    # Remove when captioned iPhone and iPad pictures exist.
+    frames_opt_out: "2.3.31 is a bug-fix update and keeps the pictures that are already live in the store. New captioned pictures are a separate marketing change."
     ios_receipt: outputs/app-review-current-source/iphone-storefront-receipt.json
     ipad_receipt: outputs/app-review-current-source/ipad-release-receipt.json
     ipad_gate_receipt: outputs/app-review-current-source/ipad-release-receipt.json

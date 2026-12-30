@@ -114,6 +114,8 @@
         /// next sync by hand, saved clip or launch, so a full iCloud is not tried in a loop.
         private var heldRecordIDs: Set<CKRecord.ID> = []
         private var heldSince = Date.distantPast
+        /// Queued pictures that could not be opened. Sync must not say it is finished while one is waiting.
+        private var unavailableRecordIDs: Set<CKRecord.ID> = []
         private var isInitialLocalSeedPending = false {
             didSet {
                 guard !isInitializing, !isIsolatedAIQAMode else { return }
@@ -314,6 +316,7 @@
             syncEngine = nil
             pendingRecordIDs.removeAll()
             heldRecordIDs.removeAll()
+            unavailableRecordIDs.removeAll()
             if setStatusToDisabled {
                 syncStatus = .disabled
             }
@@ -532,7 +535,8 @@
         private var isUploadBlocked = false
         private var hasStuckUploads: Bool {
             Self.hasStuckUploads(
-                queue: syncEngine?.state.pendingRecordZoneChanges ?? [], isBlocked: isUploadBlocked, held: heldRecordIDs
+                queue: syncEngine?.state.pendingRecordZoneChanges ?? [], isBlocked: isUploadBlocked,
+                held: heldRecordIDs.union(unavailableRecordIDs)
             )
         }
 
@@ -767,7 +771,8 @@
             seeding: inout Bool,
             historyReadable: Bool,
             build: (CKRecord.ID) throws -> CKRecord?,
-            remove: ([CKSyncEngine.PendingRecordZoneChange]) -> Void
+            remove: ([CKSyncEngine.PendingRecordZoneChange]) -> Void,
+            unavailable: ([CKRecord.ID]) -> Void = { _ in }
         ) -> ([CKSyncEngine.PendingRecordZoneChange], [CKRecord.ID: CKRecord], [CKRecord.ID]) {
             guard historyReadable else { return ([], [:], []) }
             var records: [CKRecord.ID: CKRecord] = [:]
@@ -799,6 +804,7 @@
                 // Only confirmed missing saves can leave both queues.
                 remove(missingRecordIDs.map { .saveRecord($0) })
             }
+            unavailable(unavailableRecordIDs)
             if !missingRecordIDs.isEmpty || !unavailableRecordIDs.isEmpty {
                 // One damaged picture must not hold the first upload open forever.
                 waiting.subtract(missingRecordIDs + unavailableRecordIDs)
@@ -828,10 +834,12 @@
                     // An engine that was stopped sends nothing more.
                     historyReadable: syncEngine === self.syncEngine && Self.historyReadable,
                     build: self.buildRecordForID,
-                    remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) }
+                    remove: { syncEngine.state.remove(pendingRecordZoneChanges: $0) },
+                    unavailable: { self.unavailableRecordIDs.formUnion($0) }
                 )
                 if seeding != self.isInitialLocalSeedPending { self.isInitialLocalSeedPending = seeding }
                 if syncEngine === self.syncEngine {
+                    self.unavailableRecordIDs.subtract(batch.1.keys)
                     self.isUploadBlocked = batch.0.isEmpty && filtered.count > batch.2.count
                     // Automatic syncs end here. A sync by hand sets its own result.
                     if self.isUploadBlocked, self.syncStatus == .idle { self.syncStatus = .error }

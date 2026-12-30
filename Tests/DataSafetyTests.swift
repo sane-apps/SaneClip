@@ -785,6 +785,7 @@ struct DataSafetyTests {
             let text = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
             var waiting: Set<CKRecord.ID> = [picture, text]
             var seeding = true
+            var unavailable: Set<CKRecord.ID> = []
             func prepare(_ queue: [CKSyncEngine.PendingRecordZoneChange]) -> [CKSyncEngine.PendingRecordZoneChange] {
                 SyncCoordinator.prepareUploads(
                     queue, waiting: &waiting, seeding: &seeding, historyReadable: true,
@@ -792,13 +793,16 @@ struct DataSafetyTests {
                         guard id == text else { throw SyncDataModel.SyncError.pictureUnavailable }
                         return CKRecord(recordType: "Clip", recordID: id)
                     },
-                    remove: { _ in Issue.record("Removed a picture that is still on this Mac") }
+                    remove: { _ in Issue.record("Removed a picture that is still on this Mac") },
+                    unavailable: { unavailable.formUnion($0) }
                 ).0
             }
 
             #expect(prepare([.saveRecord(picture), .saveRecord(text)]) == [.saveRecord(text)])
             #expect(waiting == [text])
             #expect(seeding)
+            // The text was sent. Sync must still say that the picture is waiting.
+            #expect(SyncCoordinator.hasStuckUploads(queue: [.saveRecord(picture)], isBlocked: false, held: unavailable))
 
             waiting = []
             #expect(prepare([.saveRecord(picture)]).isEmpty)

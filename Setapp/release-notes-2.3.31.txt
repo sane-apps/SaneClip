@@ -4,4 +4,6 @@ With the Touch ID lock on, SaneClip asks you to unlock before you export history
 
 If SaneClip can't open your history file, it leaves the file in place and warns you. It also tells you if it can't save when you turn on encryption or restore a backup.
 
+Copying a damaged picture no longer makes SaneClip quit.
+
 Report a Bug now opens an email draft to SaneApps support.

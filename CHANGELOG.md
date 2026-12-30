@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - When iCloud storage is full, waiting clips stay queued and Sync settings show an error. SaneClip tries again when you choose Sync Now or next open the app.
 - A picture that can't be opened no longer drops out of the upload queue while sync reports success.
 - SaneClip asks you to unlock before importing settings that would delete older clips.
+- On the Mac, copying a damaged or empty picture no longer makes the app quit. SaneClip skips the picture.
 - A Shortcut that asks for a negative number of clips gets an empty list instead of quitting the app.
 - On Setapp, Report a Bug opens an email draft to SaneApps support instead of a public GitHub page.
 

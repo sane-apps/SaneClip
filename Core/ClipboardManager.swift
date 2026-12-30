@@ -815,7 +815,7 @@ class ClipboardManager {
                 let fileSize = (try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size] as? Int) ?? 0
                 if !isImageDataWithinCaptureLimit(fileSize) {
                     logger.warning("Skipping oversized image file (\(fileSize / 1_000_000)MB): \(fileURL.lastPathComponent)")
-                } else if let image = NSImage(contentsOf: fileURL) {
+                } else if let image = NSImage(contentsOf: fileURL), Self.canDraw(image) {
                     let size = image.size
                     logger.debug("Captured image file: \(fileURL.lastPathComponent) \(Int(size.width))×\(Int(size.height))")
                     lastClipboardContent = nil
@@ -855,7 +855,7 @@ class ClipboardManager {
 
         // Only use pasteboard image if there's no file URL (avoids capturing Finder icons)
         let hasFileURL = pasteboard.types?.contains(.fileURL) ?? false
-        if hasImageType, !hasFileURL, let image = NSImage(pasteboard: pasteboard) {
+        if hasImageType, !hasFileURL, let image = NSImage(pasteboard: pasteboard), Self.canDraw(image) {
             let imageBytes = image.tiffRepresentation?.count ?? 0
             if !isImageDataWithinCaptureLimit(imageBytes) {
                 logger.warning("Skipping oversized image pasteboard item (\(imageBytes / 1_000_000)MB)")
@@ -2488,8 +2488,13 @@ class ClipboardManager {
         }
     }
 
+    /// AppKit still returns an image for damaged data. Drawing one of no size closes the app.
+    private static func canDraw(_ image: NSImage) -> Bool {
+        image.isValid && image.size.width > 0 && image.size.height > 0
+    }
+
     private func writeThumbnail(image: NSImage, id: UUID, exclusive: Bool) throws -> String? {
-        guard !isIsolatedAIQAMode else { return nil }
+        guard !isIsolatedAIQAMode, image.size.width > 0, image.size.height > 0 else { return nil }
         let maxDimension: CGFloat = 200
         let size = image.size
 
@@ -3256,7 +3261,7 @@ class ClipboardManager {
                 // This Mac still has the picture. Older backups left it out.
                 content = .image(picture)
             } else if let data = saved.imageData {
-                if let image = NSImage(data: data), image.isValid, image.size.width > 0, image.size.height > 0 {
+                if let image = NSImage(data: data), Self.canDraw(image) {
                     if originalImageExists(for: id) || thumbnailExists(for: id) { id = UUID() }
                     content = try .image(storeBackupPicture(data, image: image, id: id, created: &created))
                 } else {

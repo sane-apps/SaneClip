@@ -235,7 +235,8 @@ appstore:
       whats_new: "This update no longer sends anonymous usage counts. The privacy page now says so."
       marketing_url: "https://saneclip.com"
     ios:
-      subtitle: "Clipboard History + Widgets"
+      # Shared with the Mac app in review. This is the live text, so the iPhone submission leaves it alone.
+      subtitle: "Clipboard History & Sync"
       promotional_text: "Copied it on your Mac? Find it on your iPhone or iPad. Search, pin and reuse your clipboard history, synced through your own iCloud. Free companion to SaneClip for Mac."
       description: |-
         Copied it on your Mac? Find it on your iPhone or iPad.

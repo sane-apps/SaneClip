@@ -1150,6 +1150,8 @@
                     manager.insertSyncedItem(clipItem)
                 }
             #else
+                // Another device uploaded it again after the deletion.
+                PendingRemoteDeletions.remove([item.id])
                 if !syncedItems.contains(where: { $0.id == item.id }) {
                     syncedItems.insert(item, at: 0)
                 }

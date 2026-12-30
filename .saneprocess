@@ -249,7 +249,7 @@ appstore:
 
         This companion to SaneClip for Mac is free. There is nothing to buy on iPhone or iPad.
       keywords: "copy,paste,pin,sync,widget,share,link,text,save,search,recent,reuse,private,companion,devices"
-      whats_new: "Sync fixes for iPhone and iPad. Clips you save on the phone still upload if you close the app first. Clips you delete here no longer come back. Clips deleted on another device are removed here too. Pictures too large for iCloud are sent as a smaller copy. Widgets show your own clips instead of samples."
+      whats_new: "Sync fixes for iPhone and iPad. If the app closes before a clip uploads, the clip is sent when you open the app again. Clips you delete here no longer come back. Clips deleted on another device are removed here too. A picture too large for iCloud is sent as a smaller copy when possible. Widgets show your own clips instead of samples."
       marketing_url: "https://saneclip.com"
   review_notes: "SaneClip is a freemium App Store app. Basic is free in the App Store build. SaneClip Pro Unlock is an optional one-time non-consumable StoreKit in-app purchase. No external checkout links or license keys are used in the App Store build."
   iap:

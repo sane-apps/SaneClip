@@ -536,6 +536,11 @@
             )
         }
 
+        /// Deleted on this device, and iCloud has not heard yet. Queueing a save now would cancel that deletion.
+        nonisolated static func isDeletedHere(_ id: CKRecord.ID, queue: [CKSyncEngine.PendingRecordZoneChange]) -> Bool {
+            queue.contains(.deleteRecord(id))
+        }
+
         /// Another device saved this clip first. That is settled on the spot, so it is not a sync error.
         nonisolated static func isConflict(_ error: CKError) -> Bool {
             error.code == .serverRecordChanged && error.serverRecord != nil
@@ -893,8 +898,7 @@
         private func handleFetchedChanges(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
             let queue = syncEngine?.state.pendingRecordZoneChanges ?? []
             for modification in changes.modifications {
-                // Deleted on this device, and iCloud has not heard yet.
-                if queue.contains(.deleteRecord(modification.record.recordID)) { continue }
+                if Self.isDeletedHere(modification.record.recordID, queue: queue) { continue }
                 do {
                     let shared = try SyncDataModel.decode(modification.record)
                     // Don't re-import our own device's items
@@ -949,7 +953,9 @@
             if !sentChanges.savedRecords.isEmpty { releaseHeldUploads() }
 
             // Handle failures
-            for failure in sentChanges.failedRecordSaves {
+            let queue = syncEngine?.state.pendingRecordZoneChanges ?? []
+            let failedSaves = sentChanges.failedRecordSaves.filter { !Self.isDeletedHere($0.record.recordID, queue: queue) }
+            for failure in failedSaves {
                 let error = failure.error
                 if Self.isConflict(error), let serverRecord = error.serverRecord {
                     // Conflict — resolve it
@@ -968,6 +974,9 @@
                         else {
                             pendingRecordIDs.remove(failure.record.recordID)
                         }
+                    } else {
+                        // The clip can't be read right now. The next batch keeps it waiting, or drops it if it is gone.
+                        syncEngine?.state.add(pendingRecordZoneChanges: [.saveRecord(failure.record.recordID)])
                     }
                 } else {
                     if Self.isSentAgainLater(error.code) {
@@ -992,7 +1001,7 @@
                 isInitialLocalSeedPending = false
             }
 
-            let hadFailures = sentChanges.failedRecordSaves.contains { !Self.isConflict($0.error) } || !failedDeletes.isEmpty
+            let hadFailures = failedSaves.contains { !Self.isConflict($0.error) } || !failedDeletes.isEmpty
             guard !hadFailures else {
                 if syncStatus == .syncing {
                     syncStatus = .error

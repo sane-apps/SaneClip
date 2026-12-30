@@ -758,6 +758,15 @@ struct DataSafetyTests {
             #expect(!SyncCoordinator.isConflict(failure(.quotaExceeded)))
         }
 
+        @Test("A failed upload does not cancel the deletion of the same clip")
+        func deletionOutlivesFailedUpload() {
+            let deleted = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let kept = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)
+            let queue: [CKSyncEngine.PendingRecordZoneChange] = [.deleteRecord(deleted), .saveRecord(kept)]
+            #expect(SyncCoordinator.isDeletedHere(deleted, queue: queue))
+            #expect(!SyncCoordinator.isDeletedHere(kept, queue: queue))
+        }
+
         @Test("A picture that cannot be opened stays queued without stopping the other clips")
         func unavailablePictureStaysQueued() {
             let picture = CKRecord.ID(recordName: UUID().uuidString, zoneID: SyncDataModel.zoneID)

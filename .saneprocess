@@ -320,7 +320,7 @@ website_domain: saneclip.com
 setapp:
   enabled: true
   app_id: "1847"
-  version_id: "01a28589-c896-7ba3-bd93-22f7b52f9b18"
+  version_id: "01a2ca9e-ce9b-7040-9769-afbc97a66063"
   scheme: SaneClipSetapp
   configuration: Release-Setapp
   bundle_id: com.saneclip.app-setapp

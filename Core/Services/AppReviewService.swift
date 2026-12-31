@@ -88,8 +88,8 @@ enum AppReviewService {
     /// Requests a review using StoreKit if appropriate.
     private static func requestReviewIfAppropriate() {
         #if APP_STORE
-            guard let windowScene = NSApplication.shared.keyWindow?.windowScene else {
-                logger.warning("No window scene available for review request")
+            guard let controller = NSApplication.shared.keyWindow?.contentViewController else {
+                logger.warning("No window available for review request")
                 return
             }
 
@@ -105,7 +105,7 @@ enum AppReviewService {
             logger.info("Requesting App Store review (prompt #\(newPromptCount) for version \(currentVersion))")
 
             if #available(macOS 14.0, iOS 18.0, *) {
-                AppStore.requestReview(in: windowScene)
+                AppStore.requestReview(in: controller)
             }
         #else
             logger.debug("Review request skipped: not an App Store build")

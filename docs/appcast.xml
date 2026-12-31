@@ -5,7 +5,31 @@
     <link>https://saneclip.com/appcast.xml</link>
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
-                                                                                                                            <item>
+                                                                                                                                    <item>
+            <title>2.3.32</title>
+            <link>https://saneclip.com/download</link>
+            <pubDate>Wed, 30 Dec 2026 23:56:32 -0500</pubDate>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                <h2>What's New</h2>
+                <ul>
+                <li>Copying a damaged or empty picture no longer makes SaneClip quit. SaneClip skips the picture.</li>
+                <li>When iCloud storage is full, waiting clips stay queued and Sync settings show an error. SaneClip tries again when you choose Sync Now or next open the app.</li>
+                <li>A picture that can't be opened no longer drops out of the upload queue while sync reports success.</li>
+                <li>SaneClip asks you to unlock before importing settings that would delete older clips.</li>
+                <li>A Shortcut that asks for a negative number of clips gets an empty list instead of quitting the app.</li>
+                </ul>
+                ]]>
+            </description>
+            <enclosure url="https://dist.saneclip.com/updates/SaneClip-2.3.32.zip"
+                       sparkle:version="2332"
+                       sparkle:shortVersionString="2.3.32"
+                       length="5521916"
+                       type="application/octet-stream"
+                       sparkle:edSignature="Zgjzl4lSxVnk4QwwYofrPNcRj9v4vZ3pc6CX4wErEb1AD3AwvlK5Img0XbXSbjN+I5r/i47VKxKj+bSYUKR9CQ=="/>
+        </item>
+<item>
             <title>2.3.31</title>
             <link>https://saneclip.com/download</link>
             <pubDate>Tue, 29 Dec 2026 15:20:53 -0500</pubDate>
